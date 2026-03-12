@@ -133,6 +133,7 @@ const AdminPage = () => {
             <TabsContent value="blog"><BlogTab /></TabsContent>
             <TabsContent value="services"><ServicesTab /></TabsContent>
             <TabsContent value="images"><ImagesTab /></TabsContent>
+            <TabsContent value="colors"><ColorsTab /></TabsContent>
             <TabsContent value="shopify"><ShopifyTab /></TabsContent>
             <TabsContent value="settings"><SettingsTab /></TabsContent>
           </Tabs>
