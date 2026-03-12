@@ -7,8 +7,8 @@ import { Link } from "react-router-dom";
 import { Search, Filter, X, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  getProviders, getCategories, getTags, getRecommendedInCity, getRecommendedProviders, getDogProfiles,
-  type MarketplaceProvider, type ServiceCategory, type ProfessionalTag, type DogProfile,
+  getProviders, getCategories, getTags, getRecommendedProviders, getDogProfiles,
+  type MarketplaceProvider, type ServiceCategory, type ProfessionalTag, type DogProfile, type ScoredProvider,
 } from "@/lib/marketplaceData";
 import { useAuth } from "@/contexts/AuthContext";
 import servicesHero from "@/assets/services-hero.jpg";
@@ -25,9 +25,8 @@ const ServicesPage = () => {
   const [providers, setProviders] = useState<MarketplaceProvider[]>([]);
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [tags, setTags] = useState<ProfessionalTag[]>([]);
-  const [recommendedProviders, setRecommendedProviders] = useState<MarketplaceProvider[]>([]);
   const [dogProfiles, setDogProfiles] = useState<DogProfile[]>([]);
-  const [personalizedProviders, setPersonalizedProviders] = useState<MarketplaceProvider[]>([]);
+  const [scoredProviders, setScoredProviders] = useState<ScoredProvider[]>([]);
 
   useEffect(() => {
     Promise.all([getProviders(), getCategories(), getTags()]).then(([p, c, t]) => {
@@ -37,7 +36,6 @@ const ServicesPage = () => {
     });
 
     if (isAuthenticated) {
-      // Load dog profiles and generate personalized recommendations
       getDogProfiles().then((profiles) => {
         setDogProfiles(profiles);
         if (profiles.length > 0) {
@@ -47,14 +45,12 @@ const ServicesPage = () => {
             region: firstDog.region,
             dogProfile: firstDog,
             limit: 6,
-          }).then(setPersonalizedProviders);
+          }).then(setScoredProviders);
         }
       });
     } else {
-      // Not logged in — no recommended section
       setDogProfiles([]);
-      setRecommendedProviders([]);
-      setPersonalizedProviders([]);
+      setScoredProviders([]);
     }
   }, [isAuthenticated]);
 
@@ -180,7 +176,7 @@ const ServicesPage = () => {
           </ScrollReveal>
 
           {/* Personalized recommendations for logged-in users with dog profiles */}
-          {isAuthenticated && !hasFilters && personalizedProviders.length > 0 && dogProfiles.length > 0 && (
+          {isAuthenticated && !hasFilters && scoredProviders.length > 0 && dogProfiles.length > 0 && (
             <ScrollReveal>
               <div className="mb-10">
                 <div className="flex items-center gap-2 mb-2">
@@ -194,9 +190,15 @@ const ServicesPage = () => {
                   {dogProfiles[0].city ? ` באזור ${dogProfiles[0].city}` : ""}
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                  {personalizedProviders.map((provider, i) => (
-                    <ScrollReveal key={provider.id} delay={i * 0.08}>
-                      <ProviderCard provider={provider} tags={tags} categories={categories} />
+                  {scoredProviders.map((scored, i) => (
+                    <ScrollReveal key={scored.provider.id} delay={i * 0.08}>
+                      <ProviderCard
+                        provider={scored.provider}
+                        tags={tags}
+                        categories={categories}
+                        matchScore={Math.round((scored.score / scored.maxScore) * 100)}
+                        matchReasons={scored.matchReasons}
+                      />
                     </ScrollReveal>
                   ))}
                 </div>

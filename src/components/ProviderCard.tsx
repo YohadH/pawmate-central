@@ -7,9 +7,11 @@ interface ProviderCardProps {
   provider: MarketplaceProvider;
   tags: ProfessionalTag[];
   categories: ServiceCategory[];
+  matchScore?: number;
+  matchReasons?: string[];
 }
 
-const ProviderCard = ({ provider, tags, categories }: ProviderCardProps) => {
+const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: ProviderCardProps) => {
   const category = categories.find((c) => c.id === provider.categoryId);
   const providerTags = tags.filter((t) => provider.tags.includes(t.id));
   const isFeatured = provider.isFeatured || provider.features?.highlighted_card?.enabled;
@@ -84,6 +86,34 @@ const ProviderCard = ({ provider, tags, categories }: ProviderCardProps) => {
               </button>
             )}
           </div>
+
+          {/* Match Score */}
+          {matchScore !== undefined && (
+            <div className="mb-3 bg-accent/10 rounded-lg p-2.5 border border-accent/20">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-display font-semibold text-foreground">התאמה לכלב שלך</span>
+                <span className="text-sm font-bold text-accent">{matchScore}%</span>
+              </div>
+              <div className="w-full bg-muted rounded-full h-1.5 mb-2">
+                <div
+                  className="bg-accent h-1.5 rounded-full transition-all duration-500"
+                  style={{ width: `${matchScore}%` }}
+                />
+              </div>
+              {matchReasons && matchReasons.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {matchReasons.slice(0, 3).map((reason, idx) => (
+                    <span key={idx} className="text-[10px] bg-accent/20 text-foreground px-1.5 py-0.5 rounded-full">
+                      {reason}
+                    </span>
+                  ))}
+                  {matchReasons.length > 3 && (
+                    <span className="text-[10px] text-muted-foreground">+{matchReasons.length - 3}</span>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Description */}
           <p className="text-muted-foreground text-sm leading-relaxed mb-3 line-clamp-2 flex-1">

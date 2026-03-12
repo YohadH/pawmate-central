@@ -560,37 +560,62 @@ export async function deleteDogProfile(id: string): Promise<void> {
 // SMART MATCHING / RECOMMENDATIONS
 // ═══════════════════════════════════════════
 
+export interface ScoredProvider {
+  provider: MarketplaceProvider;
+  score: number;
+  maxScore: number;
+  matchReasons: string[];
+}
+
 export async function getRecommendedProviders(options?: {
   city?: string;
   region?: string;
   dogProfile?: DogProfile;
   limit?: number;
-}): Promise<MarketplaceProvider[]> {
+}): Promise<ScoredProvider[]> {
   const providers = await getProviders();
-  const tags = await getTags();
+  
   const limit = options?.limit || 6;
+
+  // Calculate max possible score
+  let maxScore = 10; // featured(5) + recommended(3) + verified(2)
+  if (options?.city) maxScore += 4;
+  if (options?.region) maxScore += 2;
+  if (options?.dogProfile) {
+    const behaviorToTag: Record<string, string[]> = {
+      separation_anxiety: ["anxious"],
+      aggression: ["dangerous"],
+      fearfulness: ["anxious"],
+      puppy_training: ["puppies", "positive"],
+      leash_pulling: ["positive"],
+      reactivity: ["rehabilitation"],
+      barking: ["positive"],
+    };
+    for (const issue of options.dogProfile.behaviorIssues) {
+      const matchingTags = behaviorToTag[issue] || [];
+      maxScore += matchingTags.length * 3;
+    }
+  }
 
   let scored = providers
     .filter((p) => p.isPublished)
     .map((p) => {
       let score = 0;
+      const matchReasons: string[] = [];
 
-      // Boost featured
-      if (p.isFeatured) score += 5;
+      if (p.isFeatured) { score += 5; matchReasons.push("נותן שירות מוביל ⭐"); }
+      if (p.isRecommendedInCity) { score += 3; matchReasons.push("מומלץ באזור שלך"); }
+      if (p.isVerified) { score += 2; matchReasons.push("מאומת ✓"); }
 
-      // Boost recommended in city
-      if (p.isRecommendedInCity) score += 3;
+      if (options?.city && p.city === options.city) {
+        score += 4;
+        matchReasons.push(`נמצא ב${options.city}`);
+      }
+      if (options?.region && p.region === options.region) {
+        score += 2;
+        matchReasons.push(`באזור ${options.region}`);
+      }
 
-      // Boost verified
-      if (p.isVerified) score += 2;
-
-      // Match city
-      if (options?.city && p.city === options.city) score += 4;
-
-      // Match region
-      if (options?.region && p.region === options.region) score += 2;
-
-      // Match dog profile tags to provider tags
       if (options?.dogProfile) {
         const behaviorToTag: Record<string, string[]> = {
           separation_anxiety: ["anxious"],
@@ -602,19 +627,32 @@ export async function getRecommendedProviders(options?: {
           barking: ["positive"],
         };
 
+        const behaviorLabels: Record<string, string> = {
+          separation_anxiety: "חרדת נטישה",
+          aggression: "תוקפנות",
+          fearfulness: "פחדנות",
+          puppy_training: "אילוף גורים",
+          leash_pulling: "משיכה ברצועה",
+          reactivity: "ריאקטיביות",
+          barking: "נביחות",
+        };
+
         for (const issue of options.dogProfile.behaviorIssues) {
           const matchingTags = behaviorToTag[issue] || [];
           for (const tagId of matchingTags) {
-            if (p.tags.includes(tagId)) score += 3;
+            if (p.tags.includes(tagId)) {
+              score += 3;
+              matchReasons.push(`מתאים ל${behaviorLabels[issue] || issue}`);
+            }
           }
         }
       }
 
-      return { provider: p, score };
+      return { provider: p, score, maxScore, matchReasons };
     });
 
   scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, limit).map((s) => s.provider);
+  return scored.slice(0, limit);
 }
 
 export async function getRecommendedInCity(city: string): Promise<MarketplaceProvider[]> {
