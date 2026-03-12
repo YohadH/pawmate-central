@@ -4,6 +4,7 @@ import ProductCard from "@/components/ProductCard";
 import ScrollReveal from "@/components/ScrollReveal";
 import { Button } from "@/components/ui/button";
 import { getProductBySlug, getRelatedProducts } from "@/data/products";
+import { useCart } from "@/contexts/CartContext";
 import { ArrowRight, Star } from "lucide-react";
 
 const ProductDetailPage = () => {
