@@ -7,20 +7,28 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Save, Trash2, Plus, Eye, ShoppingBag, FileText, Settings, Layout as LayoutIcon } from "lucide-react";
+import { Save, Trash2, Plus, ShoppingBag, FileText, Settings, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  getProducts, saveProducts, addProduct, updateProduct, deleteProduct,
+  getArticles, addArticle, updateArticle, deleteArticle,
+  getServices, addService, updateService, deleteService,
+  getSiteImages, updateSiteImage,
+  type ServiceProvider,
+} from "@/lib/cmsData";
+import type { Product } from "@/data/products";
+import type { BlogArticle } from "@/data/blogArticles";
 
-interface ContentSection {
-  key: string;
-  label: string;
-  type: "text" | "textarea";
-  fallback: string;
-}
+// ── Shared form input styles ──
+const inputCls = "w-full rounded-lg border border-input bg-background p-2.5 text-sm text-foreground";
+const labelCls = "block text-xs font-display font-medium text-foreground mb-1";
 
+// ── Content sections for home page ──
+interface ContentSection { key: string; label: string; type: "text" | "textarea"; fallback: string; }
 const homeSections: ContentSection[] = [
-  { key: "hero_title", label: "כותרת ראשית (Hero)", type: "text", fallback: "PAWMATE" },
+  { key: "hero_title", label: "כותרת Hero", type: "text", fallback: "PAWMATE" },
   { key: "hero_subtitle", label: "תת כותרת", type: "text", fallback: "בשבילם, בשבילכם, במקום אחד." },
   { key: "hero_description", label: "תיאור Hero", type: "textarea", fallback: "הבית של כל מה שבעלי כלבים צריכים — מוצרים, שירותים, ידע וקהילה." },
-  { key: "hero_cta", label: "טקסט כפתור CTA", type: "text", fallback: "🐾 לגלות את העולם הכלבי" },
+  { key: "hero_cta", label: "כפתור CTA", type: "text", fallback: "🐾 לגלות את העולם הכלבי" },
   { key: "blog_section_title", label: "כותרת בלוג", type: "text", fallback: "הבלוג של סאמר 🐕" },
   { key: "blog_section_subtitle", label: "תת כותרת בלוג", type: "text", fallback: "טיפים, סיפורים ועצות מהכלבה הכי חכמה בשכונה" },
   { key: "shop_section_title", label: "כותרת חנות", type: "text", fallback: "החנות שלנו 🛒" },
@@ -31,58 +39,16 @@ const homeSections: ContentSection[] = [
   { key: "community_subtitle", label: "תת כותרת קהילה", type: "textarea", fallback: "הקהילה שלנו גדלה כל יום. הצטרפו למאות בעלי כלבים שכבר מצאו את הכל במקום אחד." },
 ];
 
+// ══════════════════════════════════════════════
+// ADMIN PAGE
+// ══════════════════════════════════════════════
 const AdminPage = () => {
-  const { isAdmin, content, getContent, setContent, settings, updateSettings, refreshContent } = useCMS();
+  const { isAdmin, content, getContent, setContent, settings, updateSettings } = useCMS();
   const navigate = useNavigate();
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [shopifyDomain, setShopifyDomain] = useState(settings.shopifyDomain);
-  const [shopifyToken, setShopifyToken] = useState(settings.shopifyAccessToken);
 
   useEffect(() => {
-    if (!isAdmin) {
-      navigate("/admin/login");
-      return;
-    }
-    // Initialize drafts from content
-    const d: Record<string, string> = {};
-    homeSections.forEach((s) => {
-      d[s.key] = getContent(s.key, s.fallback);
-    });
-    setDrafts(d);
-  }, [isAdmin, navigate, content, getContent]);
-
-  useEffect(() => {
-    setShopifyDomain(settings.shopifyDomain);
-    setShopifyToken(settings.shopifyAccessToken);
-  }, [settings]);
-
-  const saveSection = async (key: string) => {
-    await setContent(key, drafts[key]);
-    toast.success("נשמר!");
-  };
-
-  const saveAllSections = async () => {
-    for (const s of homeSections) {
-      await setContent(s.key, drafts[s.key] || s.fallback);
-    }
-    toast.success("כל השינויים נשמרו!");
-  };
-
-  const resetSection = async (key: string) => {
-    const section = homeSections.find((s) => s.key === key);
-    if (section) {
-      setDrafts((prev) => ({ ...prev, [key]: section.fallback }));
-      await setContent(key, section.fallback);
-      toast.info("אופס לברירת מחדל");
-    }
-  };
-
-  const saveShopifySettings = async () => {
-    await updateSettings({
-      shopifyDomain: shopifyDomain,
-      shopifyAccessToken: shopifyToken,
-    });
-  };
+    if (!isAdmin) navigate("/admin/login");
+  }, [isAdmin, navigate]);
 
   if (!isAdmin) return null;
 
@@ -90,189 +56,29 @@ const AdminPage = () => {
     <Layout>
       <section className="section-padding">
         <div className="container-main">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h1 className="font-display font-bold text-3xl text-foreground">ניהול האתר ⚙️</h1>
-              <p className="text-muted-foreground text-sm mt-1">ערכו תוכן, הגדרות ואינטגרציות</p>
-            </div>
-            <Button variant="cta" onClick={saveAllSections}>
-              <Save className="w-4 h-4" />
-              שמירת הכל
-            </Button>
+          <div className="mb-8">
+            <h1 className="font-display font-bold text-3xl text-foreground">ניהול האתר ⚙️</h1>
+            <p className="text-muted-foreground text-sm mt-1">ערכו תוכן, מוצרים, בלוג, שירותים ותמונות</p>
           </div>
 
           <Tabs defaultValue="content" dir="rtl">
-            <TabsList className="mb-6">
-              <TabsTrigger value="content" className="gap-1.5">
-                <LayoutIcon className="w-4 h-4" />
-                תוכן
-              </TabsTrigger>
-              <TabsTrigger value="shopify" className="gap-1.5">
-                <ShoppingBag className="w-4 h-4" />
-                Shopify
-              </TabsTrigger>
-              <TabsTrigger value="settings" className="gap-1.5">
-                <Settings className="w-4 h-4" />
-                הגדרות
-              </TabsTrigger>
+            <TabsList className="mb-6 flex-wrap h-auto gap-1">
+              <TabsTrigger value="content" className="gap-1.5"><LayoutIcon className="w-4 h-4" />תוכן</TabsTrigger>
+              <TabsTrigger value="products" className="gap-1.5"><ShoppingBag className="w-4 h-4" />מוצרים</TabsTrigger>
+              <TabsTrigger value="blog" className="gap-1.5"><FileText className="w-4 h-4" />בלוג</TabsTrigger>
+              <TabsTrigger value="services" className="gap-1.5"><Users className="w-4 h-4" />שירותים</TabsTrigger>
+              <TabsTrigger value="images" className="gap-1.5"><ImageIcon className="w-4 h-4" />תמונות</TabsTrigger>
+              <TabsTrigger value="shopify" className="gap-1.5"><ShoppingBag className="w-4 h-4" />Shopify</TabsTrigger>
+              <TabsTrigger value="settings" className="gap-1.5"><Settings className="w-4 h-4" />הגדרות</TabsTrigger>
             </TabsList>
 
-            {/* Content Tab */}
-            <TabsContent value="content">
-              <div className="space-y-4">
-                {homeSections.map((section) => (
-                  <div key={section.key} className="bg-card rounded-xl border border-border p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="font-display font-medium text-sm text-foreground">{section.label}</label>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => saveSection(section.key)}>
-                          <Save className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => resetSection(section.key)}>
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
-                      </div>
-                    </div>
-                    {section.type === "textarea" ? (
-                      <textarea
-                        value={drafts[section.key] || ""}
-                        onChange={(e) => setDrafts((prev) => ({ ...prev, [section.key]: e.target.value }))}
-                        className="w-full rounded-lg border border-input bg-background p-3 text-sm text-foreground resize-y min-h-[80px]"
-                      />
-                    ) : (
-                      <Input
-                        value={drafts[section.key] || ""}
-                        onChange={(e) => setDrafts((prev) => ({ ...prev, [section.key]: e.target.value }))}
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-            </TabsContent>
-
-            {/* Shopify Tab */}
-            <TabsContent value="shopify">
-              <div className="bg-card rounded-xl border border-border p-6 space-y-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-display font-semibold text-lg text-foreground">Shopify Integration</h3>
-                    <p className="text-muted-foreground text-sm">חברו את חנות ה-Shopify שלכם למערכת</p>
-                  </div>
-                  <Switch
-                    checked={settings.shopifyEnabled}
-                    onCheckedChange={(checked) => updateSettings({ shopifyEnabled: checked })}
-                  />
-                </div>
-
-                {settings.shopifyEnabled && (
-                  <div className="space-y-4 pt-4 border-t border-border">
-                    <div>
-                      <label className="font-display font-medium text-sm text-foreground block mb-1.5">
-                        Shopify Domain
-                      </label>
-                      <Input
-                        placeholder="your-store.myshopify.com"
-                        value={shopifyDomain}
-                        onChange={(e) => setShopifyDomain(e.target.value)}
-                        dir="ltr"
-                      />
-                      <p className="text-xs text-muted-foreground mt-1">הכתובת של החנות ב-Shopify</p>
-                    </div>
-                    <div>
-                      <label className="font-display font-medium text-sm text-foreground block mb-1.5">
-                        Storefront Access Token
-                      </label>
-                      <Input
-                        placeholder="shpat_xxxxxxxxxxxxx"
-                        value={shopifyToken}
-                        onChange={(e) => setShopifyToken(e.target.value)}
-                        type="password"
-                        dir="ltr"
-                      />
-                      <p className="text-xs text-muted-foreground mt-1">
-                        ניתן למצוא ב-Shopify Admin → Settings → Apps → Develop apps
-                      </p>
-                    </div>
-                    <Button variant="cta" onClick={saveShopifySettings}>
-                      <Save className="w-4 h-4" />
-                      שמירת הגדרות Shopify
-                    </Button>
-
-                    <div className="bg-muted rounded-lg p-4 text-sm text-muted-foreground">
-                      <p className="font-display font-medium text-foreground mb-2">📋 הוראות חיבור:</p>
-                      <ol className="list-decimal list-inside space-y-1 text-xs" dir="rtl">
-                        <li>היכנסו ל-Shopify Admin שלכם</li>
-                        <li>לכו ל-Settings → Apps and sales channels → Develop apps</li>
-                        <li>צרו Custom App חדש</li>
-                        <li>הגדירו Storefront API scopes (products, collections, checkouts)</li>
-                        <li>העתיקו את ה-Storefront Access Token</li>
-                        <li>הדביקו כאן ולחצו שמירה</li>
-                      </ol>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </TabsContent>
-
-            {/* Settings Tab */}
-            <TabsContent value="settings">
-              <div className="space-y-4">
-                <div className="bg-card rounded-xl border border-border p-6">
-                  <h3 className="font-display font-semibold text-lg text-foreground mb-4">שינוי סיסמת מנהל</h3>
-                  <ChangePasswordForm />
-                </div>
-
-                <div className="bg-card rounded-xl border border-border p-6">
-                  <h3 className="font-display font-semibold text-lg text-foreground mb-2">מידע על המערכת</h3>
-                  <div className="text-sm text-muted-foreground space-y-1">
-                    <p>🗄️ אחסון נוכחי: <strong>localStorage</strong></p>
-                    <p>🔄 למעבר ל-Supabase: ערכו את <code className="bg-muted px-1 rounded text-xs">src/lib/contentStore.ts</code></p>
-                    <p>📦 מספר תכנים שמורים: <strong>{Object.keys(content).length}</strong></p>
-                  </div>
-                </div>
-
-                <div className="bg-card rounded-xl border border-border p-6">
-                  <h3 className="font-display font-semibold text-lg text-foreground mb-2">ייצוא/ייבוא תוכן</h3>
-                  <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => {
-                      const blob = new Blob([JSON.stringify(content, null, 2)], { type: "application/json" });
-                      const url = URL.createObjectURL(blob);
-                      const a = document.createElement("a");
-                      a.href = url;
-                      a.download = "pawmate-content.json";
-                      a.click();
-                      URL.revokeObjectURL(url);
-                      toast.success("התוכן יוצא בהצלחה");
-                    }}>
-                      ייצוא JSON
-                    </Button>
-                    <Button variant="outline" onClick={() => {
-                      const input = document.createElement("input");
-                      input.type = "file";
-                      input.accept = ".json";
-                      input.onchange = async (e) => {
-                        const file = (e.target as HTMLInputElement).files?.[0];
-                        if (!file) return;
-                        const text = await file.text();
-                        try {
-                          const data = JSON.parse(text);
-                          for (const [key, value] of Object.entries(data)) {
-                            await setContent(key, value);
-                          }
-                          await refreshContent();
-                          toast.success("התוכן יובא בהצלחה!");
-                        } catch {
-                          toast.error("קובץ JSON לא תקין");
-                        }
-                      };
-                      input.click();
-                    }}>
-                      ייבוא JSON
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </TabsContent>
+            <TabsContent value="content"><ContentTab /></TabsContent>
+            <TabsContent value="products"><ProductsTab /></TabsContent>
+            <TabsContent value="blog"><BlogTab /></TabsContent>
+            <TabsContent value="services"><ServicesTab /></TabsContent>
+            <TabsContent value="images"><ImagesTab /></TabsContent>
+            <TabsContent value="shopify"><ShopifyTab /></TabsContent>
+            <TabsContent value="settings"><SettingsTab /></TabsContent>
           </Tabs>
         </div>
       </section>
@@ -280,30 +86,478 @@ const AdminPage = () => {
   );
 };
 
-const ChangePasswordForm = () => {
-  const [newPw, setNewPw] = useState("");
-  const [confirm, setConfirm] = useState("");
+// ══════════════════════════════════════════════
+// CONTENT TAB
+// ══════════════════════════════════════════════
+const ContentTab = () => {
+  const { getContent, setContent } = useCMS();
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
 
-  const save = () => {
-    if (newPw.length < 4) {
-      toast.error("סיסמה חייבת להיות לפחות 4 תווים");
-      return;
+  useEffect(() => {
+    const d: Record<string, string> = {};
+    homeSections.forEach((s) => { d[s.key] = getContent(s.key, s.fallback); });
+    setDrafts(d);
+  }, [getContent]);
+
+  const saveAll = async () => {
+    for (const s of homeSections) {
+      await setContent(s.key, drafts[s.key] || s.fallback);
     }
-    if (newPw !== confirm) {
-      toast.error("הסיסמאות לא תואמות");
-      return;
-    }
-    localStorage.setItem("pawmate_admin_password", newPw);
-    toast.success("סיסמה שונתה!");
-    setNewPw("");
-    setConfirm("");
+    toast.success("כל השינויים נשמרו!");
   };
 
   return (
-    <div className="space-y-3">
-      <Input type="password" placeholder="סיסמה חדשה" value={newPw} onChange={(e) => setNewPw(e.target.value)} />
-      <Input type="password" placeholder="אימות סיסמה" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-      <Button variant="warm" onClick={save}>שמירת סיסמה</Button>
+    <div className="space-y-4">
+      <div className="flex justify-end mb-2">
+        <Button variant="cta" onClick={saveAll}><Save className="w-4 h-4" />שמירת הכל</Button>
+      </div>
+      {homeSections.map((section) => (
+        <div key={section.key} className="bg-card rounded-xl border border-border p-4">
+          <label className={labelCls}>{section.label}</label>
+          {section.type === "textarea" ? (
+            <textarea value={drafts[section.key] || ""} onChange={(e) => setDrafts((p) => ({ ...p, [section.key]: e.target.value }))} className={`${inputCls} resize-y min-h-[80px]`} />
+          ) : (
+            <input value={drafts[section.key] || ""} onChange={(e) => setDrafts((p) => ({ ...p, [section.key]: e.target.value }))} className={inputCls} />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════
+// PRODUCTS TAB
+// ══════════════════════════════════════════════
+const emptyProduct: Omit<Product, "reviews"> = { image: "", title: "", description: "", price: "", slug: "", category: "", longDescription: "", features: [] };
+
+const ProductsTab = () => {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<any>(emptyProduct);
+  const [isNew, setIsNew] = useState(false);
+
+  useEffect(() => { getProducts().then(setProducts); }, []);
+
+  const startNew = () => {
+    setDraft({ ...emptyProduct, features: [] });
+    setIsNew(true);
+    setEditing("__new__");
+  };
+
+  const startEdit = (product: Product) => {
+    setDraft({ ...product, features: product.features || [] });
+    setIsNew(false);
+    setEditing(product.slug);
+  };
+
+  const cancel = () => { setEditing(null); setIsNew(false); };
+
+  const save = async () => {
+    if (!draft.title || !draft.slug) { toast.error("שם ו-slug חובה"); return; }
+    const featuresArr = typeof draft.features === "string" ? draft.features.split("\n").filter(Boolean) : draft.features;
+    const data = { ...draft, features: featuresArr, reviews: draft.reviews || [] };
+    if (isNew) {
+      await addProduct(data);
+    } else {
+      await updateProduct(editing!, data);
+    }
+    setProducts(await getProducts());
+    cancel();
+    toast.success("מוצר נשמר!");
+  };
+
+  const remove = async (slug: string) => {
+    await deleteProduct(slug);
+    setProducts(await getProducts());
+    toast.success("מוצר נמחק");
+  };
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="font-display font-semibold text-lg text-foreground">מוצרים ({products.length})</h3>
+        <Button variant="cta" size="sm" onClick={startNew}><Plus className="w-4 h-4" />מוצר חדש</Button>
+      </div>
+
+      {editing && (
+        <div className="bg-card rounded-xl border-2 border-accent p-5 mb-4 space-y-3">
+          <h4 className="font-display font-semibold text-foreground">{isNew ? "מוצר חדש" : "עריכת מוצר"}</h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label className={labelCls}>שם מוצר</label><input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>Slug (אנגלית, ללא רווחים)</label><input value={draft.slug} onChange={(e) => setDraft({ ...draft, slug: e.target.value })} className={inputCls} dir="ltr" /></div>
+            <div><label className={labelCls}>מחיר</label><input value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>קטגוריה</label><input value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} className={inputCls} placeholder="צעצועים / מזון / ציוד / מתנות" /></div>
+            <div className="sm:col-span-2"><label className={labelCls}>URL תמונה</label><input value={draft.image} onChange={(e) => setDraft({ ...draft, image: e.target.value })} className={inputCls} dir="ltr" placeholder="https://... או /assets/..." /></div>
+          </div>
+          <div><label className={labelCls}>תיאור קצר</label><textarea value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className={`${inputCls} min-h-[60px]`} /></div>
+          <div><label className={labelCls}>תיאור מלא</label><textarea value={draft.longDescription} onChange={(e) => setDraft({ ...draft, longDescription: e.target.value })} className={`${inputCls} min-h-[100px]`} /></div>
+          <div><label className={labelCls}>תכונות (שורה לכל תכונה)</label><textarea value={Array.isArray(draft.features) ? draft.features.join("\n") : draft.features} onChange={(e) => setDraft({ ...draft, features: e.target.value.split("\n") })} className={`${inputCls} min-h-[80px]`} /></div>
+          {draft.image && (
+            <div className="flex gap-2 items-center">
+              <span className={labelCls}>תצוגה מקדימה:</span>
+              <img src={draft.image} alt="preview" className="h-16 w-16 rounded-lg object-cover border border-border" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+            </div>
+          )}
+          <div className="flex gap-2">
+            <Button variant="cta" onClick={save}><Save className="w-4 h-4" />שמירה</Button>
+            <Button variant="outline" onClick={cancel}><X className="w-4 h-4" />ביטול</Button>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        {products.map((p) => (
+          <div key={p.slug} className="bg-card rounded-lg border border-border p-3 flex items-center gap-3">
+            <img src={p.image} alt={p.title} className="h-12 w-12 rounded-lg object-cover border border-border flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
+            <div className="flex-1 min-w-0">
+              <p className="font-display font-medium text-foreground text-sm truncate">{p.title}</p>
+              <p className="text-xs text-muted-foreground">{p.price} · {p.category}</p>
+            </div>
+            <div className="flex gap-1 flex-shrink-0">
+              <Button variant="ghost" size="sm" onClick={() => startEdit(p)}><Pencil className="w-3.5 h-3.5" /></Button>
+              <Button variant="ghost" size="sm" onClick={() => remove(p.slug)}><Trash2 className="w-3.5 h-3.5 text-destructive" /></Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════
+// BLOG TAB
+// ══════════════════════════════════════════════
+const emptyArticle: BlogArticle = { image: "", title: "", excerpt: "", slug: "", readTime: "", author: "", authorEmoji: "", content: [] };
+
+const BlogTab = () => {
+  const [articles, setArticles] = useState<BlogArticle[]>([]);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<any>(emptyArticle);
+  const [isNew, setIsNew] = useState(false);
+
+  useEffect(() => { getArticles().then(setArticles); }, []);
+
+  const startNew = () => { setDraft({ ...emptyArticle, content: [] }); setIsNew(true); setEditing("__new__"); };
+  const startEdit = (a: BlogArticle) => { setDraft({ ...a }); setIsNew(false); setEditing(a.slug); };
+  const cancel = () => { setEditing(null); setIsNew(false); };
+
+  const save = async () => {
+    if (!draft.title || !draft.slug) { toast.error("כותרת ו-slug חובה"); return; }
+    const contentArr = typeof draft.content === "string" ? draft.content.split("\n---\n") : draft.content;
+    const data = { ...draft, content: contentArr };
+    if (isNew) await addArticle(data);
+    else await updateArticle(editing!, data);
+    setArticles(await getArticles());
+    cancel();
+    toast.success("מאמר נשמר!");
+  };
+
+  const remove = async (slug: string) => {
+    await deleteArticle(slug);
+    setArticles(await getArticles());
+    toast.success("מאמר נמחק");
+  };
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="font-display font-semibold text-lg text-foreground">מאמרים ({articles.length})</h3>
+        <Button variant="cta" size="sm" onClick={startNew}><Plus className="w-4 h-4" />מאמר חדש</Button>
+      </div>
+
+      {editing && (
+        <div className="bg-card rounded-xl border-2 border-accent p-5 mb-4 space-y-3">
+          <h4 className="font-display font-semibold text-foreground">{isNew ? "מאמר חדש" : "עריכת מאמר"}</h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label className={labelCls}>כותרת</label><input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>Slug</label><input value={draft.slug} onChange={(e) => setDraft({ ...draft, slug: e.target.value })} className={inputCls} dir="ltr" /></div>
+            <div><label className={labelCls}>מחבר</label><input value={draft.author} onChange={(e) => setDraft({ ...draft, author: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>אמוג׳י מחבר</label><input value={draft.authorEmoji} onChange={(e) => setDraft({ ...draft, authorEmoji: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>זמן קריאה</label><input value={draft.readTime} onChange={(e) => setDraft({ ...draft, readTime: e.target.value })} className={inputCls} placeholder="5 דקות קריאה" /></div>
+            <div><label className={labelCls}>URL תמונה</label><input value={draft.image} onChange={(e) => setDraft({ ...draft, image: e.target.value })} className={inputCls} dir="ltr" /></div>
+          </div>
+          <div><label className={labelCls}>תקציר</label><textarea value={draft.excerpt} onChange={(e) => setDraft({ ...draft, excerpt: e.target.value })} className={`${inputCls} min-h-[60px]`} /></div>
+          <div>
+            <label className={labelCls}>תוכן (הפרידו פסקאות עם ---)</label>
+            <textarea
+              value={Array.isArray(draft.content) ? draft.content.join("\n---\n") : draft.content}
+              onChange={(e) => setDraft({ ...draft, content: e.target.value })}
+              className={`${inputCls} min-h-[200px] font-mono text-xs`}
+              dir="rtl"
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button variant="cta" onClick={save}><Save className="w-4 h-4" />שמירה</Button>
+            <Button variant="outline" onClick={cancel}><X className="w-4 h-4" />ביטול</Button>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        {articles.map((a) => (
+          <div key={a.slug} className="bg-card rounded-lg border border-border p-3 flex items-center gap-3">
+            <img src={a.image} alt={a.title} className="h-12 w-16 rounded-lg object-cover border border-border flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
+            <div className="flex-1 min-w-0">
+              <p className="font-display font-medium text-foreground text-sm truncate">{a.title}</p>
+              <p className="text-xs text-muted-foreground">{a.author} {a.authorEmoji} · {a.readTime}</p>
+            </div>
+            <div className="flex gap-1 flex-shrink-0">
+              <Button variant="ghost" size="sm" onClick={() => startEdit(a)}><Pencil className="w-3.5 h-3.5" /></Button>
+              <Button variant="ghost" size="sm" onClick={() => remove(a.slug)}><Trash2 className="w-3.5 h-3.5 text-destructive" /></Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════
+// SERVICES TAB
+// ══════════════════════════════════════════════
+const emptyService: Omit<ServiceProvider, "id"> = { name: "", profession: "", location: "", phone: "", whatsapp: "", description: "" };
+const professionOptions = ["מאלף כלבים", "פנסיון / מלון כלבים", "צלם חיות מחמד", "דוג ווקר", "מטפח כלבים", "וטרינר", "מוסד לימודי"];
+
+const ServicesTab = () => {
+  const [services, setServicesState] = useState<ServiceProvider[]>([]);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<any>(emptyService);
+  const [isNew, setIsNew] = useState(false);
+
+  useEffect(() => { getServices().then(setServicesState); }, []);
+
+  const startNew = () => { setDraft({ ...emptyService }); setIsNew(true); setEditing("__new__"); };
+  const startEdit = (s: ServiceProvider) => { setDraft({ ...s }); setIsNew(false); setEditing(s.id); };
+  const cancel = () => { setEditing(null); setIsNew(false); };
+
+  const save = async () => {
+    if (!draft.name || !draft.profession) { toast.error("שם ומקצוע חובה"); return; }
+    if (isNew) await addService(draft);
+    else await updateService(editing!, draft);
+    setServicesState(await getServices());
+    cancel();
+    toast.success("שירות נשמר!");
+  };
+
+  const remove = async (id: string) => {
+    await deleteService(id);
+    setServicesState(await getServices());
+    toast.success("שירות נמחק");
+  };
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="font-display font-semibold text-lg text-foreground">נותני שירות ({services.length})</h3>
+        <Button variant="cta" size="sm" onClick={startNew}><Plus className="w-4 h-4" />שירות חדש</Button>
+      </div>
+
+      {editing && (
+        <div className="bg-card rounded-xl border-2 border-accent p-5 mb-4 space-y-3">
+          <h4 className="font-display font-semibold text-foreground">{isNew ? "שירות חדש" : "עריכת שירות"}</h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label className={labelCls}>שם</label><input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={inputCls} /></div>
+            <div>
+              <label className={labelCls}>מקצוע</label>
+              <select value={draft.profession} onChange={(e) => setDraft({ ...draft, profession: e.target.value })} className={inputCls}>
+                <option value="">בחרו מקצוע</option>
+                {professionOptions.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </div>
+            <div><label className={labelCls}>מיקום</label><input value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>טלפון</label><input value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className={inputCls} dir="ltr" /></div>
+            <div><label className={labelCls}>WhatsApp (אופציונלי)</label><input value={draft.whatsapp || ""} onChange={(e) => setDraft({ ...draft, whatsapp: e.target.value })} className={inputCls} dir="ltr" placeholder="972501234567" /></div>
+          </div>
+          <div><label className={labelCls}>תיאור</label><textarea value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className={`${inputCls} min-h-[80px]`} /></div>
+          <div className="flex gap-2">
+            <Button variant="cta" onClick={save}><Save className="w-4 h-4" />שמירה</Button>
+            <Button variant="outline" onClick={cancel}><X className="w-4 h-4" />ביטול</Button>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        {services.map((s) => (
+          <div key={s.id} className="bg-card rounded-lg border border-border p-3 flex items-center gap-3">
+            <div className="h-10 w-10 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0">
+              <Users className="w-5 h-5 text-accent" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-display font-medium text-foreground text-sm truncate">{s.name}</p>
+              <p className="text-xs text-muted-foreground">{s.profession} · {s.location}</p>
+            </div>
+            <div className="flex gap-1 flex-shrink-0">
+              <Button variant="ghost" size="sm" onClick={() => startEdit(s)}><Pencil className="w-3.5 h-3.5" /></Button>
+              <Button variant="ghost" size="sm" onClick={() => remove(s.id)}><Trash2 className="w-3.5 h-3.5 text-destructive" /></Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════
+// IMAGES TAB
+// ══════════════════════════════════════════════
+const imageSlots = [
+  { key: "hero_image", label: "תמונת Hero ראשית" },
+  { key: "about_team_image", label: "תמונת צוות (אודות)" },
+  { key: "blog_default_image", label: "תמונת ברירת מחדל לבלוג" },
+  { key: "shop_banner_image", label: "באנר חנות" },
+];
+
+const ImagesTab = () => {
+  const { getContent, setContent } = useCMS();
+  const [urls, setUrls] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const u: Record<string, string> = {};
+    imageSlots.forEach((s) => { u[s.key] = getContent(s.key, ""); });
+    setUrls(u);
+  }, [getContent]);
+
+  const saveImage = async (key: string) => {
+    await setContent(key, urls[key]);
+    toast.success("תמונה נשמרה!");
+  };
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground mb-2">הזינו URL של תמונה כדי להחליף את ברירת המחדל. השאירו ריק כדי לשמור את התמונה המקורית.</p>
+      {imageSlots.map((slot) => (
+        <div key={slot.key} className="bg-card rounded-xl border border-border p-4">
+          <label className={labelCls}>{slot.label}</label>
+          <div className="flex gap-2 items-end">
+            <div className="flex-1">
+              <input
+                value={urls[slot.key] || ""}
+                onChange={(e) => setUrls((p) => ({ ...p, [slot.key]: e.target.value }))}
+                className={inputCls}
+                dir="ltr"
+                placeholder="https://example.com/image.jpg"
+              />
+            </div>
+            <Button variant="warm" size="sm" onClick={() => saveImage(slot.key)}><Save className="w-4 h-4" /></Button>
+          </div>
+          {urls[slot.key] && (
+            <img src={urls[slot.key]} alt={slot.label} className="mt-2 h-24 rounded-lg object-cover border border-border" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════
+// SHOPIFY TAB
+// ══════════════════════════════════════════════
+const ShopifyTab = () => {
+  const { settings, updateSettings } = useCMS();
+  const [domain, setDomain] = useState(settings.shopifyDomain);
+  const [token, setToken] = useState(settings.shopifyAccessToken);
+
+  useEffect(() => { setDomain(settings.shopifyDomain); setToken(settings.shopifyAccessToken); }, [settings]);
+
+  const save = async () => {
+    await updateSettings({ shopifyDomain: domain, shopifyAccessToken: token });
+  };
+
+  return (
+    <div className="bg-card rounded-xl border border-border p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="font-display font-semibold text-lg text-foreground">Shopify Integration</h3>
+          <p className="text-muted-foreground text-sm">חברו את חנות ה-Shopify שלכם</p>
+        </div>
+        <Switch checked={settings.shopifyEnabled} onCheckedChange={(checked) => updateSettings({ shopifyEnabled: checked })} />
+      </div>
+      {settings.shopifyEnabled && (
+        <div className="space-y-4 pt-4 border-t border-border">
+          <div><label className={labelCls}>Shopify Domain</label><input value={domain} onChange={(e) => setDomain(e.target.value)} className={inputCls} dir="ltr" placeholder="your-store.myshopify.com" /></div>
+          <div><label className={labelCls}>Storefront Access Token</label><input value={token} onChange={(e) => setToken(e.target.value)} className={inputCls} dir="ltr" type="password" placeholder="shpat_xxxxxxxxxxxxx" /></div>
+          <Button variant="cta" onClick={save}><Save className="w-4 h-4" />שמירה</Button>
+          <div className="bg-muted rounded-lg p-4 text-sm text-muted-foreground">
+            <p className="font-display font-medium text-foreground mb-2">📋 הוראות חיבור:</p>
+            <ol className="list-decimal list-inside space-y-1 text-xs">
+              <li>היכנסו ל-Shopify Admin</li>
+              <li>Settings → Apps → Develop apps</li>
+              <li>צרו Custom App חדש</li>
+              <li>הגדירו Storefront API scopes</li>
+              <li>העתיקו את ה-Access Token</li>
+              <li>הדביקו כאן ולחצו שמירה</li>
+            </ol>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════
+// SETTINGS TAB
+// ══════════════════════════════════════════════
+const SettingsTab = () => {
+  const { content, setContent, refreshContent } = useCMS();
+  const [newPw, setNewPw] = useState("");
+  const [confirm, setConfirm] = useState("");
+
+  const savePw = () => {
+    if (newPw.length < 4) { toast.error("סיסמה חייבת להיות לפחות 4 תווים"); return; }
+    if (newPw !== confirm) { toast.error("הסיסמאות לא תואמות"); return; }
+    localStorage.setItem("pawmate_admin_password", newPw);
+    toast.success("סיסמה שונתה!");
+    setNewPw(""); setConfirm("");
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-card rounded-xl border border-border p-6">
+        <h3 className="font-display font-semibold text-lg text-foreground mb-4">שינוי סיסמת מנהל</h3>
+        <div className="space-y-3 max-w-sm">
+          <input type="password" placeholder="סיסמה חדשה" value={newPw} onChange={(e) => setNewPw(e.target.value)} className={inputCls} />
+          <input type="password" placeholder="אימות סיסמה" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputCls} />
+          <Button variant="warm" onClick={savePw}>שמירת סיסמה</Button>
+        </div>
+      </div>
+
+      <div className="bg-card rounded-xl border border-border p-6">
+        <h3 className="font-display font-semibold text-lg text-foreground mb-2">מידע על המערכת</h3>
+        <div className="text-sm text-muted-foreground space-y-1">
+          <p>🗄️ אחסון: <strong>localStorage</strong></p>
+          <p>🔄 למעבר ל-Supabase: ערכו <code className="bg-muted px-1 rounded text-xs">src/lib/contentStore.ts</code></p>
+          <p>📦 תכנים שמורים: <strong>{Object.keys(content).length}</strong></p>
+        </div>
+      </div>
+
+      <div className="bg-card rounded-xl border border-border p-6">
+        <h3 className="font-display font-semibold text-lg text-foreground mb-2">ייצוא / ייבוא</h3>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => {
+            const blob = new Blob([JSON.stringify(content, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url; a.download = "pawmate-content.json"; a.click();
+            URL.revokeObjectURL(url);
+            toast.success("יוצא בהצלחה");
+          }}>ייצוא JSON</Button>
+          <Button variant="outline" onClick={() => {
+            const input = document.createElement("input");
+            input.type = "file"; input.accept = ".json";
+            input.onchange = async (e) => {
+              const file = (e.target as HTMLInputElement).files?.[0];
+              if (!file) return;
+              try {
+                const data = JSON.parse(await file.text());
+                for (const [k, v] of Object.entries(data)) await setContent(k, v);
+                await refreshContent();
+                toast.success("יובא בהצלחה!");
+              } catch { toast.error("קובץ לא תקין"); }
+            };
+            input.click();
+          }}>ייבוא JSON</Button>
+        </div>
+      </div>
     </div>
   );
 };
