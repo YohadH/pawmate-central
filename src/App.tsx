@@ -19,9 +19,10 @@ import ProductDetailPage from "./pages/ProductDetailPage.tsx";
 import CheckoutPage from "./pages/CheckoutPage.tsx";
 import PaymentPage from "./pages/PaymentPage.tsx";
 import OrderSuccessPage from "./pages/OrderSuccessPage.tsx";
-import AdminPage from "./pages/AdminPage.tsx";
+import AdminDashboard from "./pages/AdminDashboard.tsx";
 import AdminLogin from "./pages/AdminLogin.tsx";
-import { applyColorOverrides } from "./pages/AdminPage.tsx";
+import CMSPage from "./pages/CMSPage.tsx";
+import { applyColorOverrides } from "./lib/componentStyles";
 
 // Apply saved color overrides immediately
 applyColorOverrides();
@@ -50,8 +51,9 @@ const App = () => (
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/checkout/payment" element={<PaymentPage />} />
               <Route path="/checkout/success" element={<OrderSuccessPage />} />
-              <Route path="/admin" element={<AdminPage />} />
+              <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/login" element={<AdminLogin />} />
+              <Route path="/admin/cms" element={<CMSPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
