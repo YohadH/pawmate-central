@@ -6,8 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Save, Trash2, Plus, ShoppingBag, FileText, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X, Palette, ArrowRight } from "lucide-react";
+import { Save, Trash2, Plus, ShoppingBag, FileText, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X, Palette, ArrowRight, Tag, FolderOpen, Star, Settings, Dog } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import ProvidersAdmin from "@/components/admin/ProvidersAdmin";
+import FeaturesAdmin from "@/components/admin/FeaturesAdmin";
+import TagsAdmin from "@/components/admin/TagsAdmin";
+import CategoriesAdmin from "@/components/admin/CategoriesAdmin";
+import ReviewsAdmin from "@/components/admin/ReviewsAdmin";
 import {
   getProducts, addProduct, updateProduct, deleteProduct,
   getArticles, addArticle, updateArticle, deleteArticle,
