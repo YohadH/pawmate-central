@@ -4,12 +4,13 @@ import ScrollReveal from "@/components/ScrollReveal";
 import EditableText from "@/components/EditableText";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Search, Filter, X } from "lucide-react";
+import { Search, Filter, X, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  getProviders, getCategories, getTags, getRecommendedInCity,
-  type MarketplaceProvider, type ServiceCategory, type ProfessionalTag,
+  getProviders, getCategories, getTags, getRecommendedInCity, getRecommendedProviders, getDogProfiles,
+  type MarketplaceProvider, type ServiceCategory, type ProfessionalTag, type DogProfile,
 } from "@/lib/marketplaceData";
+import { useAuth } from "@/contexts/AuthContext";
 import servicesHero from "@/assets/services-hero.jpg";
 
 const regions = ["מרכז", "צפון", "דרום", "שרון", "ירושלים"];
