@@ -143,7 +143,7 @@ const AdminPage = () => {
 };
 
 // ══════════════════════════════════════════════
-// CONTENT TAB
+// CONTENT TAB — organized by page with accordion
 // ══════════════════════════════════════════════
 const ContentTab = () => {
   const { getContent, setContent } = useCMS();
@@ -151,15 +151,22 @@ const ContentTab = () => {
 
   useEffect(() => {
     const d: Record<string, string> = {};
-    homeSections.forEach((s) => { d[s.key] = getContent(s.key, s.fallback); });
+    allSections.forEach((s) => { d[s.key] = getContent(s.key, s.fallback); });
     setDrafts(d);
   }, [getContent]);
 
   const saveAll = async () => {
-    for (const s of homeSections) {
+    for (const s of allSections) {
       await setContent(s.key, drafts[s.key] || s.fallback);
     }
     toast.success("כל השינויים נשמרו!");
+  };
+
+  const savePage = async (sections: ContentSection[]) => {
+    for (const s of sections) {
+      await setContent(s.key, drafts[s.key] || s.fallback);
+    }
+    toast.success("הדף נשמר!");
   };
 
   return (
@@ -167,16 +174,36 @@ const ContentTab = () => {
       <div className="flex justify-end mb-2">
         <Button variant="cta" onClick={saveAll}><Save className="w-4 h-4" />שמירת הכל</Button>
       </div>
-      {homeSections.map((section) => (
-        <div key={section.key} className="bg-card rounded-xl border border-border p-4">
-          <label className={labelCls}>{section.label}</label>
-          {section.type === "textarea" ? (
-            <textarea value={drafts[section.key] || ""} onChange={(e) => setDrafts((p) => ({ ...p, [section.key]: e.target.value }))} className={`${inputCls} resize-y min-h-[80px]`} />
-          ) : (
-            <input value={drafts[section.key] || ""} onChange={(e) => setDrafts((p) => ({ ...p, [section.key]: e.target.value }))} className={inputCls} />
-          )}
-        </div>
-      ))}
+
+      <Accordion type="multiple" defaultValue={["דף הבית"]} className="space-y-2">
+        {contentByPage.map((page) => (
+          <AccordionItem key={page.page} value={page.page} className="bg-card rounded-xl border border-border overflow-hidden">
+            <AccordionTrigger className="px-5 py-3 hover:no-underline">
+              <span className="font-display font-semibold text-foreground flex items-center gap-2">
+                <span>{page.icon}</span> {page.page}
+                <span className="text-xs text-muted-foreground font-normal">({page.sections.length} שדות)</span>
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-4">
+              <div className="space-y-3">
+                {page.sections.map((section) => (
+                  <div key={section.key}>
+                    <label className={labelCls}>{section.label}</label>
+                    {section.type === "textarea" ? (
+                      <textarea value={drafts[section.key] || ""} onChange={(e) => setDrafts((p) => ({ ...p, [section.key]: e.target.value }))} className={`${inputCls} resize-y min-h-[80px]`} />
+                    ) : (
+                      <input value={drafts[section.key] || ""} onChange={(e) => setDrafts((p) => ({ ...p, [section.key]: e.target.value }))} className={inputCls} />
+                    )}
+                  </div>
+                ))}
+                <div className="pt-2">
+                  <Button variant="warm" size="sm" onClick={() => savePage(page.sections)}><Save className="w-3.5 h-3.5" />שמירת {page.page}</Button>
+                </div>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
     </div>
   );
 };
