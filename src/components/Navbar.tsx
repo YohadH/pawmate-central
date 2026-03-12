@@ -93,6 +93,9 @@ const Navbar = () => {
 
         {/* Mobile */}
         <div className="md:hidden flex items-center gap-1">
+          <Link to="/profile" className="p-2 rounded-lg hover:bg-muted transition-colors">
+            <User className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
+          </Link>
           <button onClick={() => setIsCartOpen(true)} className="relative p-2 rounded-lg hover:bg-muted transition-colors">
             <ShoppingCart className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
             {totalItems > 0 && (
