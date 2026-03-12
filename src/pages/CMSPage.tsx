@@ -6,8 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Save, Trash2, Plus, ShoppingBag, FileText, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X, Palette, ArrowRight } from "lucide-react";
+import { Save, Trash2, Plus, ShoppingBag, FileText, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X, Palette, ArrowRight, Tag, FolderOpen, Star, Settings, Dog } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import ProvidersAdmin from "@/components/admin/ProvidersAdmin";
+import FeaturesAdmin from "@/components/admin/FeaturesAdmin";
+import TagsAdmin from "@/components/admin/TagsAdmin";
+import CategoriesAdmin from "@/components/admin/CategoriesAdmin";
+import ReviewsAdmin from "@/components/admin/ReviewsAdmin";
 import {
   getProducts, addProduct, updateProduct, deleteProduct,
   getArticles, addArticle, updateArticle, deleteArticle,
@@ -164,7 +169,11 @@ const CMSPage = () => {
               <TabsTrigger value="content" className="gap-1.5"><LayoutIcon className="w-4 h-4" />תוכן</TabsTrigger>
               <TabsTrigger value="products" className="gap-1.5"><ShoppingBag className="w-4 h-4" />מוצרים</TabsTrigger>
               <TabsTrigger value="blog" className="gap-1.5"><FileText className="w-4 h-4" />בלוג</TabsTrigger>
-              <TabsTrigger value="services" className="gap-1.5"><Users className="w-4 h-4" />שירותים</TabsTrigger>
+              <TabsTrigger value="providers" className="gap-1.5"><Users className="w-4 h-4" />נותני שירות</TabsTrigger>
+              <TabsTrigger value="features" className="gap-1.5"><Settings className="w-4 h-4" />תכונות</TabsTrigger>
+              <TabsTrigger value="categories" className="gap-1.5"><FolderOpen className="w-4 h-4" />קטגוריות</TabsTrigger>
+              <TabsTrigger value="tags" className="gap-1.5"><Tag className="w-4 h-4" />תגיות</TabsTrigger>
+              <TabsTrigger value="reviews" className="gap-1.5"><Star className="w-4 h-4" />ביקורות</TabsTrigger>
               <TabsTrigger value="images" className="gap-1.5"><ImageIcon className="w-4 h-4" />תמונות</TabsTrigger>
               <TabsTrigger value="styling" className="gap-1.5"><Palette className="w-4 h-4" />עיצוב רכיבים</TabsTrigger>
               <TabsTrigger value="shopify" className="gap-1.5"><ShoppingBag className="w-4 h-4" />Shopify</TabsTrigger>
@@ -173,7 +182,11 @@ const CMSPage = () => {
             <TabsContent value="content"><ContentTab /></TabsContent>
             <TabsContent value="products"><ProductsTab /></TabsContent>
             <TabsContent value="blog"><BlogTab /></TabsContent>
-            <TabsContent value="services"><ServicesTab /></TabsContent>
+            <TabsContent value="providers"><ProvidersAdmin /></TabsContent>
+            <TabsContent value="features"><FeaturesAdmin /></TabsContent>
+            <TabsContent value="categories"><CategoriesAdmin /></TabsContent>
+            <TabsContent value="tags"><TagsAdmin /></TabsContent>
+            <TabsContent value="reviews"><ReviewsAdmin /></TabsContent>
             <TabsContent value="images"><ImagesTab /></TabsContent>
             <TabsContent value="styling"><StylingTab /></TabsContent>
             <TabsContent value="shopify"><ShopifyTab /></TabsContent>
@@ -395,83 +408,7 @@ const BlogTab = () => {
   );
 };
 
-// ══════════════════════════════════════════════
-// SERVICES TAB
-// ══════════════════════════════════════════════
-const emptyService: Omit<ServiceProvider, "id"> = { name: "", profession: "", location: "", phone: "", whatsapp: "", description: "" };
-const professionOptions = ["מאלף כלבים", "פנסיון / מלון כלבים", "צלם חיות מחמד", "דוג ווקר", "מטפח כלבים", "וטרינר", "מוסד לימודי"];
-
-const ServicesTab = () => {
-  const [services, setServicesState] = useState<ServiceProvider[]>([]);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState<any>(emptyService);
-  const [isNew, setIsNew] = useState(false);
-
-  useEffect(() => { getServices().then(setServicesState); }, []);
-
-  const startNew = () => { setDraft({ ...emptyService }); setIsNew(true); setEditing("__new__"); };
-  const startEdit = (s: ServiceProvider) => { setDraft({ ...s }); setIsNew(false); setEditing(s.id); };
-  const cancel = () => { setEditing(null); setIsNew(false); };
-
-  const save = async () => {
-    if (!draft.name || !draft.profession) { toast.error("שם ומקצוע חובה"); return; }
-    if (isNew) await addService(draft); else await updateService(editing!, draft);
-    setServicesState(await getServices());
-    cancel();
-    toast.success("שירות נשמר!");
-  };
-
-  const remove = async (id: string) => { await deleteService(id); setServicesState(await getServices()); toast.success("שירות נמחק"); };
-
-  return (
-    <div>
-      <div className="flex justify-between items-center mb-4">
-        <h3 className="font-display font-semibold text-lg text-foreground">נותני שירות ({services.length})</h3>
-        <Button variant="cta" size="sm" onClick={startNew}><Plus className="w-4 h-4" />שירות חדש</Button>
-      </div>
-      {editing && (
-        <div className="bg-card rounded-xl border-2 border-accent p-5 mb-4 space-y-3">
-          <h4 className="font-display font-semibold text-foreground">{isNew ? "שירות חדש" : "עריכת שירות"}</h4>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div><label className={labelCls}>שם</label><input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={inputCls} /></div>
-            <div>
-              <label className={labelCls}>מקצוע</label>
-              <select value={draft.profession} onChange={(e) => setDraft({ ...draft, profession: e.target.value })} className={inputCls}>
-                <option value="">בחרו מקצוע</option>
-                {professionOptions.map((p) => <option key={p} value={p}>{p}</option>)}
-              </select>
-            </div>
-            <div><label className={labelCls}>מיקום</label><input value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} className={inputCls} /></div>
-            <div><label className={labelCls}>טלפון</label><input value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className={inputCls} dir="ltr" /></div>
-            <div><label className={labelCls}>WhatsApp</label><input value={draft.whatsapp || ""} onChange={(e) => setDraft({ ...draft, whatsapp: e.target.value })} className={inputCls} dir="ltr" /></div>
-          </div>
-          <div><label className={labelCls}>תיאור</label><textarea value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className={`${inputCls} min-h-[80px]`} /></div>
-          <div className="flex gap-2">
-            <Button variant="cta" onClick={save}><Save className="w-4 h-4" />שמירה</Button>
-            <Button variant="outline" onClick={cancel}><X className="w-4 h-4" />ביטול</Button>
-          </div>
-        </div>
-      )}
-      <div className="space-y-2">
-        {services.map((s) => (
-          <div key={s.id} className="bg-card rounded-lg border border-border p-3 flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0">
-              <Users className="w-5 h-5 text-accent" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-display font-medium text-foreground text-sm truncate">{s.name}</p>
-              <p className="text-xs text-muted-foreground">{s.profession} · {s.location}</p>
-            </div>
-            <div className="flex gap-1 flex-shrink-0">
-              <Button variant="ghost" size="sm" onClick={() => startEdit(s)}><Pencil className="w-3.5 h-3.5" /></Button>
-              <Button variant="ghost" size="sm" onClick={() => remove(s.id)}><Trash2 className="w-3.5 h-3.5 text-destructive" /></Button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
+// Old ServicesTab removed — replaced by ProvidersAdmin component
 
 // ══════════════════════════════════════════════
 // IMAGES TAB
