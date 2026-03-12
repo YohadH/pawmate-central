@@ -123,6 +123,7 @@ const AdminPage = () => {
               <TabsTrigger value="blog" className="gap-1.5"><FileText className="w-4 h-4" />בלוג</TabsTrigger>
               <TabsTrigger value="services" className="gap-1.5"><Users className="w-4 h-4" />שירותים</TabsTrigger>
               <TabsTrigger value="images" className="gap-1.5"><ImageIcon className="w-4 h-4" />תמונות</TabsTrigger>
+              <TabsTrigger value="colors" className="gap-1.5"><Palette className="w-4 h-4" />צבעים</TabsTrigger>
               <TabsTrigger value="shopify" className="gap-1.5"><ShoppingBag className="w-4 h-4" />Shopify</TabsTrigger>
               <TabsTrigger value="settings" className="gap-1.5"><Settings className="w-4 h-4" />הגדרות</TabsTrigger>
             </TabsList>
