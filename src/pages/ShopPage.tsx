@@ -1,6 +1,7 @@
 import Layout from "@/components/Layout";
 import ProductCard from "@/components/ProductCard";
 import ScrollReveal from "@/components/ScrollReveal";
+import EditableText from "@/components/EditableText";
 import { useState, useEffect } from "react";
 import { getProducts } from "@/lib/cmsData";
 import type { Product } from "@/data/products";
@@ -23,8 +24,8 @@ const ShopPage = () => {
         <div className="container-main">
           <ScrollReveal>
             <div className="text-center mb-10">
-              <h1 className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2">החנות של PAWMATE 🛒</h1>
-              <p className="text-muted-foreground">מוצרים שנבחרו בקפידה על ידי הכלבים שלנו</p>
+              <EditableText contentKey="shop_page_title" fallback="החנות של PAWMATE 🛒" as="h1" className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2" />
+              <EditableText contentKey="shop_page_subtitle" fallback="מוצרים שנבחרו בקפידה על ידי הכלבים שלנו" as="p" className="text-muted-foreground" />
             </div>
 
             <div className="flex flex-wrap justify-center gap-2 mb-8">
