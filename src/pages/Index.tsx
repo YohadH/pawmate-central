@@ -10,6 +10,7 @@ import productFood from "@/assets/product-food.jpg";
 import productGear from "@/assets/product-gear.jpg";
 import { Search } from "lucide-react";
 import { articles } from "@/data/blogArticles";
+import EditableText from "@/components/EditableText";
 
 const Index = () => {
   const latestArticles = articles.slice(0, 3);
@@ -25,17 +26,28 @@ const Index = () => {
         <div className="relative container-main section-padding min-h-[70vh] flex items-center">
           <ScrollReveal direction="right">
             <div className="max-w-lg text-primary-foreground">
-              <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl leading-tight mb-4 drop-shadow-lg">
-                PAWMATE
-              </h1>
-              <p className="text-xl sm:text-2xl font-display font-medium mb-2 drop-shadow-md">
-                בשבילם, בשבילכם, במקום אחד.
-              </p>
-              <p className="text-base sm:text-lg opacity-90 mb-8 leading-relaxed">
-                הבית של כל מה שבעלי כלבים צריכים — מוצרים, שירותים, ידע וקהילה.
-              </p>
+              <EditableText
+                contentKey="hero_title"
+                fallback="PAWMATE"
+                as="h1"
+                className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl leading-tight mb-4 drop-shadow-lg"
+              />
+              <EditableText
+                contentKey="hero_subtitle"
+                fallback="בשבילם, בשבילכם, במקום אחד."
+                as="p"
+                className="text-xl sm:text-2xl font-display font-medium mb-2 drop-shadow-md"
+              />
+              <EditableText
+                contentKey="hero_description"
+                fallback="הבית של כל מה שבעלי כלבים צריכים — מוצרים, שירותים, ידע וקהילה."
+                as="p"
+                className="text-base sm:text-lg opacity-90 mb-8 leading-relaxed"
+              />
               <Button variant="cta" size="lg" asChild>
-                <Link to="/shop">🐾 לגלות את העולם הכלבי</Link>
+                <Link to="/shop">
+                  <EditableText contentKey="hero_cta" fallback="🐾 לגלות את העולם הכלבי" />
+                </Link>
               </Button>
             </div>
           </ScrollReveal>
@@ -47,8 +59,18 @@ const Index = () => {
         <div className="container-main">
           <ScrollReveal>
             <div className="text-center mb-10">
-              <h2 className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2">הבלוג של סאמר 🐕</h2>
-              <p className="text-muted-foreground">טיפים, סיפורים ועצות מהכלבה הכי חכמה בשכונה</p>
+              <EditableText
+                contentKey="blog_section_title"
+                fallback="הבלוג של סאמר 🐕"
+                as="h2"
+                className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2"
+              />
+              <EditableText
+                contentKey="blog_section_subtitle"
+                fallback="טיפים, סיפורים ועצות מהכלבה הכי חכמה בשכונה"
+                as="p"
+                className="text-muted-foreground"
+              />
             </div>
           </ScrollReveal>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -66,8 +88,18 @@ const Index = () => {
         <div className="container-main">
           <ScrollReveal>
             <div className="text-center mb-10">
-              <h2 className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2">החנות שלנו 🛒</h2>
-              <p className="text-muted-foreground">מוצרים נבחרים שכל כלב (ובעליו) יאהבו</p>
+              <EditableText
+                contentKey="shop_section_title"
+                fallback="החנות שלנו 🛒"
+                as="h2"
+                className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2"
+              />
+              <EditableText
+                contentKey="shop_section_subtitle"
+                fallback="מוצרים נבחרים שכל כלב (ובעליו) יאהבו"
+                as="p"
+                className="text-muted-foreground"
+              />
             </div>
           </ScrollReveal>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -95,10 +127,18 @@ const Index = () => {
       <section className="section-padding bg-sage/20">
         <div className="container-main text-center">
           <ScrollReveal>
-            <h2 className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2">מחפשים איש מקצוע? 🔍</h2>
-            <p className="text-muted-foreground mb-8 max-w-xl mx-auto">
-              מאלפים, וטרינרים, פנסיונים, מטפחים ועוד — הכל במקום אחד
-            </p>
+            <EditableText
+              contentKey="services_title"
+              fallback="מחפשים איש מקצוע? 🔍"
+              as="h2"
+              className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2"
+            />
+            <EditableText
+              contentKey="services_subtitle"
+              fallback="מאלפים, וטרינרים, פנסיונים, מטפחים ועוד — הכל במקום אחד"
+              as="p"
+              className="text-muted-foreground mb-8 max-w-xl mx-auto"
+            />
             <div className="max-w-md mx-auto mb-6">
               <div className="flex items-center bg-card rounded-xl border border-border overflow-hidden shadow-sm">
                 <input
@@ -123,12 +163,18 @@ const Index = () => {
         <div className="container-main text-center">
           <ScrollReveal>
             <div className="bg-card rounded-2xl p-8 sm:p-12 border border-border shadow-sm">
-              <p className="font-display font-bold text-2xl sm:text-3xl text-foreground mb-4">
-                🐾 נבחנו כבר מעל 500 כלבים ומצאו חבר לחיים
-              </p>
-              <p className="text-muted-foreground max-w-lg mx-auto">
-                הקהילה שלנו גדלה כל יום. הצטרפו למאות בעלי כלבים שכבר מצאו את הכל במקום אחד.
-              </p>
+              <EditableText
+                contentKey="community_title"
+                fallback="🐾 נבחנו כבר מעל 500 כלבים ומצאו חבר לחיים"
+                as="p"
+                className="font-display font-bold text-2xl sm:text-3xl text-foreground mb-4"
+              />
+              <EditableText
+                contentKey="community_subtitle"
+                fallback="הקהילה שלנו גדלה כל יום. הצטרפו למאות בעלי כלבים שכבר מצאו את הכל במקום אחד."
+                as="p"
+                className="text-muted-foreground max-w-lg mx-auto"
+              />
             </div>
           </ScrollReveal>
         </div>
