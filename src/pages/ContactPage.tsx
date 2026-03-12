@@ -1,5 +1,6 @@
 import Layout from "@/components/Layout";
 import ScrollReveal from "@/components/ScrollReveal";
+import EditableText from "@/components/EditableText";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -21,10 +22,14 @@ const ContactPage = () => {
         <div className="container-main max-w-2xl">
           <ScrollReveal>
             <div className="text-center mb-10">
-              <h1 className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2">צור קשר 📬</h1>
-              <p className="text-muted-foreground">
-                רוצים להצטרף למדריך השירותים? מעוניינים לפרסם? מלאו את הטופס ונחזור אליכם!
-              </p>
+              <EditableText contentKey="contact_title" fallback="צור קשר 📬" as="h1" className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2" />
+              <EditableText
+                contentKey="contact_subtitle"
+                fallback="רוצים להצטרף למדריך השירותים? מעוניינים לפרסם? מלאו את הטופס ונחזור אליכם!"
+                as="p"
+                className="text-muted-foreground"
+                multiline
+              />
             </div>
           </ScrollReveal>
 
@@ -64,7 +69,7 @@ const ContactPage = () => {
                 <textarea required maxLength={1000} rows={4} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring resize-none" />
               </div>
               <Button type="submit" variant="cta" size="lg" className="w-full">
-                שלחו הודעה 🐾
+                <EditableText contentKey="contact_button_text" fallback="שלחו הודעה 🐾" />
               </Button>
             </form>
           </ScrollReveal>

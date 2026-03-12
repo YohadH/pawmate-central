@@ -1,8 +1,10 @@
 import Layout from "@/components/Layout";
 import ServiceCard from "@/components/ServiceCard";
 import ScrollReveal from "@/components/ScrollReveal";
+import EditableText from "@/components/EditableText";
 import { useState, useEffect } from "react";
 import { getServices, type ServiceProvider } from "@/lib/cmsData";
+import servicesHero from "@/assets/services-hero.jpg";
 
 const professions = [
   { label: "מאלף כלבים", filterBy: "region" as const },
@@ -35,14 +37,35 @@ const ServicesPage = () => {
 
   return (
     <Layout>
+      {/* Hero Banner */}
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0">
+          <img src={servicesHero} alt="שירותים לכלבים" className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-l from-foreground/70 via-foreground/40 to-transparent" />
+        </div>
+        <div className="relative container-main section-padding min-h-[30vh] flex items-center">
+          <ScrollReveal direction="right">
+            <div className="max-w-lg text-primary-foreground">
+              <EditableText
+                contentKey="services_page_title"
+                fallback="מדריך השירותים 🔍"
+                as="h1"
+                className="font-display font-bold text-3xl sm:text-4xl leading-tight mb-3 drop-shadow-lg"
+              />
+              <EditableText
+                contentKey="services_page_subtitle"
+                fallback="מצאו את אנשי המקצוע הטובים ביותר לכלב שלכם"
+                as="p"
+                className="text-lg opacity-90 drop-shadow-md"
+              />
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+
       <section className="section-padding">
         <div className="container-main">
           <ScrollReveal>
-            <div className="text-center mb-10">
-              <h1 className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2">מדריך השירותים 🔍</h1>
-              <p className="text-muted-foreground">מצאו את אנשי המקצוע הטובים ביותר לכלב שלכם</p>
-            </div>
-
             <div className="bg-card rounded-xl p-6 border border-border shadow-sm mb-8">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -74,7 +97,12 @@ const ServicesPage = () => {
           {filtered.length === 0 && (
             <ScrollReveal>
               <div className="text-center py-12">
-                <p className="text-muted-foreground font-display text-lg">🐾 לא נמצאו תוצאות. נסו לשנות את הסינון.</p>
+                <EditableText
+                  contentKey="services_empty_state"
+                  fallback="🐾 לא נמצאו תוצאות. נסו לשנות את הסינון."
+                  as="p"
+                  className="text-muted-foreground font-display text-lg"
+                />
               </div>
             </ScrollReveal>
           )}

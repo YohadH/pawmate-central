@@ -1,6 +1,7 @@
 import Layout from "@/components/Layout";
 import BlogCard from "@/components/BlogCard";
 import ScrollReveal from "@/components/ScrollReveal";
+import EditableText from "@/components/EditableText";
 import { useState, useEffect } from "react";
 import { getArticles } from "@/lib/cmsData";
 import type { BlogArticle } from "@/data/blogArticles";
@@ -16,8 +17,8 @@ const BlogPage = () => {
         <div className="container-main">
           <ScrollReveal>
             <div className="text-center mb-10">
-              <h1 className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2">הבלוג של סאמר 🐕</h1>
-              <p className="text-muted-foreground">מאמרים, טיפים וסיפורים — הכל מנקודת המבט הכלבית</p>
+              <EditableText contentKey="blog_page_title" fallback="הבלוג של סאמר 🐕" as="h1" className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2" />
+              <EditableText contentKey="blog_page_subtitle" fallback="מאמרים, טיפים וסיפורים — הכל מנקודת המבט הכלבית" as="p" className="text-muted-foreground" />
             </div>
           </ScrollReveal>
 
