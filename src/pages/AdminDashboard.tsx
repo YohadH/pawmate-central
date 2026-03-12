@@ -104,8 +104,6 @@ const TemplateTab = () => {
             value={settings.bgColor || "#F5F0E1"}
             onChange={(e) => {
               setSettings({ ...settings, bgColor: e.target.value });
-              // Live preview
-              const { hexToHsl } = require("@/lib/componentStyles");
               document.documentElement.style.setProperty("--background", hexToHsl(e.target.value));
             }}
             className="w-16 h-16 rounded-xl border-2 border-input cursor-pointer"
