@@ -11,6 +11,7 @@ const ProductDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const product = getProductBySlug(slug || "");
   const related = getRelatedProducts(slug || "", 3);
+  const { addItem } = useCart();
 
   if (!product) {
     return (
