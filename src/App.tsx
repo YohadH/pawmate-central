@@ -21,6 +21,10 @@ import PaymentPage from "./pages/PaymentPage.tsx";
 import OrderSuccessPage from "./pages/OrderSuccessPage.tsx";
 import AdminPage from "./pages/AdminPage.tsx";
 import AdminLogin from "./pages/AdminLogin.tsx";
+import { applyColorOverrides } from "./pages/AdminPage.tsx";
+
+// Apply saved color overrides immediately
+applyColorOverrides();
 
 const queryClient = new QueryClient();
 
