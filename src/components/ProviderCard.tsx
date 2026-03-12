@@ -63,7 +63,7 @@ const ProviderCard = ({ provider, tags, categories }: ProviderCardProps) => {
               <div className="flex items-center gap-1.5 flex-wrap">
                 <h3 className="font-display font-semibold text-foreground text-lg leading-tight">{provider.name}</h3>
                 {provider.isVerified && (
-                  <BadgeCheck className="w-5 h-5 text-blue-500 shrink-0" />
+                  <BadgeCheck className="w-5 h-5 text-primary shrink-0" />
                 )}
               </div>
               {category && (
