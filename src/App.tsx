@@ -24,6 +24,7 @@ import AdminLogin from "./pages/AdminLogin.tsx";
 import CMSPage from "./pages/CMSPage.tsx";
 import ProviderPage from "./pages/ProviderPage.tsx";
 import DogProfilePage from "./pages/DogProfilePage.tsx";
+import UserProfilePage from "./pages/UserProfilePage.tsx";
 import { applyColorOverrides } from "./lib/componentStyles";
 
 // Apply saved color overrides immediately
