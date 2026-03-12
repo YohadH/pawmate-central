@@ -1,5 +1,6 @@
 import Layout from "@/components/Layout";
 import ServiceCard from "@/components/ServiceCard";
+import ScrollReveal from "@/components/ScrollReveal";
 import { useState } from "react";
 
 type ProfessionType = {
@@ -47,59 +48,60 @@ const ServicesPage = () => {
     <Layout>
       <section className="section-padding">
         <div className="container-main">
-          <div className="text-center mb-10">
-            <h1 className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2">מדריך השירותים 🔍</h1>
-            <p className="text-muted-foreground">מצאו את אנשי המקצוע הטובים ביותר לכלב שלכם</p>
-          </div>
+          <ScrollReveal>
+            <div className="text-center mb-10">
+              <h1 className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-2">מדריך השירותים 🔍</h1>
+              <p className="text-muted-foreground">מצאו את אנשי המקצוע הטובים ביותר לכלב שלכם</p>
+            </div>
 
-          {/* Filters */}
-          <div className="bg-card rounded-xl p-6 border border-border shadow-sm mb-8">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-display font-medium text-foreground mb-2">מקצוע</label>
-                <select
-                  value={selectedProfession}
-                  onChange={(e) => {
-                    setSelectedProfession(e.target.value);
-                    setSelectedLocation("");
-                  }}
-                  className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
-                >
-                  <option value="">הכל</option>
-                  {professions.map((p) => (
-                    <option key={p.label} value={p.label}>{p.label}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-display font-medium text-foreground mb-2">
-                  {currentProf?.filterBy === "city" ? "עיר" : "אזור"}
-                </label>
-                <select
-                  value={selectedLocation}
-                  onChange={(e) => setSelectedLocation(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
-                >
-                  <option value="">הכל</option>
-                  {locationOptions.map((loc) => (
-                    <option key={loc} value={loc}>{loc}</option>
-                  ))}
-                </select>
+            <div className="bg-card rounded-xl p-6 border border-border shadow-sm mb-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-display font-medium text-foreground mb-2">מקצוע</label>
+                  <select
+                    value={selectedProfession}
+                    onChange={(e) => { setSelectedProfession(e.target.value); setSelectedLocation(""); }}
+                    className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    <option value="">הכל</option>
+                    {professions.map((p) => (
+                      <option key={p.label} value={p.label}>{p.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-display font-medium text-foreground mb-2">
+                    {currentProf?.filterBy === "city" ? "עיר" : "אזור"}
+                  </label>
+                  <select
+                    value={selectedLocation}
+                    onChange={(e) => setSelectedLocation(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    <option value="">הכל</option>
+                    {locationOptions.map((loc) => (
+                      <option key={loc} value={loc}>{loc}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
 
-          {/* Results */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filtered.map((provider) => (
-              <ServiceCard key={provider.name} {...provider} />
+            {filtered.map((provider, i) => (
+              <ScrollReveal key={provider.name} delay={i * 0.08}>
+                <ServiceCard {...provider} />
+              </ScrollReveal>
             ))}
           </div>
 
           {filtered.length === 0 && (
-            <div className="text-center py-12">
-              <p className="text-muted-foreground font-display text-lg">🐾 לא נמצאו תוצאות. נסו לשנות את הסינון.</p>
-            </div>
+            <ScrollReveal>
+              <div className="text-center py-12">
+                <p className="text-muted-foreground font-display text-lg">🐾 לא נמצאו תוצאות. נסו לשנות את הסינון.</p>
+              </div>
+            </ScrollReveal>
           )}
         </div>
       </section>
