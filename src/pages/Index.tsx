@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Layout from "@/components/Layout";
 import ProductCard from "@/components/ProductCard";
 import BlogCard from "@/components/BlogCard";
@@ -9,10 +9,64 @@ import heroImg from "@/assets/hero-summer.jpg";
 import productToys from "@/assets/product-toys.jpg";
 import productFood from "@/assets/product-food.jpg";
 import productGear from "@/assets/product-gear.jpg";
-import { Search } from "lucide-react";
+import { Search, PawPrint } from "lucide-react";
 import { getArticles } from "@/lib/cmsData";
 import type { BlogArticle } from "@/data/blogArticles";
 import EditableText from "@/components/EditableText";
+import useEmblaCarousel from "embla-carousel-react";
+
+const BlogCarousel = ({ articles }: { articles: BlogArticle[] }) => {
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, direction: "rtl", align: "start" });
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
+
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    setCanScrollPrev(emblaApi.canScrollPrev());
+    setCanScrollNext(emblaApi.canScrollNext());
+  }, [emblaApi]);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    onSelect();
+    emblaApi.on("select", onSelect);
+    emblaApi.on("reInit", onSelect);
+    return () => { emblaApi.off("select", onSelect); emblaApi.off("reInit", onSelect); };
+  }, [emblaApi, onSelect]);
+
+  if (articles.length === 0) return null;
+
+  return (
+    <div className="relative">
+      <div className="overflow-hidden" ref={emblaRef}>
+        <div className="flex gap-6">
+          {articles.map((article) => (
+            <div key={article.slug} className="flex-[0_0_100%] min-w-0 md:flex-[0_0_33.333%]">
+              <BlogCard {...article} />
+            </div>
+          ))}
+        </div>
+      </div>
+      {/* Paw navigation arrows */}
+      <button
+        onClick={() => emblaApi?.scrollNext()}
+        disabled={!canScrollNext}
+        className="absolute top-1/2 -translate-y-1/2 -right-4 sm:-right-6 w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary/85 transition-all disabled:opacity-30 disabled:cursor-not-allowed z-10"
+        aria-label="הבא"
+      >
+        <PawPrint className="w-5 h-5 rotate-[30deg]" />
+      </button>
+      <button
+        onClick={() => emblaApi?.scrollPrev()}
+        disabled={!canScrollPrev}
+        className="absolute top-1/2 -translate-y-1/2 -left-4 sm:-left-6 w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary/85 transition-all disabled:opacity-30 disabled:cursor-not-allowed z-10"
+        aria-label="הקודם"
+      >
+        <PawPrint className="w-5 h-5 -rotate-[30deg] -scale-x-100" />
+      </button>
+    </div>
+  );
+};
 
 const Index = () => {
   const [latestArticles, setLatestArticles] = useState<BlogArticle[]>([]);
@@ -76,13 +130,7 @@ const Index = () => {
               />
             </div>
           </ScrollReveal>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {latestArticles.map((article, i) => (
-              <ScrollReveal key={article.slug} delay={i * 0.1}>
-                <BlogCard {...article} />
-              </ScrollReveal>
-            ))}
-          </div>
+          <BlogCarousel articles={latestArticles} />
         </div>
       </section>
 
