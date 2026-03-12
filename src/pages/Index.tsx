@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
 import Layout from "@/components/Layout";
 import ProductCard from "@/components/ProductCard";
 import BlogCard from "@/components/BlogCard";
@@ -9,11 +10,13 @@ import productToys from "@/assets/product-toys.jpg";
 import productFood from "@/assets/product-food.jpg";
 import productGear from "@/assets/product-gear.jpg";
 import { Search } from "lucide-react";
-import { articles } from "@/data/blogArticles";
+import { getArticles } from "@/lib/cmsData";
+import type { BlogArticle } from "@/data/blogArticles";
 import EditableText from "@/components/EditableText";
 
 const Index = () => {
-  const latestArticles = articles.slice(0, 3);
+  const [latestArticles, setLatestArticles] = useState<BlogArticle[]>([]);
+  useEffect(() => { getArticles().then((a) => setLatestArticles(a.slice(0, 3))); }, []);
 
   return (
     <Layout>

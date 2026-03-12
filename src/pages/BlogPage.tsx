@@ -1,9 +1,15 @@
 import Layout from "@/components/Layout";
 import BlogCard from "@/components/BlogCard";
 import ScrollReveal from "@/components/ScrollReveal";
-import { articles } from "@/data/blogArticles";
+import { useState, useEffect } from "react";
+import { getArticles } from "@/lib/cmsData";
+import type { BlogArticle } from "@/data/blogArticles";
 
 const BlogPage = () => {
+  const [articles, setArticles] = useState<BlogArticle[]>([]);
+
+  useEffect(() => { getArticles().then(setArticles); }, []);
+
   return (
     <Layout>
       <section className="section-padding">

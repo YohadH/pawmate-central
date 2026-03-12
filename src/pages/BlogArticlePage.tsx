@@ -1,14 +1,28 @@
 import { useParams, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
 import Layout from "@/components/Layout";
 import BlogCard from "@/components/BlogCard";
 import ScrollReveal from "@/components/ScrollReveal";
-import { getArticleBySlug, getRelatedArticles } from "@/data/blogArticles";
+import { getArticles } from "@/lib/cmsData";
+import type { BlogArticle } from "@/data/blogArticles";
 import { ArrowRight } from "lucide-react";
 
 const BlogArticlePage = () => {
   const { slug } = useParams<{ slug: string }>();
-  const article = getArticleBySlug(slug || "");
-  const related = getRelatedArticles(slug || "", 3);
+  const [article, setArticle] = useState<BlogArticle | null>(null);
+  const [related, setRelated] = useState<BlogArticle[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    getArticles().then((articles) => {
+      const found = articles.find((a) => a.slug === slug) || null;
+      setArticle(found);
+      setRelated(articles.filter((a) => a.slug !== slug).slice(0, 3));
+      setLoading(false);
+    });
+  }, [slug]);
+
+  if (loading) return <Layout><div className="section-padding container-main text-center"><p className="text-muted-foreground">טוען...</p></div></Layout>;
 
   if (!article) {
     return (
@@ -23,7 +37,6 @@ const BlogArticlePage = () => {
 
   return (
     <Layout>
-      {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           <img src={article.image} alt={article.title} className="w-full h-full object-cover" />
@@ -35,9 +48,7 @@ const BlogArticlePage = () => {
               <Link to="/blog" className="inline-flex items-center gap-1 text-sm opacity-80 hover:opacity-100 mb-4 font-display">
                 <ArrowRight className="w-4 h-4" /> חזרה לבלוג
               </Link>
-              <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-tight mb-3 drop-shadow-lg">
-                {article.title}
-              </h1>
+              <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-tight mb-3 drop-shadow-lg">{article.title}</h1>
               <div className="flex items-center gap-3 text-sm opacity-90">
                 <span>{article.authorEmoji} נכתב על ידי {article.author}</span>
                 <span>•</span>
@@ -48,7 +59,6 @@ const BlogArticlePage = () => {
         </div>
       </section>
 
-      {/* Content */}
       <section className="section-padding">
         <div className="container-main max-w-3xl">
           <ScrollReveal>
@@ -58,9 +68,7 @@ const BlogArticlePage = () => {
                   const [heading, ...rest] = block.split("\n");
                   return (
                     <div key={i}>
-                      <h2 className="font-display font-bold text-xl sm:text-2xl text-foreground mt-8 mb-3">
-                        {heading.replace("## ", "")}
-                      </h2>
+                      <h2 className="font-display font-bold text-xl sm:text-2xl text-foreground mt-8 mb-3">{heading.replace("## ", "")}</h2>
                       {rest.length > 0 && (
                         <div className="text-muted-foreground leading-relaxed whitespace-pre-line">
                           {rest.join("\n").split("**").map((part, j) =>
@@ -71,25 +79,18 @@ const BlogArticlePage = () => {
                     </div>
                   );
                 }
-                return (
-                  <p key={i} className="text-muted-foreground leading-relaxed text-lg">
-                    {block}
-                  </p>
-                );
+                return <p key={i} className="text-muted-foreground leading-relaxed text-lg">{block}</p>;
               })}
             </article>
           </ScrollReveal>
         </div>
       </section>
 
-      {/* Related Articles */}
       {related.length > 0 && (
         <section className="section-padding bg-cream">
           <div className="container-main">
             <ScrollReveal>
-              <h2 className="font-display font-bold text-2xl sm:text-3xl text-foreground text-center mb-8">
-                עוד מאמרים שאולי תאהבו 🐾
-              </h2>
+              <h2 className="font-display font-bold text-2xl sm:text-3xl text-foreground text-center mb-8">עוד מאמרים שאולי תאהבו 🐾</h2>
             </ScrollReveal>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {related.map((a, i) => (
