@@ -1,10 +1,28 @@
 import { Link } from "react-router-dom";
+import { useEffect, useRef } from "react";
 import Layout from "@/components/Layout";
 import ScrollReveal from "@/components/ScrollReveal";
 import { Button } from "@/components/ui/button";
 import { CheckCircle } from "lucide-react";
+import { useCart } from "@/contexts/CartContext";
+import { addOrder } from "@/lib/userData";
 
 const OrderSuccessPage = () => {
+  const { items, totalPrice, clearCart } = useCart();
+  const savedRef = useRef(false);
+
+  useEffect(() => {
+    if (items.length > 0 && !savedRef.current) {
+      savedRef.current = true;
+      addOrder(
+        items.map((i) => ({ slug: i.slug, title: i.title, price: i.price, image: i.image, quantity: i.quantity })),
+        totalPrice
+      ).then(() => {
+        clearCart();
+      });
+    }
+  }, [items, totalPrice, clearCart]);
+
   return (
     <Layout>
       <section className="section-padding">
@@ -23,6 +41,9 @@ const OrderSuccessPage = () => {
                 <Link to="/shop">להמשיך לקנות 🛒</Link>
               </Button>
               <Button variant="warm" size="lg" asChild>
+                <Link to="/profile">צפייה בהזמנות 📦</Link>
+              </Button>
+              <Button variant="outline" size="lg" asChild>
                 <Link to="/">לעמוד הראשי</Link>
               </Button>
             </div>

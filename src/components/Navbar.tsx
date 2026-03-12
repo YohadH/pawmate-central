@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import defaultLogo from "@/assets/pawmate-logo.png";
 import { useState, useEffect } from "react";
-import { Menu, X, ShoppingCart } from "lucide-react";
+import { Menu, X, ShoppingCart, User } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { getNavSettings, type NavSettings } from "@/lib/componentStyles";
 
@@ -75,6 +75,9 @@ const Navbar = () => {
               {item.label}
             </Link>
           ))}
+          <Link to="/profile" className="p-2 rounded-lg hover:bg-muted transition-colors" title="הפרופיל שלי">
+            <User className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
+          </Link>
           <button
             onClick={() => setIsCartOpen(true)}
             className="relative p-2 rounded-lg hover:bg-muted transition-colors mr-1"
@@ -90,6 +93,9 @@ const Navbar = () => {
 
         {/* Mobile */}
         <div className="md:hidden flex items-center gap-1">
+          <Link to="/profile" className="p-2 rounded-lg hover:bg-muted transition-colors">
+            <User className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
+          </Link>
           <button onClick={() => setIsCartOpen(true)} className="relative p-2 rounded-lg hover:bg-muted transition-colors">
             <ShoppingCart className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
             {totalItems > 0 && (

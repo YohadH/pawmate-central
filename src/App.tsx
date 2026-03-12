@@ -24,6 +24,7 @@ import AdminLogin from "./pages/AdminLogin.tsx";
 import CMSPage from "./pages/CMSPage.tsx";
 import ProviderPage from "./pages/ProviderPage.tsx";
 import DogProfilePage from "./pages/DogProfilePage.tsx";
+import UserProfilePage from "./pages/UserProfilePage.tsx";
 import { applyColorOverrides } from "./lib/componentStyles";
 
 // Apply saved color overrides immediately
@@ -52,6 +53,7 @@ const App = () => (
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/dog-profile" element={<DogProfilePage />} />
+              <Route path="/profile" element={<UserProfilePage />} />
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/checkout/payment" element={<PaymentPage />} />
               <Route path="/checkout/success" element={<OrderSuccessPage />} />
