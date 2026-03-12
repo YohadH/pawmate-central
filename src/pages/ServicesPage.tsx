@@ -4,18 +4,20 @@ import ScrollReveal from "@/components/ScrollReveal";
 import EditableText from "@/components/EditableText";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Search, Filter, X } from "lucide-react";
+import { Search, Filter, X, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  getProviders, getCategories, getTags, getRecommendedInCity,
-  type MarketplaceProvider, type ServiceCategory, type ProfessionalTag,
+  getProviders, getCategories, getTags, getRecommendedInCity, getRecommendedProviders, getDogProfiles,
+  type MarketplaceProvider, type ServiceCategory, type ProfessionalTag, type DogProfile,
 } from "@/lib/marketplaceData";
+import { useAuth } from "@/contexts/AuthContext";
 import servicesHero from "@/assets/services-hero.jpg";
 
 const regions = ["מרכז", "צפון", "דרום", "שרון", "ירושלים"];
 const cities = ["תל אביב", "חיפה", "ירושלים", "באר שבע", "רמת גן", "פתח תקווה", "הרצליה", "נתניה", "רעננה", "כרמיאל"];
 
 const ServicesPage = () => {
+  const { isAuthenticated } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("");
   const [selectedTag, setSelectedTag] = useState("");
@@ -24,6 +26,8 @@ const ServicesPage = () => {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [tags, setTags] = useState<ProfessionalTag[]>([]);
   const [recommendedProviders, setRecommendedProviders] = useState<MarketplaceProvider[]>([]);
+  const [dogProfiles, setDogProfiles] = useState<DogProfile[]>([]);
+  const [personalizedProviders, setPersonalizedProviders] = useState<MarketplaceProvider[]>([]);
 
   useEffect(() => {
     Promise.all([getProviders(), getCategories(), getTags()]).then(([p, c, t]) => {
@@ -31,9 +35,27 @@ const ServicesPage = () => {
       setCategories(c.filter((cat) => cat.isActive));
       setTags(t);
     });
-    // Load recommended for a default city
-    getRecommendedInCity("תל אביב").then(setRecommendedProviders);
-  }, []);
+
+    if (isAuthenticated) {
+      // Load dog profiles and generate personalized recommendations
+      getDogProfiles().then((profiles) => {
+        setDogProfiles(profiles);
+        if (profiles.length > 0) {
+          const firstDog = profiles[0];
+          getRecommendedProviders({
+            city: firstDog.city,
+            region: firstDog.region,
+            dogProfile: firstDog,
+            limit: 6,
+          }).then(setPersonalizedProviders);
+        }
+      });
+    } else {
+      // Not logged in — no recommended section
+      setRecommendedProviders([]);
+      setPersonalizedProviders([]);
+    }
+  }, [isAuthenticated]);
 
   const currentCat = categories.find((c) => c.id === selectedCategory);
   const locationOptions = currentCat?.searchMode === "city" ? cities : currentCat?.searchMode === "region" ? regions : [...cities, ...regions];
@@ -156,14 +178,22 @@ const ServicesPage = () => {
             </div>
           </ScrollReveal>
 
-          {/* Recommended section */}
-          {!hasFilters && recommendedProviders.length > 0 && (
+          {/* Personalized recommendations for logged-in users with dog profiles */}
+          {isAuthenticated && !hasFilters && personalizedProviders.length > 0 && dogProfiles.length > 0 && (
             <ScrollReveal>
               <div className="mb-10">
-                <h2 className="font-display font-bold text-2xl text-foreground mb-2">🏙️ מומלצים בעיר שלך</h2>
-                <p className="text-muted-foreground text-sm mb-6">נותני שירות מומלצים באזור תל אביב</p>
+                <div className="flex items-center gap-2 mb-2">
+                  <Sparkles className="w-5 h-5 text-accent" />
+                  <h2 className="font-display font-bold text-2xl text-foreground">
+                    🐾 מומלצים עבור {dogProfiles[0].dogName}
+                  </h2>
+                </div>
+                <p className="text-muted-foreground text-sm mb-6">
+                  נותני שירות מותאמים לפי הפרופיל של {dogProfiles[0].dogName}
+                  {dogProfiles[0].city ? ` באזור ${dogProfiles[0].city}` : ""}
+                </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                  {recommendedProviders.map((provider, i) => (
+                  {personalizedProviders.map((provider, i) => (
                     <ScrollReveal key={provider.id} delay={i * 0.08}>
                       <ProviderCard provider={provider} tags={tags} categories={categories} />
                     </ScrollReveal>
@@ -179,11 +209,13 @@ const ServicesPage = () => {
             <p className="text-sm text-muted-foreground">
               {filtered.length} נותני שירות {hasFilters ? "נמצאו" : ""}
             </p>
-            <Link to="/dog-profile">
-              <Button variant="outline" size="sm" className="gap-1.5">
-                🐕 פרופיל הכלב שלי
-              </Button>
-            </Link>
+            {isAuthenticated && (
+              <Link to="/dog-profile">
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  🐕 פרופיל הכלב שלי
+                </Button>
+              </Link>
+            )}
           </div>
 
           {/* Provider grid */}
