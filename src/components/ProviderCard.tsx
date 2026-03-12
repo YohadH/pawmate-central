@@ -7,9 +7,11 @@ interface ProviderCardProps {
   provider: MarketplaceProvider;
   tags: ProfessionalTag[];
   categories: ServiceCategory[];
+  matchScore?: number;
+  matchReasons?: string[];
 }
 
-const ProviderCard = ({ provider, tags, categories }: ProviderCardProps) => {
+const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: ProviderCardProps) => {
   const category = categories.find((c) => c.id === provider.categoryId);
   const providerTags = tags.filter((t) => provider.tags.includes(t.id));
   const isFeatured = provider.isFeatured || provider.features?.highlighted_card?.enabled;
