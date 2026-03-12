@@ -25,9 +25,8 @@ const ServicesPage = () => {
   const [providers, setProviders] = useState<MarketplaceProvider[]>([]);
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [tags, setTags] = useState<ProfessionalTag[]>([]);
-  const [recommendedProviders, setRecommendedProviders] = useState<MarketplaceProvider[]>([]);
   const [dogProfiles, setDogProfiles] = useState<DogProfile[]>([]);
-  const [personalizedProviders, setPersonalizedProviders] = useState<MarketplaceProvider[]>([]);
+  const [scoredProviders, setScoredProviders] = useState<ScoredProvider[]>([]);
 
   useEffect(() => {
     Promise.all([getProviders(), getCategories(), getTags()]).then(([p, c, t]) => {
