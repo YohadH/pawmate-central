@@ -5,6 +5,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CartProvider } from "@/contexts/CartContext";
 import { CMSProvider } from "@/contexts/CMSContext";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { WishlistProvider } from "@/contexts/WishlistContext";
 import CartDrawer from "@/components/CartDrawer";
 import EditorToolbar from "@/components/EditorToolbar";
 import Index from "./pages/Index.tsx";
@@ -25,6 +27,7 @@ import CMSPage from "./pages/CMSPage.tsx";
 import ProviderPage from "./pages/ProviderPage.tsx";
 import DogProfilePage from "./pages/DogProfilePage.tsx";
 import UserProfilePage from "./pages/UserProfilePage.tsx";
+import LoginPage from "./pages/LoginPage.tsx";
 import { applyColorOverrides } from "./lib/componentStyles";
 
 // Apply saved color overrides immediately
@@ -35,36 +38,41 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <CMSProvider>
-        <CartProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
-            <CartDrawer />
-            <EditorToolbar />
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/shop" element={<ShopPage />} />
-              <Route path="/shop/:slug" element={<ProductDetailPage />} />
-              <Route path="/blog" element={<BlogPage />} />
-              <Route path="/blog/:slug" element={<BlogArticlePage />} />
-              <Route path="/services" element={<ServicesPage />} />
-              <Route path="/services/:slug" element={<ProviderPage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/contact" element={<ContactPage />} />
-              <Route path="/dog-profile" element={<DogProfilePage />} />
-              <Route path="/profile" element={<UserProfilePage />} />
-              <Route path="/checkout" element={<CheckoutPage />} />
-              <Route path="/checkout/payment" element={<PaymentPage />} />
-              <Route path="/checkout/success" element={<OrderSuccessPage />} />
-              <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/admin/login" element={<AdminLogin />} />
-              <Route path="/admin/cms" element={<CMSPage />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </BrowserRouter>
-        </CartProvider>
-      </CMSProvider>
+      <AuthProvider>
+        <CMSProvider>
+          <WishlistProvider>
+            <CartProvider>
+              <Toaster />
+              <Sonner />
+              <BrowserRouter>
+                <CartDrawer />
+                <EditorToolbar />
+                <Routes>
+                  <Route path="/" element={<Index />} />
+                  <Route path="/shop" element={<ShopPage />} />
+                  <Route path="/shop/:slug" element={<ProductDetailPage />} />
+                  <Route path="/blog" element={<BlogPage />} />
+                  <Route path="/blog/:slug" element={<BlogArticlePage />} />
+                  <Route path="/services" element={<ServicesPage />} />
+                  <Route path="/services/:slug" element={<ProviderPage />} />
+                  <Route path="/about" element={<AboutPage />} />
+                  <Route path="/contact" element={<ContactPage />} />
+                  <Route path="/dog-profile" element={<DogProfilePage />} />
+                  <Route path="/profile" element={<UserProfilePage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/checkout" element={<CheckoutPage />} />
+                  <Route path="/checkout/payment" element={<PaymentPage />} />
+                  <Route path="/checkout/success" element={<OrderSuccessPage />} />
+                  <Route path="/admin" element={<AdminDashboard />} />
+                  <Route path="/admin/login" element={<AdminLogin />} />
+                  <Route path="/admin/cms" element={<CMSPage />} />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </BrowserRouter>
+            </CartProvider>
+          </WishlistProvider>
+        </CMSProvider>
+      </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

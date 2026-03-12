@@ -1,8 +1,10 @@
 import { Link, useLocation } from "react-router-dom";
 import defaultLogo from "@/assets/pawmate-logo.png";
 import { useState, useEffect } from "react";
-import { Menu, X, ShoppingCart, User } from "lucide-react";
+import { Menu, X, ShoppingCart, User, PawPrint } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
+import { useWishlist } from "@/contexts/WishlistContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { getNavSettings, type NavSettings } from "@/lib/componentStyles";
 
 const defaultNavItems = [
@@ -18,6 +20,8 @@ const Navbar = () => {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { totalItems, setIsCartOpen } = useCart();
+  const { totalWishlist } = useWishlist();
+  const { isAuthenticated } = useAuth();
   const [nav, setNav] = useState<NavSettings>({});
 
   useEffect(() => {
@@ -55,6 +59,8 @@ const Navbar = () => {
     return {};
   };
 
+  const profileLink = isAuthenticated ? "/profile" : "/login";
+
   return (
     <nav className="sticky top-0 z-50 border-b border-border shadow-sm" style={{ ...navStyle, backdropFilter: nav.bgColor ? undefined : "blur(8px)", backgroundColor: nav.bgColor || undefined }}>
       <div className={`container-main flex items-center justify-between px-4 sm:px-6 lg:px-8 h-16 ${!nav.bgColor ? "bg-card/95 backdrop-blur-sm" : ""}`} style={nav.bgColor ? { backgroundColor: nav.bgColor } : {}}>
@@ -75,7 +81,16 @@ const Navbar = () => {
               {item.label}
             </Link>
           ))}
-          <Link to="/profile" className="p-2 rounded-lg hover:bg-muted transition-colors" title="הפרופיל שלי">
+          {/* Wishlist paw icon */}
+          <Link to={isAuthenticated ? "/profile" : "/login"} className="relative p-2 rounded-lg hover:bg-muted transition-colors" title="מועדפים" onClick={() => { if (isAuthenticated) { /* will navigate to profile wishlist tab */ } }}>
+            <PawPrint className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
+            {totalWishlist > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                {totalWishlist}
+              </span>
+            )}
+          </Link>
+          <Link to={profileLink} className="p-2 rounded-lg hover:bg-muted transition-colors" title="הפרופיל שלי">
             <User className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
           </Link>
           <button
@@ -93,7 +108,13 @@ const Navbar = () => {
 
         {/* Mobile */}
         <div className="md:hidden flex items-center gap-1">
-          <Link to="/profile" className="p-2 rounded-lg hover:bg-muted transition-colors">
+          <Link to={isAuthenticated ? "/profile" : "/login"} className="relative p-2 rounded-lg hover:bg-muted transition-colors">
+            <PawPrint className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
+            {totalWishlist > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">{totalWishlist}</span>
+            )}
+          </Link>
+          <Link to={profileLink} className="p-2 rounded-lg hover:bg-muted transition-colors">
             <User className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
           </Link>
           <button onClick={() => setIsCartOpen(true)} className="relative p-2 rounded-lg hover:bg-muted transition-colors">
