@@ -52,6 +52,7 @@ const ServicesPage = () => {
       });
     } else {
       // Not logged in — no recommended section
+      setDogProfiles([]);
       setRecommendedProviders([]);
       setPersonalizedProviders([]);
     }
