@@ -23,22 +23,77 @@ import type { BlogArticle } from "@/data/blogArticles";
 const inputCls = "w-full rounded-lg border border-input bg-background p-2.5 text-sm text-foreground";
 const labelCls = "block text-xs font-display font-medium text-foreground mb-1";
 
-// ── Content sections for home page ──
+// ── Content sections organized by page ──
 interface ContentSection { key: string; label: string; type: "text" | "textarea"; fallback: string; }
-const homeSections: ContentSection[] = [
-  { key: "hero_title", label: "כותרת Hero", type: "text", fallback: "PAWMATE" },
-  { key: "hero_subtitle", label: "תת כותרת", type: "text", fallback: "בשבילם, בשבילכם, במקום אחד." },
-  { key: "hero_description", label: "תיאור Hero", type: "textarea", fallback: "הבית של כל מה שבעלי כלבים צריכים — מוצרים, שירותים, ידע וקהילה." },
-  { key: "hero_cta", label: "כפתור CTA", type: "text", fallback: "🐾 לגלות את העולם הכלבי" },
-  { key: "blog_section_title", label: "כותרת בלוג", type: "text", fallback: "הבלוג של סאמר 🐕" },
-  { key: "blog_section_subtitle", label: "תת כותרת בלוג", type: "text", fallback: "טיפים, סיפורים ועצות מהכלבה הכי חכמה בשכונה" },
-  { key: "shop_section_title", label: "כותרת חנות", type: "text", fallback: "החנות שלנו 🛒" },
-  { key: "shop_section_subtitle", label: "תת כותרת חנות", type: "text", fallback: "מוצרים נבחרים שכל כלב (ובעליו) יאהבו" },
-  { key: "services_title", label: "כותרת שירותים", type: "text", fallback: "מחפשים איש מקצוע? 🔍" },
-  { key: "services_subtitle", label: "תת כותרת שירותים", type: "textarea", fallback: "מאלפים, וטרינרים, פנסיונים, מטפחים ועוד — הכל במקום אחד" },
-  { key: "community_title", label: "כותרת קהילה", type: "text", fallback: "🐾 נבחנו כבר מעל 500 כלבים ומצאו חבר לחיים" },
-  { key: "community_subtitle", label: "תת כותרת קהילה", type: "textarea", fallback: "הקהילה שלנו גדלה כל יום. הצטרפו למאות בעלי כלבים שכבר מצאו את הכל במקום אחד." },
+
+const contentByPage: { page: string; icon: string; sections: ContentSection[] }[] = [
+  {
+    page: "דף הבית", icon: "🏠",
+    sections: [
+      { key: "hero_title", label: "כותרת Hero", type: "text", fallback: "PAWMATE" },
+      { key: "hero_subtitle", label: "תת כותרת", type: "text", fallback: "בשבילם, בשבילכם, במקום אחד." },
+      { key: "hero_description", label: "תיאור Hero", type: "textarea", fallback: "הבית של כל מה שבעלי כלבים צריכים — מוצרים, שירותים, ידע וקהילה." },
+      { key: "hero_cta", label: "כפתור CTA", type: "text", fallback: "🐾 לגלות את העולם הכלבי" },
+      { key: "blog_section_title", label: "כותרת סקציית בלוג", type: "text", fallback: "הבלוג של סאמר 🐕" },
+      { key: "blog_section_subtitle", label: "תת כותרת סקציית בלוג", type: "text", fallback: "טיפים, סיפורים ועצות מהכלבה הכי חכמה בשכונה" },
+      { key: "shop_section_title", label: "כותרת סקציית חנות", type: "text", fallback: "החנות שלנו 🛒" },
+      { key: "shop_section_subtitle", label: "תת כותרת סקציית חנות", type: "text", fallback: "מוצרים נבחרים שכל כלב (ובעליו) יאהבו" },
+      { key: "services_title", label: "כותרת סקציית שירותים", type: "text", fallback: "מחפשים איש מקצוע? 🔍" },
+      { key: "services_subtitle", label: "תת כותרת סקציית שירותים", type: "textarea", fallback: "מאלפים, וטרינרים, פנסיונים, מטפחים ועוד — הכל במקום אחד" },
+      { key: "community_title", label: "כותרת קהילה", type: "text", fallback: "🐾 נבחנו כבר מעל 500 כלבים ומצאו חבר לחיים" },
+      { key: "community_subtitle", label: "תת כותרת קהילה", type: "textarea", fallback: "הקהילה שלנו גדלה כל יום. הצטרפו למאות בעלי כלבים שכבר מצאו את הכל במקום אחד." },
+    ],
+  },
+  {
+    page: "חנות", icon: "🛒",
+    sections: [
+      { key: "shop_page_title", label: "כותרת דף חנות", type: "text", fallback: "החנות של PAWMATE 🛒" },
+      { key: "shop_page_subtitle", label: "תת כותרת דף חנות", type: "text", fallback: "מוצרים שנבחרו בקפידה על ידי הכלבים שלנו" },
+    ],
+  },
+  {
+    page: "בלוג", icon: "📝",
+    sections: [
+      { key: "blog_page_title", label: "כותרת דף בלוג", type: "text", fallback: "הבלוג של סאמר 🐕" },
+      { key: "blog_page_subtitle", label: "תת כותרת דף בלוג", type: "text", fallback: "מאמרים, טיפים וסיפורים — הכל מנקודת המבט הכלבית" },
+    ],
+  },
+  {
+    page: "שירותים", icon: "🔍",
+    sections: [
+      { key: "services_page_title", label: "כותרת דף שירותים", type: "text", fallback: "מדריך השירותים 🔍" },
+      { key: "services_page_subtitle", label: "תת כותרת דף שירותים", type: "text", fallback: "מצאו את אנשי המקצוע הטובים ביותר לכלב שלכם" },
+      { key: "services_empty_state", label: "הודעה כשאין תוצאות", type: "text", fallback: "🐾 לא נמצאו תוצאות. נסו לשנות את הסינון." },
+    ],
+  },
+  {
+    page: "אודות", icon: "💛",
+    sections: [
+      { key: "about_title", label: "כותרת אודות", type: "text", fallback: "הסיפור שלנו 💛" },
+      { key: "about_subtitle", label: "תת כותרת אודות", type: "text", fallback: "איך שלושה כלבים ובחורה אחת יצרו קהילה" },
+      { key: "about_founder_title", label: "כותרת מייסדת", type: "text", fallback: "טל — המייסדת" },
+      { key: "about_founder_desc", label: "תיאור מייסדת", type: "textarea", fallback: "טל היא בעלת כלבים מושבעת..." },
+      { key: "about_dog_summer_name", label: "שם — סאמר", type: "text", fallback: "סאמר" },
+      { key: "about_dog_summer_desc", label: "תיאור סאמר", type: "textarea", fallback: "גולדן רטריבר עם לב ענק..." },
+      { key: "about_dog_rocket_name", label: "שם — רוקט", type: "text", fallback: "רוקט" },
+      { key: "about_dog_rocket_desc", label: "תיאור רוקט", type: "textarea", fallback: "בורדר קולי עם אנרגיה אינסופית..." },
+      { key: "about_dog_milo_name", label: "שם — מילו", type: "text", fallback: "מילו" },
+      { key: "about_dog_milo_desc", label: "תיאור מילו", type: "textarea", fallback: "דקסהונד קטן עם אישיות גדולה..." },
+      { key: "about_mission_title", label: "כותרת משימה", type: "text", fallback: "המשימה שלנו 🎯" },
+      { key: "about_mission_desc", label: "תיאור משימה", type: "textarea", fallback: "ליצור מקום מרכזי לכל מה שבעלי כלבים צריכים..." },
+    ],
+  },
+  {
+    page: "צור קשר", icon: "📬",
+    sections: [
+      { key: "contact_title", label: "כותרת צור קשר", type: "text", fallback: "צור קשר 📬" },
+      { key: "contact_subtitle", label: "תת כותרת צור קשר", type: "textarea", fallback: "רוצים להצטרף למדריך השירותים? מעוניינים לפרסם? מלאו את הטופס ונחזור אליכם!" },
+      { key: "contact_button_text", label: "טקסט כפתור שליחה", type: "text", fallback: "שלחו הודעה 🐾" },
+    ],
+  },
 ];
+
+const allSections = contentByPage.flatMap((p) => p.sections);
 
 // ══════════════════════════════════════════════
 // ADMIN PAGE
