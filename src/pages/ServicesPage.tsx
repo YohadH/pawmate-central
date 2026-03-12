@@ -26,7 +26,10 @@ const ServicesPage = () => {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [tags, setTags] = useState<ProfessionalTag[]>([]);
   const [dogProfiles, setDogProfiles] = useState<DogProfile[]>([]);
+  const [selectedDogId, setSelectedDogId] = useState<string>("");
   const [scoredProviders, setScoredProviders] = useState<ScoredProvider[]>([]);
+
+  const selectedDog = dogProfiles.find((d) => d.id === selectedDogId) || dogProfiles[0] || null;
 
   useEffect(() => {
     Promise.all([getProviders(), getCategories(), getTags()]).then(([p, c, t]) => {
@@ -38,21 +41,30 @@ const ServicesPage = () => {
     if (isAuthenticated) {
       getDogProfiles().then((profiles) => {
         setDogProfiles(profiles);
-        if (profiles.length > 0) {
-          const firstDog = profiles[0];
-          getRecommendedProviders({
-            city: firstDog.city,
-            region: firstDog.region,
-            dogProfile: firstDog,
-            limit: 6,
-          }).then(setScoredProviders);
+        if (profiles.length > 0 && !selectedDogId) {
+          setSelectedDogId(profiles[0].id);
         }
       });
     } else {
       setDogProfiles([]);
       setScoredProviders([]);
+      setSelectedDogId("");
     }
   }, [isAuthenticated]);
+
+  // Refetch recommendations when selected dog changes
+  useEffect(() => {
+    if (selectedDog) {
+      getRecommendedProviders({
+        city: selectedDog.city,
+        region: selectedDog.region,
+        dogProfile: selectedDog,
+        limit: 6,
+      }).then(setScoredProviders);
+    } else {
+      setScoredProviders([]);
+    }
+  }, [selectedDogId, dogProfiles]);
 
   const currentCat = categories.find((c) => c.id === selectedCategory);
   const locationOptions = currentCat?.searchMode === "city" ? cities : currentCat?.searchMode === "region" ? regions : [...cities, ...regions];
@@ -176,18 +188,37 @@ const ServicesPage = () => {
           </ScrollReveal>
 
           {/* Personalized recommendations for logged-in users with dog profiles */}
-          {isAuthenticated && !hasFilters && scoredProviders.length > 0 && dogProfiles.length > 0 && (
+          {isAuthenticated && !hasFilters && scoredProviders.length > 0 && selectedDog && (
             <ScrollReveal>
               <div className="mb-10">
-                <div className="flex items-center gap-2 mb-2">
-                  <Sparkles className="w-5 h-5 text-accent" />
-                  <h2 className="font-display font-bold text-2xl text-foreground">
-                    🐾 מומלצים עבור {dogProfiles[0].dogName}
-                  </h2>
+                <div className="flex items-center justify-between flex-wrap gap-3 mb-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-accent" />
+                    <h2 className="font-display font-bold text-2xl text-foreground">
+                      🐾 מומלצים עבור {selectedDog.dogName}
+                    </h2>
+                  </div>
+                  {dogProfiles.length > 1 && (
+                    <div className="flex items-center gap-2">
+                      {dogProfiles.map((dog) => (
+                        <button
+                          key={dog.id}
+                          onClick={() => setSelectedDogId(dog.id)}
+                          className={`px-3 py-1.5 rounded-full text-sm font-display font-medium transition-colors ${
+                            selectedDogId === dog.id
+                              ? "bg-accent text-accent-foreground"
+                              : "bg-muted text-muted-foreground hover:bg-secondary/40"
+                          }`}
+                        >
+                          🐕 {dog.dogName}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <p className="text-muted-foreground text-sm mb-6">
-                  נותני שירות מותאמים לפי הפרופיל של {dogProfiles[0].dogName}
-                  {dogProfiles[0].city ? ` באזור ${dogProfiles[0].city}` : ""}
+                  נותני שירות מותאמים לפי הפרופיל של {selectedDog.dogName}
+                  {selectedDog.city ? ` באזור ${selectedDog.city}` : ""}
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
                   {scoredProviders.map((scored, i) => (
