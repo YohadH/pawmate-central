@@ -187,6 +187,26 @@ const ServicesPage = () => {
             </div>
           </ScrollReveal>
 
+          {/* CTA banner for non-logged-in users */}
+          {!isAuthenticated && !hasFilters && (
+            <ScrollReveal>
+              <Link to="/login" className="block mb-8">
+                <div className="bg-gradient-to-l from-accent/20 via-accent/10 to-transparent rounded-xl border border-accent/30 p-5 flex items-center gap-4 hover:shadow-md transition-shadow cursor-pointer">
+                  <div className="w-12 h-12 bg-accent/20 rounded-full flex items-center justify-center shrink-0">
+                    <Sparkles className="w-6 h-6 text-accent" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-display font-semibold text-foreground text-base mb-0.5">🐾 רוצים המלצות מותאמות לכלב שלכם?</h3>
+                    <p className="text-muted-foreground text-sm">התחברו וצרו פרופיל כלב כדי לקבל התאמות אישיות לנותני השירות הטובים ביותר</p>
+                  </div>
+                  <Button variant="cta" size="sm" className="shrink-0">
+                    התחברות
+                  </Button>
+                </div>
+              </Link>
+            </ScrollReveal>
+          )}
+
           {/* Personalized recommendations for logged-in users with dog profiles */}
           {isAuthenticated && !hasFilters && scoredProviders.length > 0 && selectedDog && (
             <ScrollReveal>
