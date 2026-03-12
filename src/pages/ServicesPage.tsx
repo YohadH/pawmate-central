@@ -26,7 +26,10 @@ const ServicesPage = () => {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [tags, setTags] = useState<ProfessionalTag[]>([]);
   const [dogProfiles, setDogProfiles] = useState<DogProfile[]>([]);
+  const [selectedDogId, setSelectedDogId] = useState<string>("");
   const [scoredProviders, setScoredProviders] = useState<ScoredProvider[]>([]);
+
+  const selectedDog = dogProfiles.find((d) => d.id === selectedDogId) || dogProfiles[0] || null;
 
   useEffect(() => {
     Promise.all([getProviders(), getCategories(), getTags()]).then(([p, c, t]) => {
@@ -38,21 +41,30 @@ const ServicesPage = () => {
     if (isAuthenticated) {
       getDogProfiles().then((profiles) => {
         setDogProfiles(profiles);
-        if (profiles.length > 0) {
-          const firstDog = profiles[0];
-          getRecommendedProviders({
-            city: firstDog.city,
-            region: firstDog.region,
-            dogProfile: firstDog,
-            limit: 6,
-          }).then(setScoredProviders);
+        if (profiles.length > 0 && !selectedDogId) {
+          setSelectedDogId(profiles[0].id);
         }
       });
     } else {
       setDogProfiles([]);
       setScoredProviders([]);
+      setSelectedDogId("");
     }
   }, [isAuthenticated]);
+
+  // Refetch recommendations when selected dog changes
+  useEffect(() => {
+    if (selectedDog) {
+      getRecommendedProviders({
+        city: selectedDog.city,
+        region: selectedDog.region,
+        dogProfile: selectedDog,
+        limit: 6,
+      }).then(setScoredProviders);
+    } else {
+      setScoredProviders([]);
+    }
+  }, [selectedDogId, dogProfiles]);
 
   const currentCat = categories.find((c) => c.id === selectedCategory);
   const locationOptions = currentCat?.searchMode === "city" ? cities : currentCat?.searchMode === "region" ? regions : [...cities, ...regions];
