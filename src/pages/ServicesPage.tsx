@@ -36,7 +36,6 @@ const ServicesPage = () => {
     });
 
     if (isAuthenticated) {
-      // Load dog profiles and generate personalized recommendations
       getDogProfiles().then((profiles) => {
         setDogProfiles(profiles);
         if (profiles.length > 0) {
@@ -46,14 +45,12 @@ const ServicesPage = () => {
             region: firstDog.region,
             dogProfile: firstDog,
             limit: 6,
-          }).then(setPersonalizedProviders);
+          }).then(setScoredProviders);
         }
       });
     } else {
-      // Not logged in — no recommended section
       setDogProfiles([]);
-      setRecommendedProviders([]);
-      setPersonalizedProviders([]);
+      setScoredProviders([]);
     }
   }, [isAuthenticated]);
 
