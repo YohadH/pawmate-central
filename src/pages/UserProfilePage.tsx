@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Layout from "@/components/Layout";
 import ScrollReveal from "@/components/ScrollReveal";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
   User, Save, PawPrint, ShoppingBag, Package, Pencil, Plus,
-  Truck, Clock, CheckCircle2, Dog,
+  Truck, Clock, CheckCircle2, Dog, Heart, LogOut,
 } from "lucide-react";
 import {
   getUserProfile, saveUserProfile, createUserProfile,
@@ -14,9 +14,11 @@ import {
   type UserProfile, type Order,
 } from "@/lib/userData";
 import {
-  getDogProfiles, getBehaviorTags,
-  type DogProfile, type BehaviorTag,
+  getDogProfiles, getBehaviorTags, getProviders, getCategories,
+  type DogProfile, type BehaviorTag, type MarketplaceProvider, type ServiceCategory,
 } from "@/lib/marketplaceData";
+import { useAuth } from "@/contexts/AuthContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 
 const inputCls = "w-full rounded-lg border border-input bg-background p-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring";
 const labelCls = "block text-sm font-display font-medium text-foreground mb-1";
@@ -33,25 +35,33 @@ const statusLabels: Record<string, { label: string; icon: typeof Clock; color: s
 };
 
 const UserProfilePage = () => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const { wishlist } = useWishlist();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [dogs, setDogs] = useState<DogProfile[]>([]);
   const [behaviorTags, setBehaviorTags] = useState<BehaviorTag[]>([]);
+  const [providers, setProviders] = useState<MarketplaceProvider[]>([]);
+  const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [editingProfile, setEditingProfile] = useState(false);
   const [draft, setDraft] = useState({ name: "", email: "", phone: "", city: "" });
-  const [activeTab, setActiveTab] = useState<"profile" | "dogs" | "orders">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "dogs" | "orders" | "wishlist">("profile");
 
   useEffect(() => {
-    Promise.all([getUserProfile(), getOrders(), getDogProfiles(), getBehaviorTags()]).then(
-      ([p, o, d, b]) => {
+    if (!user) { navigate("/login", { replace: true }); return; }
+    Promise.all([getUserProfile(), getOrders(), getDogProfiles(), getBehaviorTags(), getProviders(), getCategories()]).then(
+      ([p, o, d, b, prov, cat]) => {
         setProfile(p);
         setOrders(o);
         setDogs(d);
         setBehaviorTags(b);
+        setProviders(prov);
+        setCategories(cat);
         if (p) setDraft({ name: p.name, email: p.email, phone: p.phone, city: p.city });
       }
     );
-  }, []);
+  }, [user, navigate]);
 
   const saveProfile = async () => {
     if (!draft.name) { toast.error("שם הוא שדה חובה"); return; }
@@ -67,11 +77,22 @@ const UserProfilePage = () => {
     toast.success("הפרופיל נשמר! 🐾");
   };
 
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+    toast.success("התנתקת בהצלחה");
+  };
+
+  const wishlistedProviders = providers.filter((p) => wishlist.includes(p.id));
+
   const tabs = [
     { id: "profile" as const, label: "פרופיל", icon: User },
     { id: "dogs" as const, label: "הכלבים שלי", icon: Dog, count: dogs.length },
+    { id: "wishlist" as const, label: "מועדפים", icon: Heart, count: wishlistedProviders.length },
     { id: "orders" as const, label: "הזמנות", icon: ShoppingBag, count: orders.length },
   ];
+
+  if (!user) return null;
 
   return (
     <Layout>
@@ -84,24 +105,25 @@ const UserProfilePage = () => {
                 <User className="w-10 h-10 text-accent" />
               </div>
               <h1 className="font-display font-bold text-3xl text-foreground">
-                {profile ? `שלום, ${profile.name}! 👋` : "הפרופיל שלי 👤"}
+                {profile ? `שלום, ${profile.name}! 👋` : `שלום, ${user.username}! 👋`}
               </h1>
-              {!profile && (
-                <p className="text-muted-foreground mt-1">צרו פרופיל כדי לעקוב אחרי ההזמנות והכלבים שלכם</p>
-              )}
+              <Button variant="ghost" size="sm" onClick={handleLogout} className="mt-2 gap-1.5 text-muted-foreground">
+                <LogOut className="w-4 h-4" />
+                התנתקות
+              </Button>
             </div>
           </ScrollReveal>
 
           {/* Tabs */}
           <ScrollReveal>
-            <div className="flex gap-1 bg-card rounded-xl border border-border p-1 mb-8">
+            <div className="flex gap-1 bg-card rounded-xl border border-border p-1 mb-8 overflow-x-auto">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap px-3 ${
                       activeTab === tab.id
                         ? "bg-primary text-primary-foreground"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -268,6 +290,58 @@ const UserProfilePage = () => {
             </ScrollReveal>
           )}
 
+          {/* Wishlist Tab */}
+          {activeTab === "wishlist" && (
+            <ScrollReveal>
+              <div className="space-y-4">
+                {wishlistedProviders.length === 0 ? (
+                  <div className="bg-card rounded-xl border border-border p-8 text-center">
+                    <Heart className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+                    <p className="text-muted-foreground mb-4">עדיין לא שמרתם שירותים מועדפים</p>
+                    <Button variant="cta" asChild className="gap-2">
+                      <Link to="/services"><PawPrint className="w-4 h-4" />לדף השירותים</Link>
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <h2 className="font-display font-semibold text-xl text-foreground">🐾 השירותים המועדפים שלי</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {wishlistedProviders.map((provider) => {
+                        const category = categories.find((c) => c.id === provider.categoryId);
+                        return (
+                          <Link key={provider.id} to={`/services/${provider.slug}`} className="block">
+                            <div className="bg-card rounded-xl border border-border p-5 hover:shadow-md transition-shadow">
+                              <div className="flex items-start gap-3">
+                                {provider.coverImage && (
+                                  <img
+                                    src={provider.coverImage}
+                                    alt={provider.name}
+                                    className="w-16 h-16 rounded-lg object-cover border border-border flex-shrink-0"
+                                    onError={(e) => { (e.target as HTMLImageElement).src = "/placeholder.svg"; }}
+                                  />
+                                )}
+                                <div className="flex-1 min-w-0">
+                                  <h3 className="font-display font-semibold text-foreground">{provider.name}</h3>
+                                  {category && (
+                                    <span className="inline-block bg-accent/20 text-accent-foreground text-xs font-medium px-2 py-0.5 rounded-full mt-0.5">
+                                      {category.name}
+                                    </span>
+                                  )}
+                                  <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{provider.shortDescription}</p>
+                                  <p className="text-xs text-muted-foreground mt-1">📍 {provider.city}</p>
+                                </div>
+                              </div>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </div>
+            </ScrollReveal>
+          )}
+
           {/* Orders Tab */}
           {activeTab === "orders" && (
             <ScrollReveal>
@@ -291,7 +365,6 @@ const UserProfilePage = () => {
 
                       return (
                         <div key={order.id} className="bg-card rounded-xl border border-border overflow-hidden">
-                          {/* Order header */}
                           <div className="flex items-center justify-between px-5 py-3 bg-muted/50 border-b border-border">
                             <div className="flex items-center gap-3">
                               <span className="text-xs text-muted-foreground font-mono">#{order.id.slice(0, 8)}</span>
@@ -302,8 +375,6 @@ const UserProfilePage = () => {
                               {status.label}
                             </div>
                           </div>
-
-                          {/* Order items */}
                           <div className="p-5 space-y-3">
                             {order.items.map((item, idx) => (
                               <div key={idx} className="flex items-center gap-3">
@@ -320,8 +391,6 @@ const UserProfilePage = () => {
                               </div>
                             ))}
                           </div>
-
-                          {/* Order total */}
                           <div className="flex items-center justify-between px-5 py-3 bg-muted/30 border-t border-border">
                             <span className="text-sm text-muted-foreground">{order.items.length} פריטים</span>
                             <span className="font-display font-bold text-foreground">₪{order.totalPrice.toFixed(2)}</span>

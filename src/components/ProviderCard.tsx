@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { Phone, MapPin, MessageCircle, BadgeCheck, Star, Sparkles } from "lucide-react";
+import { Phone, MapPin, MessageCircle, BadgeCheck, Sparkles, PawPrint } from "lucide-react";
 import type { MarketplaceProvider, ProfessionalTag, ServiceCategory } from "@/lib/marketplaceData";
+import { useWishlist } from "@/contexts/WishlistContext";
 
 interface ProviderCardProps {
   provider: MarketplaceProvider;
@@ -12,6 +13,14 @@ const ProviderCard = ({ provider, tags, categories }: ProviderCardProps) => {
   const category = categories.find((c) => c.id === provider.categoryId);
   const providerTags = tags.filter((t) => provider.tags.includes(t.id));
   const isFeatured = provider.isFeatured || provider.features?.highlighted_card?.enabled;
+  const { isInWishlist, toggleWishlist } = useWishlist();
+  const wishlisted = isInWishlist(provider.id);
+
+  const handleWishlistClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleWishlist(provider.id);
+  };
 
   return (
     <Link to={`/services/${provider.slug}`} className="block h-full">
@@ -35,6 +44,15 @@ const ProviderCard = ({ provider, tags, categories }: ProviderCardProps) => {
                 מומלץ
               </div>
             )}
+            {/* Wishlist button */}
+            <button
+              onClick={handleWishlistClick}
+              className={`absolute top-2 left-2 p-2 rounded-full transition-colors ${
+                wishlisted ? "bg-accent text-accent-foreground" : "bg-card/80 text-muted-foreground hover:bg-card"
+              }`}
+            >
+              <PawPrint className="w-4 h-4" />
+            </button>
           </div>
         )}
 
@@ -45,7 +63,7 @@ const ProviderCard = ({ provider, tags, categories }: ProviderCardProps) => {
               <div className="flex items-center gap-1.5 flex-wrap">
                 <h3 className="font-display font-semibold text-foreground text-lg leading-tight">{provider.name}</h3>
                 {provider.isVerified && (
-                  <BadgeCheck className="w-5 h-5 text-blue-500 shrink-0" />
+                  <BadgeCheck className="w-5 h-5 text-primary shrink-0" />
                 )}
               </div>
               {category && (
@@ -54,11 +72,16 @@ const ProviderCard = ({ provider, tags, categories }: ProviderCardProps) => {
                 </span>
               )}
             </div>
-            {!provider.coverImage && isFeatured && (
-              <div className="bg-cta text-cta-foreground text-xs font-bold px-2 py-1 rounded-full flex items-center gap-1 shrink-0">
-                <Sparkles className="w-3 h-3" />
-                מומלץ
-              </div>
+            {/* Wishlist for cards without cover image */}
+            {!provider.coverImage && (
+              <button
+                onClick={handleWishlistClick}
+                className={`p-2 rounded-full transition-colors shrink-0 ${
+                  wishlisted ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                <PawPrint className="w-4 h-4" />
+              </button>
             )}
           </div>
 
@@ -96,7 +119,7 @@ const ProviderCard = ({ provider, tags, categories }: ProviderCardProps) => {
             </div>
             {provider.whatsapp && (
               <div className="flex items-center gap-2">
-                <MessageCircle className="w-4 h-4 text-green-600 shrink-0" />
+                <MessageCircle className="w-4 h-4 text-accent shrink-0" />
                 <span>WhatsApp</span>
               </div>
             )}
