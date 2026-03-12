@@ -58,7 +58,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (session === "true") setIsAdmin(true);
   }, [refreshContent]);
 
-  const getContent = useCallback(<T = string,>(key: string, fallback: T): T => {
+  const getContent = useCallback(function<T>(key: string, fallback: T): T {
     return content[key] !== undefined && content[key] !== null ? content[key] : fallback;
   }, [content]);
 
