@@ -178,14 +178,22 @@ const ServicesPage = () => {
             </div>
           </ScrollReveal>
 
-          {/* Recommended section */}
-          {!hasFilters && recommendedProviders.length > 0 && (
+          {/* Personalized recommendations for logged-in users with dog profiles */}
+          {isAuthenticated && !hasFilters && personalizedProviders.length > 0 && dogProfiles.length > 0 && (
             <ScrollReveal>
               <div className="mb-10">
-                <h2 className="font-display font-bold text-2xl text-foreground mb-2">🏙️ מומלצים בעיר שלך</h2>
-                <p className="text-muted-foreground text-sm mb-6">נותני שירות מומלצים באזור תל אביב</p>
+                <div className="flex items-center gap-2 mb-2">
+                  <Sparkles className="w-5 h-5 text-accent" />
+                  <h2 className="font-display font-bold text-2xl text-foreground">
+                    🐾 מומלצים עבור {dogProfiles[0].dogName}
+                  </h2>
+                </div>
+                <p className="text-muted-foreground text-sm mb-6">
+                  נותני שירות מותאמים לפי הפרופיל של {dogProfiles[0].dogName}
+                  {dogProfiles[0].city ? ` באזור ${dogProfiles[0].city}` : ""}
+                </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                  {recommendedProviders.map((provider, i) => (
+                  {personalizedProviders.map((provider, i) => (
                     <ScrollReveal key={provider.id} delay={i * 0.08}>
                       <ProviderCard provider={provider} tags={tags} categories={categories} />
                     </ScrollReveal>
@@ -201,11 +209,13 @@ const ServicesPage = () => {
             <p className="text-sm text-muted-foreground">
               {filtered.length} נותני שירות {hasFilters ? "נמצאו" : ""}
             </p>
-            <Link to="/dog-profile">
-              <Button variant="outline" size="sm" className="gap-1.5">
-                🐕 פרופיל הכלב שלי
-              </Button>
-            </Link>
+            {isAuthenticated && (
+              <Link to="/dog-profile">
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  🐕 פרופיל הכלב שלי
+                </Button>
+              </Link>
+            )}
           </div>
 
           {/* Provider grid */}
