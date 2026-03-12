@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Save, Trash2, Plus, ShoppingBag, FileText, Settings, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X } from "lucide-react";
+import { Save, Trash2, Plus, ShoppingBag, FileText, Settings, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X, Palette } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import {
   getProducts, addProduct, updateProduct, deleteProduct,
