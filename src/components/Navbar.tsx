@@ -75,6 +75,9 @@ const Navbar = () => {
               {item.label}
             </Link>
           ))}
+          <Link to="/profile" className="p-2 rounded-lg hover:bg-muted transition-colors" title="הפרופיל שלי">
+            <User className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
+          </Link>
           <button
             onClick={() => setIsCartOpen(true)}
             className="relative p-2 rounded-lg hover:bg-muted transition-colors mr-1"
