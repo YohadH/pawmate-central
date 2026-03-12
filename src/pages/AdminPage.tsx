@@ -10,10 +10,9 @@ import { toast } from "sonner";
 import { Save, Trash2, Plus, ShoppingBag, FileText, Settings, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import {
-  getProducts, saveProducts, addProduct, updateProduct, deleteProduct,
+  getProducts, addProduct, updateProduct, deleteProduct,
   getArticles, addArticle, updateArticle, deleteArticle,
   getServices, addService, updateService, deleteService,
-  getSiteImages, updateSiteImage,
   type ServiceProvider,
 } from "@/lib/cmsData";
 import type { Product } from "@/data/products";
