@@ -169,7 +169,11 @@ const CMSPage = () => {
               <TabsTrigger value="content" className="gap-1.5"><LayoutIcon className="w-4 h-4" />תוכן</TabsTrigger>
               <TabsTrigger value="products" className="gap-1.5"><ShoppingBag className="w-4 h-4" />מוצרים</TabsTrigger>
               <TabsTrigger value="blog" className="gap-1.5"><FileText className="w-4 h-4" />בלוג</TabsTrigger>
-              <TabsTrigger value="services" className="gap-1.5"><Users className="w-4 h-4" />שירותים</TabsTrigger>
+              <TabsTrigger value="providers" className="gap-1.5"><Users className="w-4 h-4" />נותני שירות</TabsTrigger>
+              <TabsTrigger value="features" className="gap-1.5"><Settings className="w-4 h-4" />תכונות</TabsTrigger>
+              <TabsTrigger value="categories" className="gap-1.5"><FolderOpen className="w-4 h-4" />קטגוריות</TabsTrigger>
+              <TabsTrigger value="tags" className="gap-1.5"><Tag className="w-4 h-4" />תגיות</TabsTrigger>
+              <TabsTrigger value="reviews" className="gap-1.5"><Star className="w-4 h-4" />ביקורות</TabsTrigger>
               <TabsTrigger value="images" className="gap-1.5"><ImageIcon className="w-4 h-4" />תמונות</TabsTrigger>
               <TabsTrigger value="styling" className="gap-1.5"><Palette className="w-4 h-4" />עיצוב רכיבים</TabsTrigger>
               <TabsTrigger value="shopify" className="gap-1.5"><ShoppingBag className="w-4 h-4" />Shopify</TabsTrigger>
@@ -178,7 +182,11 @@ const CMSPage = () => {
             <TabsContent value="content"><ContentTab /></TabsContent>
             <TabsContent value="products"><ProductsTab /></TabsContent>
             <TabsContent value="blog"><BlogTab /></TabsContent>
-            <TabsContent value="services"><ServicesTab /></TabsContent>
+            <TabsContent value="providers"><ProvidersAdmin /></TabsContent>
+            <TabsContent value="features"><FeaturesAdmin /></TabsContent>
+            <TabsContent value="categories"><CategoriesAdmin /></TabsContent>
+            <TabsContent value="tags"><TagsAdmin /></TabsContent>
+            <TabsContent value="reviews"><ReviewsAdmin /></TabsContent>
             <TabsContent value="images"><ImagesTab /></TabsContent>
             <TabsContent value="styling"><StylingTab /></TabsContent>
             <TabsContent value="shopify"><ShopifyTab /></TabsContent>
