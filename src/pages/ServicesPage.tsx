@@ -221,18 +221,28 @@ const ServicesPage = () => {
           )}
 
           {/* Personalized recommendations for logged-in users with dog profiles */}
-          {isAuthenticated && !hasFilters && scoredProviders.length > 0 && selectedDog && (
+          {isAuthenticated && !hasFilters && scoredProviders.length > 0 && activeDog && (
             <ScrollReveal>
               <div className="mb-10">
                 <div className="flex items-center justify-between flex-wrap gap-3 mb-2">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-5 h-5 text-accent" />
                     <h2 className="font-display font-bold text-2xl text-foreground">
-                      🐾 מומלצים עבור {selectedDog.dogName}
+                      🐾 מומלצים עבור {activeDog.dogName}
                     </h2>
                   </div>
                   {dogProfiles.length > 1 && (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        onClick={() => setSelectedDogId("all")}
+                        className={`px-3 py-1.5 rounded-full text-sm font-display font-medium transition-colors ${
+                          isAllDogs
+                            ? "bg-accent text-accent-foreground"
+                            : "bg-muted text-muted-foreground hover:bg-secondary/40"
+                        }`}
+                      >
+                        🐾 כל הכלבים
+                      </button>
                       {dogProfiles.map((dog) => (
                         <button
                           key={dog.id}
@@ -250,8 +260,10 @@ const ServicesPage = () => {
                   )}
                 </div>
                 <p className="text-muted-foreground text-sm mb-6">
-                  נותני שירות מותאמים לפי הפרופיל של {selectedDog.dogName}
-                  {selectedDog.city ? ` באזור ${selectedDog.city}` : ""}
+                  {isAllDogs
+                    ? "נותני שירות מותאמים לפי כל הכלבים שלך"
+                    : `נותני שירות מותאמים לפי הפרופיל של ${activeDog.dogName}${activeDog.city ? ` באזור ${activeDog.city}` : ""}`
+                  }
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
                   {scoredProviders.map((scored, i) => (
