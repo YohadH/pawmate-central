@@ -646,4 +646,214 @@ const SettingsTab = () => {
   );
 };
 
+// ══════════════════════════════════════════════
+// COLORS TAB
+// ══════════════════════════════════════════════
+const COLOR_VARS_KEY = "cms_color_overrides";
+
+interface ColorDef {
+  key: string;
+  label: string;
+  group: string;
+}
+
+const colorDefs: ColorDef[] = [
+  // Main
+  { key: "--background", label: "רקע", group: "ראשי" },
+  { key: "--foreground", label: "טקסט", group: "ראשי" },
+  { key: "--primary", label: "ראשי (כפתורים)", group: "ראשי" },
+  { key: "--primary-foreground", label: "טקסט כפתור ראשי", group: "ראשי" },
+  { key: "--secondary", label: "משני", group: "ראשי" },
+  { key: "--secondary-foreground", label: "טקסט משני", group: "ראשי" },
+  { key: "--accent", label: "אקסנט", group: "ראשי" },
+  { key: "--accent-foreground", label: "טקסט אקסנט", group: "ראשי" },
+  // UI
+  { key: "--card", label: "כרטיס", group: "ממשק" },
+  { key: "--card-foreground", label: "טקסט כרטיס", group: "ממשק" },
+  { key: "--muted", label: "Muted", group: "ממשק" },
+  { key: "--muted-foreground", label: "טקסט Muted", group: "ממשק" },
+  { key: "--border", label: "גבול", group: "ממשק" },
+  { key: "--input", label: "שדה קלט", group: "ממשק" },
+  { key: "--ring", label: "טבעת פוקוס", group: "ממשק" },
+  // Brand
+  { key: "--cta", label: "CTA", group: "מותג" },
+  { key: "--cta-foreground", label: "טקסט CTA", group: "מותג" },
+  { key: "--warm-brown", label: "חום חם", group: "מותג" },
+  { key: "--sage", label: "ירוק מרווה", group: "מותג" },
+  { key: "--cream", label: "שמנת", group: "מותג" },
+  { key: "--destructive", label: "הרסני", group: "מותג" },
+  { key: "--destructive-foreground", label: "טקסט הרסני", group: "מותג" },
+];
+
+// HSL string "H S% L%" <-> hex conversion helpers
+function hslToHex(hsl: string): string {
+  const parts = hsl.trim().split(/\s+/);
+  const h = parseFloat(parts[0]) || 0;
+  const s = (parseFloat(parts[1]) || 0) / 100;
+  const l = (parseFloat(parts[2]) || 0) / 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12;
+    const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * color).toString(16).padStart(2, "0");
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+function hexToHsl(hex: string): string {
+  let r = 0, g = 0, b = 0;
+  if (hex.length === 4) {
+    r = parseInt(hex[1] + hex[1], 16); g = parseInt(hex[2] + hex[2], 16); b = parseInt(hex[3] + hex[3], 16);
+  } else if (hex.length === 7) {
+    r = parseInt(hex.slice(1, 3), 16); g = parseInt(hex.slice(3, 5), 16); b = parseInt(hex.slice(5, 7), 16);
+  }
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (max === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+  }
+  return `${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+}
+
+// Get current CSS var value from :root
+function getCurrentHsl(varName: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+}
+
+// Apply color overrides to :root
+export function applyColorOverrides() {
+  const raw = localStorage.getItem(COLOR_VARS_KEY);
+  if (!raw) return;
+  try {
+    const overrides: Record<string, string> = JSON.parse(raw);
+    Object.entries(overrides).forEach(([k, v]) => {
+      document.documentElement.style.setProperty(k, v);
+    });
+  } catch { /* ignore */ }
+}
+
+const ColorsTab = () => {
+  const [colors, setColors] = useState<Record<string, string>>({});
+  const [saved, setSaved] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    // Load saved overrides, then fill current values
+    const raw = localStorage.getItem(COLOR_VARS_KEY);
+    const overrides: Record<string, string> = raw ? JSON.parse(raw) : {};
+    const c: Record<string, string> = {};
+    colorDefs.forEach((d) => {
+      c[d.key] = overrides[d.key] || getCurrentHsl(d.key);
+    });
+    setColors(c);
+    setSaved(overrides);
+  }, []);
+
+  const setColor = (key: string, hex: string) => {
+    const hsl = hexToHsl(hex);
+    setColors((prev) => ({ ...prev, [key]: hsl }));
+    // Live preview
+    document.documentElement.style.setProperty(key, hsl);
+  };
+
+  const saveColors = () => {
+    // Only save non-default overrides
+    const overrides: Record<string, string> = {};
+    colorDefs.forEach((d) => {
+      if (colors[d.key]) overrides[d.key] = colors[d.key];
+    });
+    localStorage.setItem(COLOR_VARS_KEY, JSON.stringify(overrides));
+    setSaved(overrides);
+    toast.success("צבעים נשמרו!");
+  };
+
+  const resetColors = () => {
+    localStorage.removeItem(COLOR_VARS_KEY);
+    colorDefs.forEach((d) => {
+      document.documentElement.style.removeProperty(d.key);
+    });
+    const c: Record<string, string> = {};
+    colorDefs.forEach((d) => { c[d.key] = getCurrentHsl(d.key); });
+    setColors(c);
+    setSaved({});
+    toast.success("הצבעים אופסו לברירת המחדל");
+  };
+
+  const groups = Array.from(new Set(colorDefs.map((d) => d.group)));
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-display font-bold text-xl text-foreground">🎨 עריכת צבעי האתר</h2>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={resetColors} className="gap-1.5">
+            <X className="w-4 h-4" />
+            איפוס
+          </Button>
+          <Button onClick={saveColors} className="gap-1.5">
+            <Save className="w-4 h-4" />
+            שמירה
+          </Button>
+        </div>
+      </div>
+
+      <p className="text-sm text-muted-foreground">
+        שנו צבעים בזמן אמת — התצוגה מתעדכנת מיידית. לחצו שמירה כדי לשמור לצמיתות.
+      </p>
+
+      <Accordion type="multiple" defaultValue={groups} className="space-y-3">
+        {groups.map((group) => (
+          <AccordionItem key={group} value={group} className="bg-card rounded-xl border border-border px-5">
+            <AccordionTrigger className="font-display font-semibold text-base">{group}</AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 py-2">
+                {colorDefs.filter((d) => d.group === group).map((d) => (
+                  <div key={d.key} className="flex items-center gap-3 bg-background rounded-lg p-3 border border-border">
+                    <input
+                      type="color"
+                      value={hslToHex(colors[d.key] || "0 0% 0%")}
+                      onChange={(e) => setColor(d.key, e.target.value)}
+                      className="w-10 h-10 rounded-lg border border-input cursor-pointer shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-foreground">{d.label}</div>
+                      <div className="text-xs text-muted-foreground font-mono truncate">{colors[d.key] || ""}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+
+      {/* Preview */}
+      <div className="bg-card rounded-xl border border-border p-6 space-y-4">
+        <h3 className="font-display font-semibold text-foreground">תצוגה מקדימה</h3>
+        <div className="flex flex-wrap gap-3">
+          <Button>כפתור ראשי</Button>
+          <Button variant="secondary">כפתור משני</Button>
+          <Button variant="cta">כפתור CTA</Button>
+          <Button variant="warm">כפתור חם</Button>
+          <Button variant="destructive">מחיקה</Button>
+          <Button variant="outline">קו מתאר</Button>
+        </div>
+        <div className="flex gap-3">
+          <div className="w-20 h-20 rounded-lg bg-primary flex items-center justify-center text-primary-foreground text-xs font-medium">ראשי</div>
+          <div className="w-20 h-20 rounded-lg bg-secondary flex items-center justify-center text-secondary-foreground text-xs font-medium">משני</div>
+          <div className="w-20 h-20 rounded-lg bg-accent flex items-center justify-center text-accent-foreground text-xs font-medium">אקסנט</div>
+          <div className="w-20 h-20 rounded-lg bg-muted flex items-center justify-center text-muted-foreground text-xs font-medium">Muted</div>
+          <div className="w-20 h-20 rounded-lg bg-cta flex items-center justify-center text-cta-foreground text-xs font-medium">CTA</div>
+        </div>
+        <p className="text-sm text-muted-foreground">טקסט Muted לדוגמה על רקע הדף</p>
+      </div>
+    </div>
+  );
+};
+
 export default AdminPage;
