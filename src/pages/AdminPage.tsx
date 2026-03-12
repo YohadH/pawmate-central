@@ -99,7 +99,7 @@ const allSections = contentByPage.flatMap((p) => p.sections);
 // ADMIN PAGE
 // ══════════════════════════════════════════════
 const AdminPage = () => {
-  const { isAdmin, content, getContent, setContent, settings, updateSettings } = useCMS();
+  const { isAdmin } = useCMS();
   const navigate = useNavigate();
 
   useEffect(() => {
