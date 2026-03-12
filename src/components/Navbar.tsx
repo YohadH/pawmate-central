@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import defaultLogo from "@/assets/pawmate-logo.png";
 import { useState, useEffect } from "react";
-import { Menu, X, ShoppingCart } from "lucide-react";
+import { Menu, X, ShoppingCart, User } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { getNavSettings, type NavSettings } from "@/lib/componentStyles";
 
