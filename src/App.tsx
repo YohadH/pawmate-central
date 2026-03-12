@@ -11,6 +11,7 @@ import AboutPage from "./pages/AboutPage.tsx";
 import ContactPage from "./pages/ContactPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import BlogArticlePage from "./pages/BlogArticlePage.tsx";
+import ProductDetailPage from "./pages/ProductDetailPage.tsx";
 
 const queryClient = new QueryClient();
 
