@@ -176,7 +176,7 @@ const ServicesPage = () => {
           </ScrollReveal>
 
           {/* Personalized recommendations for logged-in users with dog profiles */}
-          {isAuthenticated && !hasFilters && personalizedProviders.length > 0 && dogProfiles.length > 0 && (
+          {isAuthenticated && !hasFilters && scoredProviders.length > 0 && dogProfiles.length > 0 && (
             <ScrollReveal>
               <div className="mb-10">
                 <div className="flex items-center gap-2 mb-2">
@@ -190,9 +190,15 @@ const ServicesPage = () => {
                   {dogProfiles[0].city ? ` באזור ${dogProfiles[0].city}` : ""}
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                  {personalizedProviders.map((provider, i) => (
-                    <ScrollReveal key={provider.id} delay={i * 0.08}>
-                      <ProviderCard provider={provider} tags={tags} categories={categories} />
+                  {scoredProviders.map((scored, i) => (
+                    <ScrollReveal key={scored.provider.id} delay={i * 0.08}>
+                      <ProviderCard
+                        provider={scored.provider}
+                        tags={tags}
+                        categories={categories}
+                        matchScore={Math.round((scored.score / scored.maxScore) * 100)}
+                        matchReasons={scored.matchReasons}
+                      />
                     </ScrollReveal>
                   ))}
                 </div>
