@@ -5,6 +5,7 @@ import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import { hexToHsl } from "@/lib/componentStyles";
 import { Save, Layout as LayoutIcon, Navigation, FootprintsIcon, Settings, ExternalLink, Trash2, Plus, X, Upload } from "lucide-react";
 import {
   getNavSettings, setNavSettings as saveNavSettings, type NavSettings,
