@@ -4,12 +4,14 @@ import ProductCard from "@/components/ProductCard";
 import ScrollReveal from "@/components/ScrollReveal";
 import { Button } from "@/components/ui/button";
 import { getProductBySlug, getRelatedProducts } from "@/data/products";
+import { useCart } from "@/contexts/CartContext";
 import { ArrowRight, Star } from "lucide-react";
 
 const ProductDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const product = getProductBySlug(slug || "");
   const related = getRelatedProducts(slug || "", 3);
+  const { addItem } = useCart();
 
   if (!product) {
     return (
@@ -62,7 +64,12 @@ const ProductDetailPage = () => {
                   </ul>
                 </div>
 
-                <Button variant="cta" size="lg" className="w-full sm:w-auto">
+                <Button
+                  variant="cta"
+                  size="lg"
+                  className="w-full sm:w-auto"
+                  onClick={() => addItem({ slug: product.slug, title: product.title, price: product.price, image: product.image })}
+                >
                   הוסף לעגלה 🛒
                 </Button>
               </div>

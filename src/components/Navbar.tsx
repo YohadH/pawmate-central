@@ -1,7 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
 import logo from "@/assets/pawmate-logo.png";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, X, ShoppingCart } from "lucide-react";
+import { useCart } from "@/contexts/CartContext";
 
 const navItems = [
   { label: "ראשי", path: "/" },
@@ -15,6 +16,7 @@ const navItems = [
 const Navbar = () => {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { totalItems, setIsCartOpen } = useCart();
 
   return (
     <nav className="sticky top-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border shadow-sm">
@@ -39,15 +41,40 @@ const Navbar = () => {
               {item.label}
             </Link>
           ))}
+          {/* Cart button */}
+          <button
+            onClick={() => setIsCartOpen(true)}
+            className="relative p-2 rounded-lg hover:bg-muted transition-colors mr-1"
+          >
+            <ShoppingCart className="w-5 h-5 text-foreground" />
+            {totalItems > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                {totalItems}
+              </span>
+            )}
+          </button>
         </div>
 
-        {/* Mobile toggle */}
-        <button
-          className="md:hidden p-2 rounded-lg hover:bg-muted"
-          onClick={() => setMobileOpen(!mobileOpen)}
-        >
-          {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
+        {/* Mobile: cart + toggle */}
+        <div className="md:hidden flex items-center gap-1">
+          <button
+            onClick={() => setIsCartOpen(true)}
+            className="relative p-2 rounded-lg hover:bg-muted transition-colors"
+          >
+            <ShoppingCart className="w-5 h-5 text-foreground" />
+            {totalItems > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                {totalItems}
+              </span>
+            )}
+          </button>
+          <button
+            className="p-2 rounded-lg hover:bg-muted"
+            onClick={() => setMobileOpen(!mobileOpen)}
+          >
+            {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile nav */}
