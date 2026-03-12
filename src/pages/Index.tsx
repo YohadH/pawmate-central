@@ -68,6 +68,7 @@ const BlogCarousel = ({ articles }: { articles: BlogArticle[] }) => {
   );
 };
 
+const Index = () => {
   const [latestArticles, setLatestArticles] = useState<BlogArticle[]>([]);
   useEffect(() => { getArticles().then((a) => setLatestArticles(a.slice(0, 3))); }, []);
 
