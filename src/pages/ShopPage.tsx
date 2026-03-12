@@ -1,17 +1,21 @@
 import Layout from "@/components/Layout";
 import ProductCard from "@/components/ProductCard";
 import ScrollReveal from "@/components/ScrollReveal";
-import { allProducts } from "@/data/products";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { getProducts } from "@/lib/cmsData";
+import type { Product } from "@/data/products";
 
 const categories = ["הכל", "צעצועים", "מזון", "ציוד", "מתנות"];
 
 const ShopPage = () => {
   const [activeCategory, setActiveCategory] = useState("הכל");
+  const [products, setProducts] = useState<Product[]>([]);
+
+  useEffect(() => { getProducts().then(setProducts); }, []);
 
   const filtered = activeCategory === "הכל"
-    ? allProducts
-    : allProducts.filter((p) => p.category === activeCategory);
+    ? products
+    : products.filter((p) => p.category === activeCategory);
 
   return (
     <Layout>
