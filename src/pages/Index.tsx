@@ -77,13 +77,7 @@ const Index = () => {
               />
             </div>
           </ScrollReveal>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {latestArticles.map((article, i) => (
-              <ScrollReveal key={article.slug} delay={i * 0.1}>
-                <BlogCard {...article} />
-              </ScrollReveal>
-            ))}
-          </div>
+          <BlogCarousel articles={latestArticles} />
         </div>
       </section>
 
