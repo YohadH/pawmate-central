@@ -24,12 +24,14 @@ const BlogCard = ({ image, title, excerpt, slug, readTime }: BlogCardProps) => {
         )}
         <h3 className="font-display font-semibold text-foreground text-lg mt-1 mb-2">{title}</h3>
         <p className="text-muted-foreground text-sm leading-relaxed mb-3 flex-1 line-clamp-3">{excerpt}</p>
-        <Link
-          to={`/blog/${slug}`}
-          className="inline-block bg-primary text-primary-foreground px-5 py-2 rounded-lg text-sm font-display font-medium hover:bg-primary/85 transition-colors mt-auto self-start"
-        >
-          לקרוא בלי לנבוח 📖
-        </Link>
+        <div className="flex justify-center mt-auto">
+          <Link
+            to={`/blog/${slug}`}
+            className="inline-block bg-primary text-primary-foreground px-5 py-2 rounded-lg text-sm font-display font-medium hover:bg-primary/85 transition-colors"
+          >
+            לקרוא בלי לנבוח 📖
+          </Link>
+        </div>
       </div>
     </div>
   );

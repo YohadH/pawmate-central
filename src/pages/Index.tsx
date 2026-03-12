@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Layout from "@/components/Layout";
 import ProductCard from "@/components/ProductCard";
 import BlogCard from "@/components/BlogCard";
@@ -9,10 +9,11 @@ import heroImg from "@/assets/hero-summer.jpg";
 import productToys from "@/assets/product-toys.jpg";
 import productFood from "@/assets/product-food.jpg";
 import productGear from "@/assets/product-gear.jpg";
-import { Search } from "lucide-react";
+import { Search, PawPrint } from "lucide-react";
 import { getArticles } from "@/lib/cmsData";
 import type { BlogArticle } from "@/data/blogArticles";
 import EditableText from "@/components/EditableText";
+import useEmblaCarousel from "embla-carousel-react";
 
 const Index = () => {
   const [latestArticles, setLatestArticles] = useState<BlogArticle[]>([]);
