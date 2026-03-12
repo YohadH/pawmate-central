@@ -119,7 +119,7 @@ const ProviderCard = ({ provider, tags, categories }: ProviderCardProps) => {
             </div>
             {provider.whatsapp && (
               <div className="flex items-center gap-2">
-                <MessageCircle className="w-4 h-4 text-green-600 shrink-0" />
+                <MessageCircle className="w-4 h-4 text-accent shrink-0" />
                 <span>WhatsApp</span>
               </div>
             )}
