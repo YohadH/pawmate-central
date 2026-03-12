@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { Search, Filter, X, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  getProviders, getCategories, getTags, getRecommendedInCity, getRecommendedProviders, getDogProfiles,
+  getProviders, getCategories, getTags, getRecommendedProviders, getDogProfiles,
   type MarketplaceProvider, type ServiceCategory, type ProfessionalTag, type DogProfile, type ScoredProvider,
 } from "@/lib/marketplaceData";
 import { useAuth } from "@/contexts/AuthContext";
