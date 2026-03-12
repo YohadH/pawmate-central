@@ -1,39 +1,64 @@
 import Layout from "@/components/Layout";
-import ServiceCard from "@/components/ServiceCard";
+import ProviderCard from "@/components/ProviderCard";
 import ScrollReveal from "@/components/ScrollReveal";
 import EditableText from "@/components/EditableText";
 import { useState, useEffect } from "react";
-import { getServices, type ServiceProvider } from "@/lib/cmsData";
+import { Link } from "react-router-dom";
+import { Search, Filter, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  getProviders, getCategories, getTags, getRecommendedInCity,
+  type MarketplaceProvider, type ServiceCategory, type ProfessionalTag,
+} from "@/lib/marketplaceData";
 import servicesHero from "@/assets/services-hero.jpg";
 
-const professions = [
-  { label: "מאלף כלבים", filterBy: "region" as const },
-  { label: "פנסיון / מלון כלבים", filterBy: "region" as const },
-  { label: "צלם חיות מחמד", filterBy: "region" as const },
-  { label: "דוג ווקר", filterBy: "city" as const },
-  { label: "מטפח כלבים", filterBy: "city" as const },
-  { label: "וטרינר", filterBy: "city" as const },
-  { label: "מוסד לימודי", filterBy: "region" as const },
-];
-
 const regions = ["מרכז", "צפון", "דרום", "שרון", "ירושלים"];
-const cities = ["תל אביב", "חיפה", "ירושלים", "באר שבע", "רמת גן", "פתח תקווה", "הרצליה"];
+const cities = ["תל אביב", "חיפה", "ירושלים", "באר שבע", "רמת גן", "פתח תקווה", "הרצליה", "נתניה", "רעננה", "כרמיאל"];
 
 const ServicesPage = () => {
-  const [selectedProfession, setSelectedProfession] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("");
-  const [providers, setProviders] = useState<ServiceProvider[]>([]);
+  const [selectedTag, setSelectedTag] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [providers, setProviders] = useState<MarketplaceProvider[]>([]);
+  const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [tags, setTags] = useState<ProfessionalTag[]>([]);
+  const [recommendedProviders, setRecommendedProviders] = useState<MarketplaceProvider[]>([]);
 
-  useEffect(() => { getServices().then(setProviders); }, []);
+  useEffect(() => {
+    Promise.all([getProviders(), getCategories(), getTags()]).then(([p, c, t]) => {
+      setProviders(p.filter((pr) => pr.isPublished));
+      setCategories(c.filter((cat) => cat.isActive));
+      setTags(t);
+    });
+    // Load recommended for a default city
+    getRecommendedInCity("תל אביב").then(setRecommendedProviders);
+  }, []);
 
-  const currentProf = professions.find((p) => p.label === selectedProfession);
-  const locationOptions = currentProf?.filterBy === "city" ? cities : regions;
+  const currentCat = categories.find((c) => c.id === selectedCategory);
+  const locationOptions = currentCat?.searchMode === "city" ? cities : currentCat?.searchMode === "region" ? regions : [...cities, ...regions];
 
   const filtered = providers.filter((p) => {
-    if (selectedProfession && p.profession !== selectedProfession) return false;
-    if (selectedLocation && p.location !== selectedLocation) return false;
+    if (selectedCategory && p.categoryId !== selectedCategory) return false;
+    if (selectedLocation && p.city !== selectedLocation && p.region !== selectedLocation) return false;
+    if (selectedTag && !p.tags.includes(selectedTag)) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const cat = categories.find((c) => c.id === p.categoryId);
+      const searchFields = [p.name, p.shortDescription, p.city, p.region, cat?.name || ""].join(" ").toLowerCase();
+      if (!searchFields.includes(q)) return false;
+    }
     return true;
   });
+
+  const clearFilters = () => {
+    setSelectedCategory("");
+    setSelectedLocation("");
+    setSelectedTag("");
+    setSearchQuery("");
+  };
+
+  const hasFilters = selectedCategory || selectedLocation || selectedTag || searchQuery;
 
   return (
     <Layout>
@@ -65,31 +90,107 @@ const ServicesPage = () => {
 
       <section className="section-padding">
         <div className="container-main">
+          {/* Filters */}
           <ScrollReveal>
             <div className="bg-card rounded-xl p-6 border border-border shadow-sm mb-8">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Search */}
+              <div className="relative mb-4">
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="חיפוש לפי שם, מקצוע או אזור..."
+                  className="w-full pr-10 pl-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-display font-medium text-foreground mb-2">מקצוע</label>
-                  <select value={selectedProfession} onChange={(e) => { setSelectedProfession(e.target.value); setSelectedLocation(""); }} className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring">
+                  <label className="block text-sm font-display font-medium text-foreground mb-2">
+                    <Filter className="w-3.5 h-3.5 inline ml-1" />
+                    מקצוע
+                  </label>
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => { setSelectedCategory(e.target.value); setSelectedLocation(""); }}
+                    className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
+                  >
                     <option value="">הכל</option>
-                    {professions.map((p) => <option key={p.label} value={p.label}>{p.label}</option>)}
+                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-display font-medium text-foreground mb-2">{currentProf?.filterBy === "city" ? "עיר" : "אזור"}</label>
-                  <select value={selectedLocation} onChange={(e) => setSelectedLocation(e.target.value)} className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring">
+                  <label className="block text-sm font-display font-medium text-foreground mb-2">
+                    {currentCat?.searchMode === "city" ? "עיר" : "אזור"}
+                  </label>
+                  <select
+                    value={selectedLocation}
+                    onChange={(e) => setSelectedLocation(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
+                  >
                     <option value="">הכל</option>
                     {locationOptions.map((loc) => <option key={loc} value={loc}>{loc}</option>)}
                   </select>
                 </div>
+                <div>
+                  <label className="block text-sm font-display font-medium text-foreground mb-2">תגית מקצועית</label>
+                  <select
+                    value={selectedTag}
+                    onChange={(e) => setSelectedTag(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    <option value="">הכל</option>
+                    {tags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </select>
+                </div>
               </div>
+
+              {hasFilters && (
+                <div className="mt-3 flex justify-end">
+                  <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-1 text-muted-foreground">
+                    <X className="w-3.5 h-3.5" />
+                    נקו סינון
+                  </Button>
+                </div>
+              )}
             </div>
           </ScrollReveal>
 
+          {/* Recommended section */}
+          {!hasFilters && recommendedProviders.length > 0 && (
+            <ScrollReveal>
+              <div className="mb-10">
+                <h2 className="font-display font-bold text-2xl text-foreground mb-2">🏙️ מומלצים בעיר שלך</h2>
+                <p className="text-muted-foreground text-sm mb-6">נותני שירות מומלצים באזור תל אביב</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                  {recommendedProviders.map((provider, i) => (
+                    <ScrollReveal key={provider.id} delay={i * 0.08}>
+                      <ProviderCard provider={provider} tags={tags} categories={categories} />
+                    </ScrollReveal>
+                  ))}
+                </div>
+                <hr className="border-border" />
+              </div>
+            </ScrollReveal>
+          )}
+
+          {/* Results count */}
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm text-muted-foreground">
+              {filtered.length} נותני שירות {hasFilters ? "נמצאו" : ""}
+            </p>
+            <Link to="/dog-profile">
+              <Button variant="outline" size="sm" className="gap-1.5">
+                🐕 פרופיל הכלב שלי
+              </Button>
+            </Link>
+          </div>
+
+          {/* Provider grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((provider, i) => (
-              <ScrollReveal key={provider.id} delay={i * 0.08}>
-                <ServiceCard {...provider} />
+              <ScrollReveal key={provider.id} delay={i * 0.06}>
+                <ProviderCard provider={provider} tags={tags} categories={categories} />
               </ScrollReveal>
             ))}
           </div>
