@@ -26,10 +26,26 @@ const ServicesPage = () => {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [tags, setTags] = useState<ProfessionalTag[]>([]);
   const [dogProfiles, setDogProfiles] = useState<DogProfile[]>([]);
-  const [selectedDogId, setSelectedDogId] = useState<string>("");
+  const [selectedDogId, setSelectedDogId] = useState<string>("all");
   const [scoredProviders, setScoredProviders] = useState<ScoredProvider[]>([]);
 
-  const selectedDog = dogProfiles.find((d) => d.id === selectedDogId) || dogProfiles[0] || null;
+  const isAllDogs = selectedDogId === "all";
+  const selectedDog = isAllDogs ? null : (dogProfiles.find((d) => d.id === selectedDogId) || dogProfiles[0] || null);
+
+  // Create a merged profile combining all dogs
+  const mergedDogProfile: DogProfile | null = dogProfiles.length > 0 ? {
+    id: "all",
+    dogName: "כל הכלבים",
+    breed: "",
+    age: "",
+    size: "medium",
+    behaviorIssues: [...new Set(dogProfiles.flatMap((d) => d.behaviorIssues))],
+    city: dogProfiles[0].city,
+    region: dogProfiles[0].region,
+    createdAt: "",
+  } : null;
+
+  const activeDog = isAllDogs ? mergedDogProfile : selectedDog;
 
   useEffect(() => {
     Promise.all([getProviders(), getCategories(), getTags()]).then(([p, c, t]) => {
@@ -41,24 +57,21 @@ const ServicesPage = () => {
     if (isAuthenticated) {
       getDogProfiles().then((profiles) => {
         setDogProfiles(profiles);
-        if (profiles.length > 0 && !selectedDogId) {
-          setSelectedDogId(profiles[0].id);
-        }
       });
     } else {
       setDogProfiles([]);
       setScoredProviders([]);
-      setSelectedDogId("");
+      setSelectedDogId("all");
     }
   }, [isAuthenticated]);
 
   // Refetch recommendations when selected dog changes
   useEffect(() => {
-    if (selectedDog) {
+    if (activeDog) {
       getRecommendedProviders({
-        city: selectedDog.city,
-        region: selectedDog.region,
-        dogProfile: selectedDog,
+        city: activeDog.city,
+        region: activeDog.region,
+        dogProfile: activeDog,
         limit: 6,
       }).then(setScoredProviders);
     } else {
