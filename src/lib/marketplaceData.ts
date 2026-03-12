@@ -574,7 +574,7 @@ export async function getRecommendedProviders(options?: {
   limit?: number;
 }): Promise<ScoredProvider[]> {
   const providers = await getProviders();
-  const tags = await getTags();
+  const _tags = await getTags();
   const limit = options?.limit || 6;
 
   // Calculate max possible score

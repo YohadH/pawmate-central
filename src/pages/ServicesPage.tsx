@@ -8,7 +8,7 @@ import { Search, Filter, X, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   getProviders, getCategories, getTags, getRecommendedInCity, getRecommendedProviders, getDogProfiles,
-  type MarketplaceProvider, type ServiceCategory, type ProfessionalTag, type DogProfile,
+  type MarketplaceProvider, type ServiceCategory, type ProfessionalTag, type DogProfile, type ScoredProvider,
 } from "@/lib/marketplaceData";
 import { useAuth } from "@/contexts/AuthContext";
 import servicesHero from "@/assets/services-hero.jpg";
