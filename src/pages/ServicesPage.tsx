@@ -17,6 +17,7 @@ const regions = ["מרכז", "צפון", "דרום", "שרון", "ירושלים
 const cities = ["תל אביב", "חיפה", "ירושלים", "באר שבע", "רמת גן", "פתח תקווה", "הרצליה", "נתניה", "רעננה", "כרמיאל"];
 
 const ServicesPage = () => {
+  const { isAuthenticated } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("");
   const [selectedTag, setSelectedTag] = useState("");
@@ -25,6 +26,8 @@ const ServicesPage = () => {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [tags, setTags] = useState<ProfessionalTag[]>([]);
   const [recommendedProviders, setRecommendedProviders] = useState<MarketplaceProvider[]>([]);
+  const [dogProfiles, setDogProfiles] = useState<DogProfile[]>([]);
+  const [personalizedProviders, setPersonalizedProviders] = useState<MarketplaceProvider[]>([]);
 
   useEffect(() => {
     Promise.all([getProviders(), getCategories(), getTags()]).then(([p, c, t]) => {
@@ -32,9 +35,27 @@ const ServicesPage = () => {
       setCategories(c.filter((cat) => cat.isActive));
       setTags(t);
     });
-    // Load recommended for a default city
-    getRecommendedInCity("תל אביב").then(setRecommendedProviders);
-  }, []);
+
+    if (isAuthenticated) {
+      // Load dog profiles and generate personalized recommendations
+      getDogProfiles().then((profiles) => {
+        setDogProfiles(profiles);
+        if (profiles.length > 0) {
+          const firstDog = profiles[0];
+          getRecommendedProviders({
+            city: firstDog.city,
+            region: firstDog.region,
+            dogProfile: firstDog,
+            limit: 6,
+          }).then(setPersonalizedProviders);
+        }
+      });
+    } else {
+      // Not logged in — no recommended section
+      setRecommendedProviders([]);
+      setPersonalizedProviders([]);
+    }
+  }, [isAuthenticated]);
 
   const currentCat = categories.find((c) => c.id === selectedCategory);
   const locationOptions = currentCat?.searchMode === "city" ? cities : currentCat?.searchMode === "region" ? regions : [...cities, ...regions];
