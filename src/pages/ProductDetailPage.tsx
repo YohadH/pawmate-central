@@ -64,7 +64,12 @@ const ProductDetailPage = () => {
                   </ul>
                 </div>
 
-                <Button variant="cta" size="lg" className="w-full sm:w-auto">
+                <Button
+                  variant="cta"
+                  size="lg"
+                  className="w-full sm:w-auto"
+                  onClick={() => addItem({ slug: product.slug, title: product.title, price: product.price, image: product.image })}
+                >
                   הוסף לעגלה 🛒
                 </Button>
               </div>
