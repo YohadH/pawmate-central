@@ -194,7 +194,7 @@ const UserProfilePage = () => {
                 ) : (
                   <div>
                     <div className="flex items-center justify-between mb-6">
-                      <h2 className="font-display font-semibold text-xl text-foreground">👤 הפרטים שלי</h2>
+                      <h2 className="font-display font-semibold text-xl text-foreground">{getContent("profile_section_details", "👤 הפרטים שלי")}</h2>
                       <Button variant="ghost" size="sm" onClick={() => { setDraft({ name: profile.name, email: profile.email, phone: profile.phone, city: profile.city }); setEditingProfile(true); }}>
                         <Pencil className="w-4 h-4" />
                         עריכה
