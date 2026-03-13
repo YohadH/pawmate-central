@@ -306,7 +306,7 @@ const UserProfilePage = () => {
                   </div>
                 ) : (
                   <>
-                    <h2 className="font-display font-semibold text-xl text-foreground">🐾 השירותים המועדפים שלי</h2>
+                    <h2 className="font-display font-semibold text-xl text-foreground">{getContent("profile_section_wishlist", "🐾 השירותים המועדפים שלי")}</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {wishlistedProviders.map((provider) => {
                         const category = categories.find((c) => c.id === provider.categoryId);
