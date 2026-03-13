@@ -63,14 +63,14 @@ const Navbar = () => {
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border shadow-sm" style={{ ...navStyle, backdropFilter: nav.bgColor ? undefined : "blur(8px)", backgroundColor: nav.bgColor || undefined }}>
-      <div className={`container-main flex items-center justify-between px-4 sm:px-6 lg:px-8 h-16 ${!nav.bgColor ? "bg-card/95 backdrop-blur-sm" : ""}`} style={nav.bgColor ? { backgroundColor: nav.bgColor } : {}}>
-        <Link to="/" className="flex items-center gap-2">
-          <img src={logoSrc} alt={brandName} className="h-10 w-10 object-contain" />
-          <span className="font-display font-bold text-xl" style={nav.textColor ? { color: nav.textColor } : {}}>{brandName}</span>
+      <div className={`container-main relative flex items-center justify-between px-4 sm:px-6 lg:px-8 h-16 ${!nav.bgColor ? "bg-card/95 backdrop-blur-sm" : ""}`} style={nav.bgColor ? { backgroundColor: nav.bgColor } : {}}>
+        {/* Logo */}
+        <Link to="/" className="flex items-center">
+          <img src={logoSrc} alt={brandName} className="h-[52px] w-[52px] object-contain" />
         </Link>
 
-        {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-1">
+        {/* Desktop nav — centered tabs */}
+        <div className="hidden md:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
           {navItems.map((item) => (
             <Link
               key={item.path}
@@ -81,8 +81,11 @@ const Navbar = () => {
               {item.label}
             </Link>
           ))}
-          {/* Wishlist paw icon */}
-          <Link to={isAuthenticated ? "/profile" : "/login"} className="relative p-2 rounded-lg hover:bg-muted transition-colors" title="מועדפים" onClick={() => { if (isAuthenticated) { /* will navigate to profile wishlist tab */ } }}>
+        </div>
+
+        {/* Desktop icons */}
+        <div className="hidden md:flex items-center gap-1">
+          <Link to={isAuthenticated ? "/profile" : "/login"} className="relative p-2 rounded-lg hover:bg-muted transition-colors" title="מועדפים">
             <PawPrint className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
             {totalWishlist > 0 && (
               <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
@@ -106,8 +109,8 @@ const Navbar = () => {
           </button>
         </div>
 
-        {/* Mobile */}
-        <div className="md:hidden flex items-center gap-1">
+        {/* Mobile — logo left, icons centered, hamburger right */}
+        <div className="md:hidden flex items-center flex-1 justify-center gap-1">
           <Link to={isAuthenticated ? "/profile" : "/login"} className="relative p-2 rounded-lg hover:bg-muted transition-colors">
             <PawPrint className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
             {totalWishlist > 0 && (
@@ -123,10 +126,10 @@ const Navbar = () => {
               <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">{totalItems}</span>
             )}
           </button>
-          <button className="p-2 rounded-lg hover:bg-muted" onClick={() => setMobileOpen(!mobileOpen)}>
-            {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
         </div>
+        <button className="md:hidden p-2 rounded-lg hover:bg-muted" onClick={() => setMobileOpen(!mobileOpen)}>
+          {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
       </div>
 
       {/* Mobile nav */}
