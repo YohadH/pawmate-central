@@ -8,13 +8,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getNavSettings, type NavSettings } from "@/lib/componentStyles";
 
 const defaultNavItems = [
-  { label: "ראשי", path: "/" },
-  { label: "חנות", path: "/shop" },
-  { label: "בלוג", path: "/blog" },
-  { label: "שירותים", path: "/services" },
-  { label: "אודות", path: "/about" },
-  { label: "צור קשר", path: "/contact" },
-];
+{ label: "ראשי", path: "/" },
+{ label: "חנות", path: "/shop" },
+{ label: "בלוג", path: "/blog" },
+{ label: "שירותים", path: "/services" },
+{ label: "אודות", path: "/about" },
+{ label: "צור קשר", path: "/contact" }];
+
 
 const Navbar = () => {
   const location = useLocation();
@@ -42,15 +42,15 @@ const Navbar = () => {
       return "px-4 py-2 rounded-lg text-sm font-medium transition-colors";
     }
     return `px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-      isActive ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"
-    }`;
+    isActive ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"}`;
+
   };
 
   const getTabStyle = (isActive: boolean): React.CSSProperties => {
     if (isActive && nav.activeTabBgColor) {
       return {
         backgroundColor: nav.activeTabBgColor,
-        color: nav.activeTabTextColor || "#fff",
+        color: nav.activeTabTextColor || "#fff"
       };
     }
     if (!isActive && nav.textColor) {
@@ -71,41 +71,41 @@ const Navbar = () => {
 
         {/* Desktop nav — centered tabs */}
         <div className="hidden md:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
-          {navItems.map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={getTabClass(location.pathname === item.path)}
-              style={getTabStyle(location.pathname === item.path)}
-            >
+          {navItems.map((item) =>
+          <Link
+            key={item.path}
+            to={item.path}
+            className={getTabClass(location.pathname === item.path)}
+            style={getTabStyle(location.pathname === item.path)}>
+            
               {item.label}
             </Link>
-          ))}
+          )}
         </div>
 
         {/* Desktop icons */}
         <div className="hidden md:flex items-center gap-1">
           <Link to={isAuthenticated ? "/profile" : "/login"} className="relative p-2 rounded-lg hover:bg-muted transition-colors" title="מועדפים">
             <PawPrint className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
-            {totalWishlist > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+            {totalWishlist > 0 &&
+            <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
                 {totalWishlist}
               </span>
-            )}
+            }
           </Link>
           <Link to={profileLink} className="p-2 rounded-lg hover:bg-muted transition-colors" title="הפרופיל שלי">
-            <User className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
+            
           </Link>
           <button
             onClick={() => setIsCartOpen(true)}
-            className="relative p-2 rounded-lg hover:bg-muted transition-colors mr-1"
-          >
+            className="relative p-2 rounded-lg hover:bg-muted transition-colors mr-1">
+            
             <ShoppingCart className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
-            {totalItems > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+            {totalItems > 0 &&
+            <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
                 {totalItems}
               </span>
-            )}
+            }
           </button>
         </div>
 
@@ -113,18 +113,18 @@ const Navbar = () => {
         <div className="md:hidden flex items-center flex-1 justify-center gap-1">
           <Link to={isAuthenticated ? "/profile" : "/login"} className="relative p-2 rounded-lg hover:bg-muted transition-colors">
             <PawPrint className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
-            {totalWishlist > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">{totalWishlist}</span>
-            )}
+            {totalWishlist > 0 &&
+            <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">{totalWishlist}</span>
+            }
           </Link>
           <Link to={profileLink} className="p-2 rounded-lg hover:bg-muted transition-colors">
             <User className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
           </Link>
           <button onClick={() => setIsCartOpen(true)} className="relative p-2 rounded-lg hover:bg-muted transition-colors">
             <ShoppingCart className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
-            {totalItems > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">{totalItems}</span>
-            )}
+            {totalItems > 0 &&
+            <span className="absolute -top-0.5 -right-0.5 bg-cta text-cta-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">{totalItems}</span>
+            }
           </button>
         </div>
         <button className="md:hidden p-2 rounded-lg hover:bg-muted" onClick={() => setMobileOpen(!mobileOpen)}>
@@ -133,23 +133,23 @@ const Navbar = () => {
       </div>
 
       {/* Mobile nav */}
-      {mobileOpen && (
-        <div className="md:hidden border-t border-border px-4 py-3 space-y-1" style={nav.bgColor ? { backgroundColor: nav.bgColor } : {}}>
-          {navItems.map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              onClick={() => setMobileOpen(false)}
-              className={`block ${getTabClass(location.pathname === item.path)}`}
-              style={getTabStyle(location.pathname === item.path)}
-            >
+      {mobileOpen &&
+      <div className="md:hidden border-t border-border px-4 py-3 space-y-1" style={nav.bgColor ? { backgroundColor: nav.bgColor } : {}}>
+          {navItems.map((item) =>
+        <Link
+          key={item.path}
+          to={item.path}
+          onClick={() => setMobileOpen(false)}
+          className={`block ${getTabClass(location.pathname === item.path)}`}
+          style={getTabStyle(location.pathname === item.path)}>
+          
               {item.label}
             </Link>
-          ))}
+        )}
         </div>
-      )}
-    </nav>
-  );
+      }
+    </nav>);
+
 };
 
 export default Navbar;
