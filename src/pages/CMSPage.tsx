@@ -342,8 +342,14 @@ const BlogTab = () => {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<any>(emptyArticle);
   const [isNew, setIsNew] = useState(false);
+  const { getContent, setContent } = useCMS();
+  const [homepageSlugs, setHomepageSlugs] = useState<string[]>([]);
 
-  useEffect(() => { getArticles().then(setArticles); }, []);
+  useEffect(() => {
+    getArticles().then(setArticles);
+    const saved = getContent<string[]>("homepage_article_slugs", []);
+    setHomepageSlugs(saved);
+  }, [getContent]);
 
   const startNew = () => { setDraft({ ...emptyArticle, content: [] }); setIsNew(true); setEditing("__new__"); };
   const startEdit = (a: BlogArticle) => { setDraft({ ...a }); setIsNew(false); setEditing(a.slug); };
@@ -361,12 +367,42 @@ const BlogTab = () => {
 
   const remove = async (slug: string) => { await deleteArticle(slug); setArticles(await getArticles()); toast.success("מאמר נמחק"); };
 
+  const toggleHomepage = async (slug: string) => {
+    const next = homepageSlugs.includes(slug)
+      ? homepageSlugs.filter((s) => s !== slug)
+      : [...homepageSlugs, slug];
+    setHomepageSlugs(next);
+    await setContent("homepage_article_slugs", next);
+    toast.success("עודכן!");
+  };
+
   return (
     <div>
       <div className="flex justify-between items-center mb-4">
         <h3 className="font-display font-semibold text-lg text-foreground">מאמרים ({articles.length})</h3>
         <Button variant="cta" size="sm" onClick={startNew}><Plus className="w-4 h-4" />מאמר חדש</Button>
       </div>
+
+      {/* Homepage articles selector */}
+      <div className="bg-card rounded-xl border border-border p-4 mb-4">
+        <h4 className="font-display font-semibold text-sm text-foreground mb-2">🏠 מאמרים בדף הבית</h4>
+        <p className="text-xs text-muted-foreground mb-3">סמנו אילו מאמרים יוצגו בקרוסלת הבלוג בדף הבית. אם לא נבחרו — יוצגו 3 האחרונים.</p>
+        <div className="space-y-1.5">
+          {articles.map((a) => (
+            <label key={a.slug} className="flex items-center gap-3 bg-background rounded-lg p-2.5 border border-border cursor-pointer hover:bg-muted/50 transition-colors">
+              <input
+                type="checkbox"
+                checked={homepageSlugs.includes(a.slug)}
+                onChange={() => toggleHomepage(a.slug)}
+                className="w-4 h-4 rounded accent-primary"
+              />
+              <span className="text-sm font-medium text-foreground">{a.title}</span>
+              <span className="text-xs text-muted-foreground">{a.author} {a.authorEmoji}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
       {editing && (
         <div className="bg-card rounded-xl border-2 border-accent p-5 mb-4 space-y-3">
           <h4 className="font-display font-semibold text-foreground">{isNew ? "מאמר חדש" : "עריכת מאמר"}</h4>
