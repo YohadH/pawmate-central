@@ -19,6 +19,7 @@ import {
 } from "@/lib/marketplaceData";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWishlist } from "@/contexts/WishlistContext";
+import { useCMS } from "@/contexts/CMSContext";
 
 const inputCls = "w-full rounded-lg border border-input bg-background p-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring";
 const labelCls = "block text-sm font-display font-medium text-foreground mb-1";
