@@ -67,6 +67,7 @@ const EditableText: React.FC<EditableTextProps> = ({
               if (e.key === "Escape") cancel();
             }}
             className="w-full rounded border border-accent bg-card p-1 px-2 text-foreground text-sm"
+            dir="rtl"
           />
         )}
         <button onClick={save} className="p-1 rounded bg-accent text-accent-foreground hover:bg-accent/80">
