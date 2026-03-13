@@ -111,7 +111,7 @@ const UserProfilePage = () => {
               </h1>
               <Button variant="ghost" size="sm" onClick={handleLogout} className="mt-2 gap-1.5 text-muted-foreground">
                 <LogOut className="w-4 h-4" />
-                התנתקות
+                {getContent("profile_logout_text", "התנתקות")}
               </Button>
             </div>
           </ScrollReveal>
