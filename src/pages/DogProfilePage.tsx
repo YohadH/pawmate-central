@@ -9,6 +9,7 @@ import {
   getBehaviorTags,
   type DogProfile, type BehaviorTag,
 } from "@/lib/marketplaceData";
+import { useCMS } from "@/contexts/CMSContext";
 
 const sizeLabels: Record<string, string> = {
   small: "קטן (עד 10 ק״ג)",
@@ -21,6 +22,7 @@ const inputCls = "w-full rounded-lg border border-input bg-background p-2.5 text
 const labelCls = "block text-sm font-display font-medium text-foreground mb-1";
 
 const DogProfilePage = () => {
+  const { getContent } = useCMS();
   const [profiles, setProfiles] = useState<DogProfile[]>([]);
   const [behaviorTags, setBehaviorTags] = useState<BehaviorTag[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
@@ -84,8 +86,8 @@ const DogProfilePage = () => {
               <div className="w-20 h-20 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Dog className="w-10 h-10 text-accent" />
               </div>
-              <h1 className="font-display font-bold text-3xl text-foreground mb-2">פרופיל הכלב שלי 🐕</h1>
-              <p className="text-muted-foreground">צרו פרופיל לכלב שלכם כדי לקבל המלצות מותאמות אישית</p>
+              <h1 className="font-display font-bold text-3xl text-foreground mb-2">{getContent("dog_page_title", "פרופיל הכלב שלי 🐕")}</h1>
+              <p className="text-muted-foreground">{getContent("dog_page_subtitle", "צרו פרופיל לכלב שלכם כדי לקבל המלצות מותאמות אישית")}</p>
             </div>
           </ScrollReveal>
 
@@ -137,24 +139,24 @@ const DogProfilePage = () => {
             <ScrollReveal>
               <div className="bg-card rounded-xl border-2 border-accent p-6 space-y-4">
                 <h2 className="font-display font-semibold text-xl text-foreground">
-                  {isNew ? "🐾 כלב חדש" : "✏️ עריכת פרופיל"}
+                  {isNew ? getContent("dog_new_title", "🐾 כלב חדש") : getContent("dog_edit_title", "✏️ עריכת פרופיל")}
                 </h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelCls}>שם הכלב *</label>
+                    <label className={labelCls}>{getContent("dog_name_label", "שם הכלב *")}</label>
                     <input value={draft.dogName || ""} onChange={(e) => setDraft({ ...draft, dogName: e.target.value })} className={inputCls} placeholder="למשל: סאמר" />
                   </div>
                   <div>
-                    <label className={labelCls}>גזע</label>
+                    <label className={labelCls}>{getContent("dog_breed_label", "גזע")}</label>
                     <input value={draft.breed || ""} onChange={(e) => setDraft({ ...draft, breed: e.target.value })} className={inputCls} placeholder="למשל: גולדן רטריבר" />
                   </div>
                   <div>
-                    <label className={labelCls}>גיל</label>
+                    <label className={labelCls}>{getContent("dog_age_label", "גיל")}</label>
                     <input value={draft.age || ""} onChange={(e) => setDraft({ ...draft, age: e.target.value })} className={inputCls} placeholder="למשל: 3 שנים" />
                   </div>
                   <div>
-                    <label className={labelCls}>גודל</label>
+                    <label className={labelCls}>{getContent("dog_size_label", "גודל")}</label>
                     <select value={draft.size || "medium"} onChange={(e) => setDraft({ ...draft, size: e.target.value as DogProfile["size"] })} className={inputCls}>
                       {Object.entries(sizeLabels).map(([val, label]) => (
                         <option key={val} value={val}>{label}</option>
@@ -162,18 +164,18 @@ const DogProfilePage = () => {
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>עיר</label>
+                    <label className={labelCls}>{getContent("dog_city_label", "עיר")}</label>
                     <input value={draft.city || ""} onChange={(e) => setDraft({ ...draft, city: e.target.value })} className={inputCls} placeholder="למשל: תל אביב" />
                   </div>
                   <div>
-                    <label className={labelCls}>שם הבעלים</label>
+                    <label className={labelCls}>{getContent("dog_owner_label", "שם הבעלים")}</label>
                     <input value={draft.ownerName || ""} onChange={(e) => setDraft({ ...draft, ownerName: e.target.value })} className={inputCls} />
                   </div>
                 </div>
 
                 {/* Behavior issues */}
                 <div>
-                  <label className={labelCls}>בעיות התנהגות (בחרו את הרלוונטיות)</label>
+                  <label className={labelCls}>{getContent("dog_behavior_label", "בעיות התנהגות (בחרו את הרלוונטיות)")}</label>
                   <div className="flex flex-wrap gap-2 mt-1">
                     {behaviorTags.map((tag) => {
                       const active = (draft.behaviorIssues || []).includes(tag.id);
@@ -198,9 +200,9 @@ const DogProfilePage = () => {
                 <div className="flex gap-2 pt-2">
                   <Button variant="cta" onClick={save} className="gap-1.5">
                     <Save className="w-4 h-4" />
-                    שמירה
+                    {getContent("dog_save_btn", "שמירה")}
                   </Button>
-                  <Button variant="outline" onClick={cancel}>ביטול</Button>
+                  <Button variant="outline" onClick={cancel}>{getContent("dog_cancel_btn", "ביטול")}</Button>
                 </div>
               </div>
             </ScrollReveal>
@@ -209,7 +211,7 @@ const DogProfilePage = () => {
               <div className="text-center">
                 <Button variant="cta" onClick={startNew} className="gap-2">
                   <Plus className="w-5 h-5" />
-                  הוסיפו כלב חדש
+                  {getContent("dog_add_btn", "הוסיפו כלב חדש")}
                 </Button>
               </div>
             </ScrollReveal>

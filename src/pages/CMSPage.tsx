@@ -123,6 +123,25 @@ const contentByPage: { page: string; icon: string; sections: ContentSection[] }[
     ],
   },
   {
+    page: "פרופיל כלב", icon: "🐕",
+    sections: [
+      { key: "dog_page_title", label: "כותרת דף פרופיל כלב", type: "text", fallback: "פרופיל הכלב שלי 🐕" },
+      { key: "dog_page_subtitle", label: "תת כותרת", type: "text", fallback: "צרו פרופיל לכלב שלכם כדי לקבל המלצות מותאמות אישית" },
+      { key: "dog_new_title", label: "כותרת כלב חדש", type: "text", fallback: "🐾 כלב חדש" },
+      { key: "dog_edit_title", label: "כותרת עריכת כלב", type: "text", fallback: "✏️ עריכת פרופיל" },
+      { key: "dog_name_label", label: "תווית שם הכלב", type: "text", fallback: "שם הכלב *" },
+      { key: "dog_breed_label", label: "תווית גזע", type: "text", fallback: "גזע" },
+      { key: "dog_age_label", label: "תווית גיל", type: "text", fallback: "גיל" },
+      { key: "dog_size_label", label: "תווית גודל", type: "text", fallback: "גודל" },
+      { key: "dog_city_label", label: "תווית עיר", type: "text", fallback: "עיר" },
+      { key: "dog_owner_label", label: "תווית שם הבעלים", type: "text", fallback: "שם הבעלים" },
+      { key: "dog_behavior_label", label: "תווית בעיות התנהגות", type: "text", fallback: "בעיות התנהגות (בחרו את הרלוונטיות)" },
+      { key: "dog_save_btn", label: "כפתור שמירה", type: "text", fallback: "שמירה" },
+      { key: "dog_cancel_btn", label: "כפתור ביטול", type: "text", fallback: "ביטול" },
+      { key: "dog_add_btn", label: "כפתור הוספת כלב", type: "text", fallback: "הוסיפו כלב חדש" },
+    ],
+  },
+  {
     page: "צור קשר", icon: "📬",
     sections: [
       { key: "contact_title", label: "כותרת צור קשר", type: "text", fallback: "צור קשר 📬" },
