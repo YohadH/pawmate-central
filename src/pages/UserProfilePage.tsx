@@ -351,7 +351,7 @@ const UserProfilePage = () => {
                 {orders.length === 0 ? (
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <ShoppingBag className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-4">עדיין לא ביצעתם הזמנות</p>
+                    <p className="text-muted-foreground mb-4">{getContent("profile_empty_orders", "עדיין לא ביצעתם הזמנות")}</p>
                     <Button variant="cta" asChild className="gap-2">
                       <Link to="/shop"><ShoppingBag className="w-4 h-4" />לחנות</Link>
                     </Button>
