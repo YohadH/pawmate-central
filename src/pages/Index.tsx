@@ -153,7 +153,7 @@ const Index = () => {
       <section className="section-padding">
         <div className="container-main">
           <ScrollReveal>
-            <div className="text-center mb-10">
+            <div className="text-center mb-6">
               <EditableText
                 contentKey="shop_section_title"
                 fallback="החנות שלנו 🛒"
@@ -168,19 +168,13 @@ const Index = () => {
               />
             </div>
           </ScrollReveal>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[
-              { image: productToys, title: "סט צעצועים פרימיום", description: "הי, סאמר פה! הצעצועים האלה שורדים אפילו את רוקט, וזה אומר הרבה! 🎾", price: "₪89", slug: "premium-toys" },
-              { image: productFood, title: "אוכל טבעי מובחר", description: "מילו ממליץ! האוכל הזה גורם לי לעשות את ריקוד הזנב המפורסם שלי 💃", price: "₪149", slug: "natural-food" },
-              { image: productGear, title: "קולר ורצועה מעור", description: "סאמר אומרת: עם הקולר הזה אני מרגישה כמו מלכת הפארק! 👑", price: "₪199", slug: "leather-set" },
-            ].map((product, i) => (
-              <ScrollReveal key={product.slug} delay={i * 0.1}>
-                <ProductCard {...product} />
-              </ScrollReveal>
-            ))}
-          </div>
+          <ShopCarousel products={[
+            { image: productToys, title: "סט צעצועים פרימיום", description: "הי, סאמר פה! הצעצועים האלה שורדים אפילו את רוקט, וזה אומר הרבה! 🎾", price: "₪89", slug: "premium-toys" },
+            { image: productFood, title: "אוכל טבעי מובחר", description: "מילו ממליץ! האוכל הזה גורם לי לעשות את ריקוד הזנב המפורסם שלי 💃", price: "₪149", slug: "natural-food" },
+            { image: productGear, title: "קולר ורצועה מעור", description: "סאמר אומרת: עם הקולר הזה אני מרגישה כמו מלכת הפארק! 👑", price: "₪199", slug: "leather-set" },
+          ]} />
           <ScrollReveal>
-            <div className="text-center mt-8">
+            <div className="text-center mt-6">
               <Button variant="warm" size="lg" asChild>
                 <Link to="/shop">לכל המוצרים →</Link>
               </Button>
