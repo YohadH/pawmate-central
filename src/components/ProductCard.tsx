@@ -19,7 +19,7 @@ const ProductCard = ({ image, title, description, price, slug }: ProductCardProp
   };
 
   return (
-    <div className="group bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border border-border">
+    <div className="group bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border border-border flex flex-col h-full max-w-[280px] mx-auto">
       <Link to={slug ? `/shop/${slug}` : "/shop"} className="block">
         <div className="aspect-square overflow-hidden">
           <img
@@ -29,13 +29,13 @@ const ProductCard = ({ image, title, description, price, slug }: ProductCardProp
           />
         </div>
       </Link>
-      <div className="p-4 sm:p-5">
-        <h3 className="font-display font-semibold text-foreground text-lg mb-2">{title}</h3>
-        <p className="text-muted-foreground text-sm leading-relaxed mb-3">{description}</p>
-        {price && <p className="font-display font-bold text-accent text-lg mb-3">{price}</p>}
+      <div className="p-3 sm:p-4 flex flex-col flex-1">
+        <h3 className="font-display font-semibold text-foreground text-base mb-1.5">{title}</h3>
+        <p className="text-muted-foreground text-xs leading-relaxed mb-2 flex-1">{description}</p>
+        {price && <p className="font-display font-bold text-accent text-base mb-2">{price}</p>}
         <button
           onClick={handleAddToCart}
-          className="inline-block bg-cta text-cta-foreground px-5 py-2 rounded-lg text-sm font-display font-semibold hover:bg-cta/85 transition-colors"
+          className="inline-block bg-cta text-cta-foreground px-4 py-1.5 rounded-lg text-xs font-display font-semibold hover:bg-cta/85 transition-colors"
         >
           הוסף לעגלה 🐾
         </button>
