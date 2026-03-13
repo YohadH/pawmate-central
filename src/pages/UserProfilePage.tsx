@@ -39,6 +39,7 @@ const UserProfilePage = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { wishlist } = useWishlist();
+  const { getContent } = useCMS();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [dogs, setDogs] = useState<DogProfile[]>([]);
