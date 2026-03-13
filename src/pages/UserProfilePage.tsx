@@ -88,10 +88,10 @@ const UserProfilePage = () => {
   const wishlistedProviders = providers.filter((p) => wishlist.includes(p.id));
 
   const tabs = [
-    { id: "profile" as const, label: "פרופיל", icon: User },
-    { id: "dogs" as const, label: "הכלבים שלי", icon: Dog, count: dogs.length },
-    { id: "wishlist" as const, label: "מועדפים", icon: Heart, count: wishlistedProviders.length },
-    { id: "orders" as const, label: "הזמנות", icon: ShoppingBag, count: orders.length },
+    { id: "profile" as const, label: getContent("profile_tab_profile", "פרופיל"), icon: User },
+    { id: "dogs" as const, label: getContent("profile_tab_dogs", "הכלבים שלי"), icon: Dog, count: dogs.length },
+    { id: "wishlist" as const, label: getContent("profile_tab_wishlist", "מועדפים"), icon: Heart, count: wishlistedProviders.length },
+    { id: "orders" as const, label: getContent("profile_tab_orders", "הזמנות"), icon: ShoppingBag, count: orders.length },
   ];
 
   if (!user) return null;
