@@ -11,12 +11,14 @@ import {
   type MarketplaceProvider, type ServiceCategory, type ProfessionalTag, type DogProfile, type ScoredProvider,
 } from "@/lib/marketplaceData";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCMS } from "@/contexts/CMSContext";
 import servicesHero from "@/assets/services-hero.jpg";
 
 const regions = ["מרכז", "צפון", "דרום", "שרון", "ירושלים"];
 const cities = ["תל אביב", "חיפה", "ירושלים", "באר שבע", "רמת גן", "פתח תקווה", "הרצליה", "נתניה", "רעננה", "כרמיאל"];
 
 const ServicesPage = () => {
+  const { getContent } = useCMS();
   const { isAuthenticated } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("");
@@ -265,19 +267,30 @@ const ServicesPage = () => {
                     : `נותני שירות מותאמים לפי הפרופיל של ${activeDog.dogName}${activeDog.city ? ` באזור ${activeDog.city}` : ""}`
                   }
                 </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                  {scoredProviders.map((scored, i) => (
-                    <ScrollReveal key={scored.provider.id} delay={i * 0.08}>
-                      <ProviderCard
-                        provider={scored.provider}
-                        tags={tags}
-                        categories={categories}
-                        matchScore={Math.round((scored.score / scored.maxScore) * 100)}
-                        matchReasons={scored.matchReasons}
-                      />
-                    </ScrollReveal>
-                  ))}
-                </div>
+                {(() => {
+                  const minMatch = parseInt(getContent("min_match_percentage", "0"), 10) || 0;
+                  const filtered = scoredProviders.filter(
+                    (scored) => Math.round((scored.score / scored.maxScore) * 100) >= minMatch
+                  );
+                  if (filtered.length === 0) return (
+                    <p className="text-muted-foreground text-sm col-span-full text-center py-4">אין נותני שירות עם התאמה מעל {minMatch}%</p>
+                  );
+                  return (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                      {filtered.map((scored, i) => (
+                        <ScrollReveal key={scored.provider.id} delay={i * 0.08}>
+                          <ProviderCard
+                            provider={scored.provider}
+                            tags={tags}
+                            categories={categories}
+                            matchScore={Math.round((scored.score / scored.maxScore) * 100)}
+                            matchReasons={scored.matchReasons}
+                          />
+                        </ScrollReveal>
+                      ))}
+                    </div>
+                  );
+                })()}
                 <hr className="border-border" />
               </div>
             </ScrollReveal>
