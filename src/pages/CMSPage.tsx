@@ -91,6 +91,18 @@ const contentByPage: { page: string; icon: string; sections: ContentSection[] }[
     ],
   },
   {
+    page: "התחברות", icon: "🔐",
+    sections: [
+      { key: "login_title", label: "כותרת דף התחברות", type: "text", fallback: "התחברות" },
+      { key: "login_subtitle", label: "תת כותרת התחברות", type: "text", fallback: "היכנסו לחשבון שלכם כדי להמשיך" },
+      { key: "login_username_label", label: "תווית שם משתמש", type: "text", fallback: "שם משתמש" },
+      { key: "login_password_label", label: "תווית סיסמה", type: "text", fallback: "סיסמה" },
+      { key: "login_button", label: "טקסט כפתור התחברות", type: "text", fallback: "התחברות" },
+      { key: "login_success_msg", label: "הודעת הצלחה", type: "text", fallback: "התחברת בהצלחה! 🐾" },
+      { key: "login_error_msg", label: "הודעת שגיאה", type: "text", fallback: "שם משתמש או סיסמה שגויים" },
+    ],
+  },
+  {
     page: "פרופיל משתמש", icon: "👤",
     sections: [
       { key: "profile_page_title", label: "כותרת דף פרופיל", type: "text", fallback: "שלום!" },
