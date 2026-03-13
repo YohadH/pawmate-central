@@ -153,10 +153,10 @@ const UserProfilePage = () => {
                 {!profile && !editingProfile ? (
                   <div className="text-center py-8">
                     <User className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-4">עדיין לא יצרתם פרופיל</p>
+                    <p className="text-muted-foreground mb-4">{getContent("profile_empty_profile", "עדיין לא יצרתם פרופיל")}</p>
                     <Button variant="cta" onClick={() => setEditingProfile(true)} className="gap-2">
                       <Plus className="w-4 h-4" />
-                      יצירת פרופיל
+                      {getContent("profile_create_btn", "יצירת פרופיל")}
                     </Button>
                   </div>
                 ) : editingProfile || !profile ? (
