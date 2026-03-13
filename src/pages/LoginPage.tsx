@@ -4,6 +4,7 @@ import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCMS } from "@/contexts/CMSContext";
+import EditableText from "@/components/EditableText";
 import { toast } from "sonner";
 import { LogIn, PawPrint } from "lucide-react";
 
@@ -36,31 +37,29 @@ const LoginPage = () => {
             <div className="w-20 h-20 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-4">
               <PawPrint className="w-10 h-10 text-accent" />
             </div>
-            <h1 className="font-display font-bold text-3xl text-foreground">{getContent("login_title", "התחברות")}</h1>
-            <p className="text-muted-foreground mt-1">{getContent("login_subtitle", "היכנסו לחשבון שלכם כדי להמשיך")}</p>
+            <EditableText contentKey="login_title" fallback="התחברות" as="h1" className="font-display font-bold text-3xl text-foreground" />
+            <EditableText contentKey="login_subtitle" fallback="היכנסו לחשבון שלכם כדי להמשיך" as="p" className="text-muted-foreground mt-1" />
           </div>
 
           <form onSubmit={handleSubmit} className="bg-card rounded-xl border border-border p-6 space-y-4">
             <div>
-              <label className="block text-sm font-display font-medium text-foreground mb-1">{getContent("login_username_label", "שם משתמש")}</label>
+              <EditableText contentKey="login_username_label" fallback="שם משתמש" as="label" className="block text-sm font-display font-medium text-foreground mb-1" />
               <input
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className={inputCls}
                 placeholder={getContent("login_username_label", "שם משתמש")}
-                dir="ltr"
                 autoFocus
               />
             </div>
             <div>
-              <label className="block text-sm font-display font-medium text-foreground mb-1">{getContent("login_password_label", "סיסמה")}</label>
+              <EditableText contentKey="login_password_label" fallback="סיסמה" as="label" className="block text-sm font-display font-medium text-foreground mb-1" />
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className={inputCls}
                 placeholder={getContent("login_password_label", "סיסמה")}
-                dir="ltr"
               />
             </div>
             <Button type="submit" variant="cta" className="w-full gap-2">

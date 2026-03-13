@@ -10,6 +10,7 @@ import {
   type DogProfile, type BehaviorTag,
 } from "@/lib/marketplaceData";
 import { useCMS } from "@/contexts/CMSContext";
+import EditableText from "@/components/EditableText";
 
 const sizeLabels: Record<string, string> = {
   small: "קטן (עד 10 ק״ג)",
@@ -86,8 +87,8 @@ const DogProfilePage = () => {
               <div className="w-20 h-20 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Dog className="w-10 h-10 text-accent" />
               </div>
-              <h1 className="font-display font-bold text-3xl text-foreground mb-2">{getContent("dog_page_title", "פרופיל הכלב שלי 🐕")}</h1>
-              <p className="text-muted-foreground">{getContent("dog_page_subtitle", "צרו פרופיל לכלב שלכם כדי לקבל המלצות מותאמות אישית")}</p>
+              <EditableText contentKey="dog_page_title" fallback="פרופיל הכלב שלי 🐕" as="h1" className="font-display font-bold text-3xl text-foreground mb-2" />
+              <EditableText contentKey="dog_page_subtitle" fallback="צרו פרופיל לכלב שלכם כדי לקבל המלצות מותאמות אישית" as="p" className="text-muted-foreground" />
             </div>
           </ScrollReveal>
 
@@ -139,24 +140,24 @@ const DogProfilePage = () => {
             <ScrollReveal>
               <div className="bg-card rounded-xl border-2 border-accent p-6 space-y-4">
                 <h2 className="font-display font-semibold text-xl text-foreground">
-                  {isNew ? getContent("dog_new_title", "🐾 כלב חדש") : getContent("dog_edit_title", "✏️ עריכת פרופיל")}
+                  {isNew ? <EditableText contentKey="dog_new_title" fallback="🐾 כלב חדש" as="span" /> : <EditableText contentKey="dog_edit_title" fallback="✏️ עריכת פרופיל" as="span" />}
                 </h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelCls}>{getContent("dog_name_label", "שם הכלב *")}</label>
+                    <EditableText contentKey="dog_name_label" fallback="שם הכלב *" as="label" className={labelCls} />
                     <input value={draft.dogName || ""} onChange={(e) => setDraft({ ...draft, dogName: e.target.value })} className={inputCls} placeholder="למשל: סאמר" />
                   </div>
                   <div>
-                    <label className={labelCls}>{getContent("dog_breed_label", "גזע")}</label>
+                    <EditableText contentKey="dog_breed_label" fallback="גזע" as="label" className={labelCls} />
                     <input value={draft.breed || ""} onChange={(e) => setDraft({ ...draft, breed: e.target.value })} className={inputCls} placeholder="למשל: גולדן רטריבר" />
                   </div>
                   <div>
-                    <label className={labelCls}>{getContent("dog_age_label", "גיל")}</label>
+                    <EditableText contentKey="dog_age_label" fallback="גיל" as="label" className={labelCls} />
                     <input value={draft.age || ""} onChange={(e) => setDraft({ ...draft, age: e.target.value })} className={inputCls} placeholder="למשל: 3 שנים" />
                   </div>
                   <div>
-                    <label className={labelCls}>{getContent("dog_size_label", "גודל")}</label>
+                    <EditableText contentKey="dog_size_label" fallback="גודל" as="label" className={labelCls} />
                     <select value={draft.size || "medium"} onChange={(e) => setDraft({ ...draft, size: e.target.value as DogProfile["size"] })} className={inputCls}>
                       {Object.entries(sizeLabels).map(([val, label]) => (
                         <option key={val} value={val}>{label}</option>
@@ -164,18 +165,18 @@ const DogProfilePage = () => {
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>{getContent("dog_city_label", "עיר")}</label>
+                    <EditableText contentKey="dog_city_label" fallback="עיר" as="label" className={labelCls} />
                     <input value={draft.city || ""} onChange={(e) => setDraft({ ...draft, city: e.target.value })} className={inputCls} placeholder="למשל: תל אביב" />
                   </div>
                   <div>
-                    <label className={labelCls}>{getContent("dog_owner_label", "שם הבעלים")}</label>
+                    <EditableText contentKey="dog_owner_label" fallback="שם הבעלים" as="label" className={labelCls} />
                     <input value={draft.ownerName || ""} onChange={(e) => setDraft({ ...draft, ownerName: e.target.value })} className={inputCls} />
                   </div>
                 </div>
 
                 {/* Behavior issues */}
                 <div>
-                  <label className={labelCls}>{getContent("dog_behavior_label", "בעיות התנהגות (בחרו את הרלוונטיות)")}</label>
+                  <EditableText contentKey="dog_behavior_label" fallback="בעיות התנהגות (בחרו את הרלוונטיות)" as="label" className={labelCls} />
                   <div className="flex flex-wrap gap-2 mt-1">
                     {behaviorTags.map((tag) => {
                       const active = (draft.behaviorIssues || []).includes(tag.id);
@@ -200,9 +201,11 @@ const DogProfilePage = () => {
                 <div className="flex gap-2 pt-2">
                   <Button variant="cta" onClick={save} className="gap-1.5">
                     <Save className="w-4 h-4" />
-                    {getContent("dog_save_btn", "שמירה")}
+                    <EditableText contentKey="dog_save_btn" fallback="שמירה" as="span" />
                   </Button>
-                  <Button variant="outline" onClick={cancel}>{getContent("dog_cancel_btn", "ביטול")}</Button>
+                  <Button variant="outline" onClick={cancel}>
+                    <EditableText contentKey="dog_cancel_btn" fallback="ביטול" as="span" />
+                  </Button>
                 </div>
               </div>
             </ScrollReveal>
@@ -211,7 +214,7 @@ const DogProfilePage = () => {
               <div className="text-center">
                 <Button variant="cta" onClick={startNew} className="gap-2">
                   <Plus className="w-5 h-5" />
-                  {getContent("dog_add_btn", "הוסיפו כלב חדש")}
+                  <EditableText contentKey="dog_add_btn" fallback="הוסיפו כלב חדש" as="span" />
                 </Button>
               </div>
             </ScrollReveal>
