@@ -69,6 +69,67 @@ const BlogCarousel = ({ articles }: { articles: BlogArticle[] }) => {
   );
 };
 
+const ShopCarousel = ({ products }: { products: { image: string; title: string; description: string; price: string; slug: string }[] }) => {
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, direction: "rtl", align: "start" });
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
+
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    setCanScrollPrev(emblaApi.canScrollPrev());
+    setCanScrollNext(emblaApi.canScrollNext());
+  }, [emblaApi]);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    onSelect();
+    emblaApi.on("select", onSelect);
+    emblaApi.on("reInit", onSelect);
+    return () => { emblaApi.off("select", onSelect); emblaApi.off("reInit", onSelect); };
+  }, [emblaApi, onSelect]);
+
+  return (
+    <>
+      {/* Mobile: carousel */}
+      <div className="relative md:hidden">
+        <div className="overflow-hidden" ref={emblaRef}>
+          <div className="flex gap-3">
+            {products.map((product) => (
+              <div key={product.slug} className="flex-[0_0_75%] min-w-0">
+                <ProductCard {...product} />
+              </div>
+            ))}
+          </div>
+        </div>
+        <button
+          onClick={() => emblaApi?.scrollNext()}
+          disabled={!canScrollNext}
+          className="absolute top-1/2 -translate-y-1/2 -right-3 w-7 h-7 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary/85 transition-all disabled:opacity-30 disabled:cursor-not-allowed z-10"
+          aria-label="הבא"
+        >
+          <PawPrint className="w-3 h-3 rotate-[30deg]" />
+        </button>
+        <button
+          onClick={() => emblaApi?.scrollPrev()}
+          disabled={!canScrollPrev}
+          className="absolute top-1/2 -translate-y-1/2 -left-3 w-7 h-7 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary/85 transition-all disabled:opacity-30 disabled:cursor-not-allowed z-10"
+          aria-label="הקודם"
+        >
+          <PawPrint className="w-3 h-3 -rotate-[30deg] -scale-x-100" />
+        </button>
+      </div>
+      {/* Desktop: grid */}
+      <div className="hidden md:grid md:grid-cols-3 gap-4">
+        {products.map((product, i) => (
+          <ScrollReveal key={product.slug} delay={i * 0.1}>
+            <ProductCard {...product} />
+          </ScrollReveal>
+        ))}
+      </div>
+    </>
+  );
+};
+
 const Index = () => {
   const { getContent } = useCMS();
   const [latestArticles, setLatestArticles] = useState<BlogArticle[]>([]);
@@ -153,7 +214,7 @@ const Index = () => {
       <section className="section-padding">
         <div className="container-main">
           <ScrollReveal>
-            <div className="text-center mb-10">
+            <div className="text-center mb-6">
               <EditableText
                 contentKey="shop_section_title"
                 fallback="החנות שלנו 🛒"
@@ -168,19 +229,13 @@ const Index = () => {
               />
             </div>
           </ScrollReveal>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[
-              { image: productToys, title: "סט צעצועים פרימיום", description: "הי, סאמר פה! הצעצועים האלה שורדים אפילו את רוקט, וזה אומר הרבה! 🎾", price: "₪89", slug: "premium-toys" },
-              { image: productFood, title: "אוכל טבעי מובחר", description: "מילו ממליץ! האוכל הזה גורם לי לעשות את ריקוד הזנב המפורסם שלי 💃", price: "₪149", slug: "natural-food" },
-              { image: productGear, title: "קולר ורצועה מעור", description: "סאמר אומרת: עם הקולר הזה אני מרגישה כמו מלכת הפארק! 👑", price: "₪199", slug: "leather-set" },
-            ].map((product, i) => (
-              <ScrollReveal key={product.slug} delay={i * 0.1}>
-                <ProductCard {...product} />
-              </ScrollReveal>
-            ))}
-          </div>
+          <ShopCarousel products={[
+            { image: productToys, title: "סט צעצועים פרימיום", description: "הי, סאמר פה! הצעצועים האלה שורדים אפילו את רוקט, וזה אומר הרבה! 🎾", price: "₪89", slug: "premium-toys" },
+            { image: productFood, title: "אוכל טבעי מובחר", description: "מילו ממליץ! האוכל הזה גורם לי לעשות את ריקוד הזנב המפורסם שלי 💃", price: "₪149", slug: "natural-food" },
+            { image: productGear, title: "קולר ורצועה מעור", description: "סאמר אומרת: עם הקולר הזה אני מרגישה כמו מלכת הפארק! 👑", price: "₪199", slug: "leather-set" },
+          ]} />
           <ScrollReveal>
-            <div className="text-center mt-8">
+            <div className="text-center mt-6">
               <Button variant="warm" size="lg" asChild>
                 <Link to="/shop">לכל המוצרים →</Link>
               </Button>
