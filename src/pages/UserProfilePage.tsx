@@ -19,6 +19,7 @@ import {
 } from "@/lib/marketplaceData";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWishlist } from "@/contexts/WishlistContext";
+import { useCMS } from "@/contexts/CMSContext";
 
 const inputCls = "w-full rounded-lg border border-input bg-background p-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring";
 const labelCls = "block text-sm font-display font-medium text-foreground mb-1";
@@ -38,6 +39,7 @@ const UserProfilePage = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { wishlist } = useWishlist();
+  const { getContent } = useCMS();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [dogs, setDogs] = useState<DogProfile[]>([]);
@@ -86,10 +88,10 @@ const UserProfilePage = () => {
   const wishlistedProviders = providers.filter((p) => wishlist.includes(p.id));
 
   const tabs = [
-    { id: "profile" as const, label: "פרופיל", icon: User },
-    { id: "dogs" as const, label: "הכלבים שלי", icon: Dog, count: dogs.length },
-    { id: "wishlist" as const, label: "מועדפים", icon: Heart, count: wishlistedProviders.length },
-    { id: "orders" as const, label: "הזמנות", icon: ShoppingBag, count: orders.length },
+    { id: "profile" as const, label: getContent("profile_tab_profile", "פרופיל"), icon: User },
+    { id: "dogs" as const, label: getContent("profile_tab_dogs", "הכלבים שלי"), icon: Dog, count: dogs.length },
+    { id: "wishlist" as const, label: getContent("profile_tab_wishlist", "מועדפים"), icon: Heart, count: wishlistedProviders.length },
+    { id: "orders" as const, label: getContent("profile_tab_orders", "הזמנות"), icon: ShoppingBag, count: orders.length },
   ];
 
   if (!user) return null;
@@ -109,7 +111,7 @@ const UserProfilePage = () => {
               </h1>
               <Button variant="ghost" size="sm" onClick={handleLogout} className="mt-2 gap-1.5 text-muted-foreground">
                 <LogOut className="w-4 h-4" />
-                התנתקות
+                {getContent("profile_logout_text", "התנתקות")}
               </Button>
             </div>
           </ScrollReveal>
@@ -151,10 +153,10 @@ const UserProfilePage = () => {
                 {!profile && !editingProfile ? (
                   <div className="text-center py-8">
                     <User className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-4">עדיין לא יצרתם פרופיל</p>
+                    <p className="text-muted-foreground mb-4">{getContent("profile_empty_profile", "עדיין לא יצרתם פרופיל")}</p>
                     <Button variant="cta" onClick={() => setEditingProfile(true)} className="gap-2">
                       <Plus className="w-4 h-4" />
-                      יצירת פרופיל
+                      {getContent("profile_create_btn", "יצירת פרופיל")}
                     </Button>
                   </div>
                 ) : editingProfile || !profile ? (
@@ -192,7 +194,7 @@ const UserProfilePage = () => {
                 ) : (
                   <div>
                     <div className="flex items-center justify-between mb-6">
-                      <h2 className="font-display font-semibold text-xl text-foreground">👤 הפרטים שלי</h2>
+                      <h2 className="font-display font-semibold text-xl text-foreground">{getContent("profile_section_details", "👤 הפרטים שלי")}</h2>
                       <Button variant="ghost" size="sm" onClick={() => { setDraft({ name: profile.name, email: profile.email, phone: profile.phone, city: profile.city }); setEditingProfile(true); }}>
                         <Pencil className="w-4 h-4" />
                         עריכה
@@ -236,15 +238,15 @@ const UserProfilePage = () => {
                 {dogs.length === 0 ? (
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <Dog className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-4">עדיין לא הוספתם כלבים לפרופיל</p>
+                    <p className="text-muted-foreground mb-4">{getContent("profile_empty_dogs", "עדיין לא הוספתם כלבים לפרופיל")}</p>
                     <Button variant="cta" asChild className="gap-2">
-                      <Link to="/dog-profile"><Plus className="w-4 h-4" />הוסיפו כלב</Link>
+                      <Link to="/dog-profile"><Plus className="w-4 h-4" />{getContent("profile_add_dog_btn", "הוסיפו כלב")}</Link>
                     </Button>
                   </div>
                 ) : (
                   <>
                     <div className="flex items-center justify-between">
-                      <h2 className="font-display font-semibold text-xl text-foreground">🐕 הכלבים שלי</h2>
+                      <h2 className="font-display font-semibold text-xl text-foreground">{getContent("profile_section_dogs", "🐕 הכלבים שלי")}</h2>
                       <Button variant="outline" size="sm" asChild className="gap-1.5">
                         <Link to="/dog-profile"><Pencil className="w-3.5 h-3.5" />ניהול כלבים</Link>
                       </Button>
@@ -297,14 +299,14 @@ const UserProfilePage = () => {
                 {wishlistedProviders.length === 0 ? (
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <Heart className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-4">עדיין לא שמרתם שירותים מועדפים</p>
+                    <p className="text-muted-foreground mb-4">{getContent("profile_empty_wishlist", "עדיין לא שמרתם שירותים מועדפים")}</p>
                     <Button variant="cta" asChild className="gap-2">
                       <Link to="/services"><PawPrint className="w-4 h-4" />לדף השירותים</Link>
                     </Button>
                   </div>
                 ) : (
                   <>
-                    <h2 className="font-display font-semibold text-xl text-foreground">🐾 השירותים המועדפים שלי</h2>
+                    <h2 className="font-display font-semibold text-xl text-foreground">{getContent("profile_section_wishlist", "🐾 השירותים המועדפים שלי")}</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {wishlistedProviders.map((provider) => {
                         const category = categories.find((c) => c.id === provider.categoryId);
@@ -349,7 +351,7 @@ const UserProfilePage = () => {
                 {orders.length === 0 ? (
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <ShoppingBag className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-4">עדיין לא ביצעתם הזמנות</p>
+                    <p className="text-muted-foreground mb-4">{getContent("profile_empty_orders", "עדיין לא ביצעתם הזמנות")}</p>
                     <Button variant="cta" asChild className="gap-2">
                       <Link to="/shop"><ShoppingBag className="w-4 h-4" />לחנות</Link>
                     </Button>
