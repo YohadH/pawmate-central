@@ -18,6 +18,7 @@ const regions = ["מרכז", "צפון", "דרום", "שרון", "ירושלים
 const cities = ["תל אביב", "חיפה", "ירושלים", "באר שבע", "רמת גן", "פתח תקווה", "הרצליה", "נתניה", "רעננה", "כרמיאל"];
 
 const ServicesPage = () => {
+  const { getContent } = useCMS();
   const { isAuthenticated } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("");
