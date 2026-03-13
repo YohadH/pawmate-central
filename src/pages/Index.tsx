@@ -95,7 +95,7 @@ const ShopCarousel = ({ products }: { products: { image: string; title: string; 
         <div className="overflow-hidden" ref={emblaRef}>
           <div className="flex gap-3">
             {products.map((product) => (
-              <div key={product.slug} className="flex-[0_0_75%] min-w-0">
+              <div key={product.slug} className="flex-[0_0_100%] min-w-0">
                 <ProductCard {...product} />
               </div>
             ))}
