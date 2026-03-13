@@ -14,6 +14,7 @@ import { getArticles } from "@/lib/cmsData";
 import type { BlogArticle } from "@/data/blogArticles";
 import EditableText from "@/components/EditableText";
 import useEmblaCarousel from "embla-carousel-react";
+import { useCMS } from "@/contexts/CMSContext";
 
 const BlogCarousel = ({ articles }: { articles: BlogArticle[] }) => {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, direction: "rtl", align: "start" });
