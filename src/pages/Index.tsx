@@ -70,8 +70,22 @@ const BlogCarousel = ({ articles }: { articles: BlogArticle[] }) => {
 };
 
 const Index = () => {
+  const { getContent } = useCMS();
   const [latestArticles, setLatestArticles] = useState<BlogArticle[]>([]);
-  useEffect(() => { getArticles().then((a) => setLatestArticles(a.slice(0, 3))); }, []);
+
+  useEffect(() => {
+    getArticles().then((allArticles) => {
+      const selectedSlugs = getContent<string[]>("homepage_article_slugs", []);
+      if (selectedSlugs.length > 0) {
+        const selected = selectedSlugs
+          .map((slug) => allArticles.find((a) => a.slug === slug))
+          .filter(Boolean) as BlogArticle[];
+        setLatestArticles(selected);
+      } else {
+        setLatestArticles(allArticles.slice(0, 3));
+      }
+    });
+  }, [getContent]);
 
   return (
     <Layout>
