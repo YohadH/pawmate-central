@@ -238,9 +238,9 @@ const UserProfilePage = () => {
                 {dogs.length === 0 ? (
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <Dog className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-4">עדיין לא הוספתם כלבים לפרופיל</p>
+                    <p className="text-muted-foreground mb-4">{getContent("profile_empty_dogs", "עדיין לא הוספתם כלבים לפרופיל")}</p>
                     <Button variant="cta" asChild className="gap-2">
-                      <Link to="/dog-profile"><Plus className="w-4 h-4" />הוסיפו כלב</Link>
+                      <Link to="/dog-profile"><Plus className="w-4 h-4" />{getContent("profile_add_dog_btn", "הוסיפו כלב")}</Link>
                     </Button>
                   </div>
                 ) : (
