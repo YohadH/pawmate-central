@@ -51,10 +51,10 @@ const BlogCarousel = ({ articles }: { articles: BlogArticle[] }) => {
       <button
         onClick={() => emblaApi?.scrollNext()}
         disabled={!canScrollNext}
-        className="absolute top-1/2 -translate-y-1/2 -right-4 sm:-right-6 w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary/85 transition-all disabled:opacity-30 disabled:cursor-not-allowed z-10"
+        className="absolute top-1/2 -translate-y-1/2 -right-4 sm:-right-6 w-7 h-7 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary/85 transition-all disabled:opacity-30 disabled:cursor-not-allowed z-10"
         aria-label="הבא"
       >
-        <PawPrint className="w-5 h-5 rotate-[30deg]" />
+        <PawPrint className="w-3 h-3 rotate-[30deg]" />
       </button>
       <button
         onClick={() => emblaApi?.scrollPrev()}
