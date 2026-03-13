@@ -20,6 +20,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useCMS } from "@/contexts/CMSContext";
+import EditableText from "@/components/EditableText";
 
 const inputCls = "w-full rounded-lg border border-input bg-background p-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring";
 const labelCls = "block text-sm font-display font-medium text-foreground mb-1";
@@ -111,7 +112,7 @@ const UserProfilePage = () => {
               </h1>
               <Button variant="ghost" size="sm" onClick={handleLogout} className="mt-2 gap-1.5 text-muted-foreground">
                 <LogOut className="w-4 h-4" />
-                {getContent("profile_logout_text", "התנתקות")}
+                <EditableText contentKey="profile_logout_text" fallback="התנתקות" as="span" />
               </Button>
             </div>
           </ScrollReveal>
@@ -153,10 +154,10 @@ const UserProfilePage = () => {
                 {!profile && !editingProfile ? (
                   <div className="text-center py-8">
                     <User className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-4">{getContent("profile_empty_profile", "עדיין לא יצרתם פרופיל")}</p>
+                    <EditableText contentKey="profile_empty_profile" fallback="עדיין לא יצרתם פרופיל" as="p" className="text-muted-foreground mb-4" />
                     <Button variant="cta" onClick={() => setEditingProfile(true)} className="gap-2">
                       <Plus className="w-4 h-4" />
-                      {getContent("profile_create_btn", "יצירת פרופיל")}
+                      <EditableText contentKey="profile_create_btn" fallback="יצירת פרופיל" as="span" />
                     </Button>
                   </div>
                 ) : editingProfile || !profile ? (
@@ -194,7 +195,7 @@ const UserProfilePage = () => {
                 ) : (
                   <div>
                     <div className="flex items-center justify-between mb-6">
-                      <h2 className="font-display font-semibold text-xl text-foreground">{getContent("profile_section_details", "👤 הפרטים שלי")}</h2>
+                      <EditableText contentKey="profile_section_details" fallback="👤 הפרטים שלי" as="h2" className="font-display font-semibold text-xl text-foreground" />
                       <Button variant="ghost" size="sm" onClick={() => { setDraft({ name: profile.name, email: profile.email, phone: profile.phone, city: profile.city }); setEditingProfile(true); }}>
                         <Pencil className="w-4 h-4" />
                         עריכה
@@ -238,15 +239,15 @@ const UserProfilePage = () => {
                 {dogs.length === 0 ? (
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <Dog className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-4">{getContent("profile_empty_dogs", "עדיין לא הוספתם כלבים לפרופיל")}</p>
+                    <EditableText contentKey="profile_empty_dogs" fallback="עדיין לא הוספתם כלבים לפרופיל" as="p" className="text-muted-foreground mb-4" />
                     <Button variant="cta" asChild className="gap-2">
-                      <Link to="/dog-profile"><Plus className="w-4 h-4" />{getContent("profile_add_dog_btn", "הוסיפו כלב")}</Link>
+                      <Link to="/dog-profile"><Plus className="w-4 h-4" /><EditableText contentKey="profile_add_dog_btn" fallback="הוסיפו כלב" as="span" /></Link>
                     </Button>
                   </div>
                 ) : (
                   <>
                     <div className="flex items-center justify-between">
-                      <h2 className="font-display font-semibold text-xl text-foreground">{getContent("profile_section_dogs", "🐕 הכלבים שלי")}</h2>
+                      <EditableText contentKey="profile_section_dogs" fallback="🐕 הכלבים שלי" as="h2" className="font-display font-semibold text-xl text-foreground" />
                       <Button variant="outline" size="sm" asChild className="gap-1.5">
                         <Link to="/dog-profile"><Pencil className="w-3.5 h-3.5" />ניהול כלבים</Link>
                       </Button>
@@ -299,14 +300,14 @@ const UserProfilePage = () => {
                 {wishlistedProviders.length === 0 ? (
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <Heart className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-4">{getContent("profile_empty_wishlist", "עדיין לא שמרתם שירותים מועדפים")}</p>
+                    <EditableText contentKey="profile_empty_wishlist" fallback="עדיין לא שמרתם שירותים מועדפים" as="p" className="text-muted-foreground mb-4" />
                     <Button variant="cta" asChild className="gap-2">
                       <Link to="/services"><PawPrint className="w-4 h-4" />לדף השירותים</Link>
                     </Button>
                   </div>
                 ) : (
                   <>
-                    <h2 className="font-display font-semibold text-xl text-foreground">{getContent("profile_section_wishlist", "🐾 השירותים המועדפים שלי")}</h2>
+                    <EditableText contentKey="profile_section_wishlist" fallback="🐾 השירותים המועדפים שלי" as="h2" className="font-display font-semibold text-xl text-foreground" />
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {wishlistedProviders.map((provider) => {
                         const category = categories.find((c) => c.id === provider.categoryId);
@@ -351,7 +352,7 @@ const UserProfilePage = () => {
                 {orders.length === 0 ? (
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <ShoppingBag className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-4">{getContent("profile_empty_orders", "עדיין לא ביצעתם הזמנות")}</p>
+                    <EditableText contentKey="profile_empty_orders" fallback="עדיין לא ביצעתם הזמנות" as="p" className="text-muted-foreground mb-4" />
                     <Button variant="cta" asChild className="gap-2">
                       <Link to="/shop"><ShoppingBag className="w-4 h-4" />לחנות</Link>
                     </Button>
