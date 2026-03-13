@@ -11,6 +11,7 @@ import {
   type MarketplaceProvider, type ServiceCategory, type ProfessionalTag, type DogProfile, type ScoredProvider,
 } from "@/lib/marketplaceData";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCMS } from "@/contexts/CMSContext";
 import servicesHero from "@/assets/services-hero.jpg";
 
 const regions = ["מרכז", "צפון", "דרום", "שרון", "ירושלים"];

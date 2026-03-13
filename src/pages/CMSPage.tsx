@@ -70,6 +70,7 @@ const contentByPage: { page: string; icon: string; sections: ContentSection[] }[
       { key: "services_page_title", label: "כותרת דף שירותים", type: "text", fallback: "מדריך השירותים 🔍" },
       { key: "services_page_subtitle", label: "תת כותרת דף שירותים", type: "text", fallback: "מצאו את אנשי המקצוע הטובים ביותר לכלב שלכם" },
       { key: "services_empty_state", label: "הודעה כשאין תוצאות", type: "text", fallback: "🐾 לא נמצאו תוצאות. נסו לשנות את הסינון." },
+      { key: "min_match_percentage", label: "אחוז התאמה מינימלי להמלצות (0-100)", type: "text", fallback: "0" },
     ],
   },
   {
