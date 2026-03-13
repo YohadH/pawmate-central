@@ -19,7 +19,7 @@ const ProductCard = ({ image, title, description, price, slug }: ProductCardProp
   };
 
   return (
-    <div className="group bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border border-border flex flex-col h-full max-w-[280px] mx-auto">
+    <div className="group bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border border-border flex flex-col h-full">
       <Link to={slug ? `/shop/${slug}` : "/shop"} className="block">
         <div className="aspect-square overflow-hidden">
           <img
