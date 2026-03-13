@@ -91,6 +91,26 @@ const contentByPage: { page: string; icon: string; sections: ContentSection[] }[
     ],
   },
   {
+    page: "פרופיל משתמש", icon: "👤",
+    sections: [
+      { key: "profile_page_title", label: "כותרת דף פרופיל", type: "text", fallback: "שלום!" },
+      { key: "profile_tab_profile", label: "טאב פרופיל", type: "text", fallback: "פרופיל" },
+      { key: "profile_tab_dogs", label: "טאב כלבים", type: "text", fallback: "הכלבים שלי" },
+      { key: "profile_tab_wishlist", label: "טאב מועדפים", type: "text", fallback: "מועדפים" },
+      { key: "profile_tab_orders", label: "טאב הזמנות", type: "text", fallback: "הזמנות" },
+      { key: "profile_empty_profile", label: "הודעת פרופיל ריק", type: "text", fallback: "עדיין לא יצרתם פרופיל" },
+      { key: "profile_empty_dogs", label: "הודעת כלבים ריק", type: "text", fallback: "עדיין לא הוספתם כלבים לפרופיל" },
+      { key: "profile_empty_wishlist", label: "הודעת מועדפים ריק", type: "text", fallback: "עדיין לא שמרתם שירותים מועדפים" },
+      { key: "profile_empty_orders", label: "הודעת הזמנות ריק", type: "text", fallback: "עדיין לא ביצעתם הזמנות" },
+      { key: "profile_create_btn", label: "כפתור יצירת פרופיל", type: "text", fallback: "יצירת פרופיל" },
+      { key: "profile_add_dog_btn", label: "כפתור הוספת כלב", type: "text", fallback: "הוסיפו כלב" },
+      { key: "profile_section_details", label: "כותרת פרטים", type: "text", fallback: "👤 הפרטים שלי" },
+      { key: "profile_section_dogs", label: "כותרת כלבים", type: "text", fallback: "🐕 הכלבים שלי" },
+      { key: "profile_section_wishlist", label: "כותרת מועדפים", type: "text", fallback: "🐾 השירותים המועדפים שלי" },
+      { key: "profile_logout_text", label: "טקסט התנתקות", type: "text", fallback: "התנתקות" },
+    ],
+  },
+  {
     page: "צור קשר", icon: "📬",
     sections: [
       { key: "contact_title", label: "כותרת צור קשר", type: "text", fallback: "צור קשר 📬" },
