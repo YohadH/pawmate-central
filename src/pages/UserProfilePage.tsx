@@ -299,7 +299,7 @@ const UserProfilePage = () => {
                 {wishlistedProviders.length === 0 ? (
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <Heart className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground mb-4">עדיין לא שמרתם שירותים מועדפים</p>
+                    <p className="text-muted-foreground mb-4">{getContent("profile_empty_wishlist", "עדיין לא שמרתם שירותים מועדפים")}</p>
                     <Button variant="cta" asChild className="gap-2">
                       <Link to="/services"><PawPrint className="w-4 h-4" />לדף השירותים</Link>
                     </Button>
