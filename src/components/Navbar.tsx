@@ -63,7 +63,7 @@ const Navbar = () => {
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border shadow-sm" style={{ ...navStyle, backdropFilter: nav.bgColor ? undefined : "blur(8px)", backgroundColor: nav.bgColor || undefined }}>
-      <div className={`container-main flex items-center justify-between px-4 sm:px-6 lg:px-8 h-16 ${!nav.bgColor ? "bg-card/95 backdrop-blur-sm" : ""}`} style={nav.bgColor ? { backgroundColor: nav.bgColor } : {}}>
+      <div className={`container-main relative flex items-center justify-between px-4 sm:px-6 lg:px-8 h-16 ${!nav.bgColor ? "bg-card/95 backdrop-blur-sm" : ""}`} style={nav.bgColor ? { backgroundColor: nav.bgColor } : {}}>
         {/* Logo */}
         <Link to="/" className="flex items-center">
           <img src={logoSrc} alt={brandName} className="h-[52px] w-[52px] object-contain" />
