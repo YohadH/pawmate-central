@@ -246,7 +246,7 @@ const UserProfilePage = () => {
                 ) : (
                   <>
                     <div className="flex items-center justify-between">
-                      <h2 className="font-display font-semibold text-xl text-foreground">🐕 הכלבים שלי</h2>
+                      <h2 className="font-display font-semibold text-xl text-foreground">{getContent("profile_section_dogs", "🐕 הכלבים שלי")}</h2>
                       <Button variant="outline" size="sm" asChild className="gap-1.5">
                         <Link to="/dog-profile"><Pencil className="w-3.5 h-3.5" />ניהול כלבים</Link>
                       </Button>
