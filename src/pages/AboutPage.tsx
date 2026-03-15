@@ -7,6 +7,7 @@ import aboutImg from "@/assets/about-team.jpg";
 const AboutPage = () => {
   return (
     <Layout>
+      <SEOHead title="אודות" description="הכירו את PAWMATE — הצוות, החזון והסיפור מאחורי הבית של בעלי הכלבים." canonical="/about" />
       <section className="section-padding">
         <div className="container-main">
           <ScrollReveal>

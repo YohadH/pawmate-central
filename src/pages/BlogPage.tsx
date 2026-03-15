@@ -14,6 +14,7 @@ const BlogPage = () => {
 
   return (
     <Layout>
+      <SEOHead title="בלוג" description="בלוג PAWMATE — טיפים, מדריכים וסיפורים מעולם הכלבים." canonical="/blog" />
       <section className="section-padding">
         <div className="container-main">
           <ScrollReveal>

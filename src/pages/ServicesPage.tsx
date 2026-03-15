@@ -109,6 +109,7 @@ const ServicesPage = () => {
 
   return (
     <Layout>
+      <SEOHead title="שירותים" description="שירותים לכלבים — מאלפים, וטרינרים, פנסיונים ועוד ב-PAWMATE." canonical="/services" />
       {/* Hero Banner */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
