@@ -9,6 +9,7 @@ import { CMSProvider } from "@/contexts/CMSContext";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { WishlistProvider } from "@/contexts/WishlistContext";
 import CartDrawer from "@/components/CartDrawer";
+import GDPRBanner from "@/components/GDPRBanner";
 import EditorToolbar from "@/components/EditorToolbar";
 import Index from "./pages/Index.tsx";
 import ShopPage from "./pages/ShopPage.tsx";
