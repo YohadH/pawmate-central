@@ -1,4 +1,5 @@
 import Layout from "@/components/Layout";
+import SEOHead from "@/components/SEOHead";
 import ScrollReveal from "@/components/ScrollReveal";
 import EditableText from "@/components/EditableText";
 import aboutImg from "@/assets/about-team.jpg";
@@ -6,6 +7,7 @@ import aboutImg from "@/assets/about-team.jpg";
 const AboutPage = () => {
   return (
     <Layout>
+      <SEOHead title="אודות" description="הכירו את PAWMATE — הצוות, החזון והסיפור מאחורי הבית של בעלי הכלבים." canonical="/about" />
       <section className="section-padding">
         <div className="container-main">
           <ScrollReveal>

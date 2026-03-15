@@ -1,4 +1,5 @@
 import Layout from "@/components/Layout";
+import SEOHead from "@/components/SEOHead";
 import ScrollReveal from "@/components/ScrollReveal";
 import EditableText from "@/components/EditableText";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ const ContactPage = () => {
 
   return (
     <Layout>
+      <SEOHead title="צור קשר" description="צרו קשר עם PAWMATE — נשמח לשמוע מכם ולעזור בכל שאלה." canonical="/contact" />
       <section className="section-padding">
         <div className="container-main max-w-2xl">
           <ScrollReveal>

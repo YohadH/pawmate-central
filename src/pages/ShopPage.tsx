@@ -1,4 +1,5 @@
 import Layout from "@/components/Layout";
+import SEOHead from "@/components/SEOHead";
 import ProductCard from "@/components/ProductCard";
 import ScrollReveal from "@/components/ScrollReveal";
 import EditableText from "@/components/EditableText";
@@ -20,6 +21,7 @@ const ShopPage = () => {
 
   return (
     <Layout>
+      <SEOHead title="חנות" description="חנות PAWMATE — מוצרים שנבחרו בקפידה לכלבים: צעצועים, מזון, ציוד ומתנות." canonical="/shop" />
       <section className="section-padding">
         <div className="container-main">
           <ScrollReveal>

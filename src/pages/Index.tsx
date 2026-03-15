@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
+import SEOHead from "@/components/SEOHead";
 import Layout from "@/components/Layout";
 import ProductCard from "@/components/ProductCard";
 import BlogCard from "@/components/BlogCard";
@@ -150,6 +151,11 @@ const Index = () => {
 
   return (
     <Layout>
+      <SEOHead
+        title="דף הבית"
+        description="PAWMATE — בשבילם, בשבילכם, במקום אחד. מוצרים, שירותים, ידע וקהילה לבעלי כלבים בישראל."
+        canonical="/"
+      />
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">

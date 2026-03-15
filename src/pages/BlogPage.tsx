@@ -1,4 +1,5 @@
 import Layout from "@/components/Layout";
+import SEOHead from "@/components/SEOHead";
 import BlogCard from "@/components/BlogCard";
 import ScrollReveal from "@/components/ScrollReveal";
 import EditableText from "@/components/EditableText";
@@ -13,6 +14,7 @@ const BlogPage = () => {
 
   return (
     <Layout>
+      <SEOHead title="בלוג" description="בלוג PAWMATE — טיפים, מדריכים וסיפורים מעולם הכלבים." canonical="/blog" />
       <section className="section-padding">
         <div className="container-main">
           <ScrollReveal>
