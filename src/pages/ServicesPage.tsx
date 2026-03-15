@@ -3,9 +3,9 @@ import SEOHead from "@/components/SEOHead";
 import ProviderCard from "@/components/ProviderCard";
 import ScrollReveal from "@/components/ScrollReveal";
 import EditableText from "@/components/EditableText";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Search, Filter, X, Sparkles } from "lucide-react";
+import { Search, Filter, X, Sparkles, MapPin, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   getProviders, getCategories, getTags, getRecommendedProviders, getDogProfiles,
@@ -13,10 +13,33 @@ import {
 } from "@/lib/marketplaceData";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCMS } from "@/contexts/CMSContext";
+import { toast } from "sonner";
 import servicesHero from "@/assets/services-hero.jpg";
 
 const regions = ["מרכז", "צפון", "דרום", "שרון", "ירושלים"];
 const cities = ["תל אביב", "חיפה", "ירושלים", "באר שבע", "רמת גן", "פתח תקווה", "הרצליה", "נתניה", "רעננה", "כרמיאל"];
+
+// City coordinates for distance calculation
+const cityCoords: Record<string, { lat: number; lng: number }> = {
+  "תל אביב": { lat: 32.0853, lng: 34.7818 },
+  "חיפה": { lat: 32.7940, lng: 34.9896 },
+  "ירושלים": { lat: 31.7683, lng: 35.2137 },
+  "באר שבע": { lat: 31.2530, lng: 34.7915 },
+  "רמת גן": { lat: 32.0684, lng: 34.8248 },
+  "פתח תקווה": { lat: 32.0868, lng: 34.8875 },
+  "הרצליה": { lat: 32.1629, lng: 34.7914 },
+  "נתניה": { lat: 32.3215, lng: 34.8532 },
+  "רעננה": { lat: 32.1836, lng: 34.8712 },
+  "כרמיאל": { lat: 32.9119, lng: 35.3014 },
+};
+
+function haversineDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 const ServicesPage = () => {
   const { getContent } = useCMS();
