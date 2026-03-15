@@ -3,9 +3,9 @@ import SEOHead from "@/components/SEOHead";
 import ProviderCard from "@/components/ProviderCard";
 import ScrollReveal from "@/components/ScrollReveal";
 import EditableText from "@/components/EditableText";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Search, Filter, X, Sparkles } from "lucide-react";
+import { Search, Filter, X, Sparkles, MapPin, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   getProviders, getCategories, getTags, getRecommendedProviders, getDogProfiles,
@@ -13,10 +13,33 @@ import {
 } from "@/lib/marketplaceData";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCMS } from "@/contexts/CMSContext";
+import { toast } from "sonner";
 import servicesHero from "@/assets/services-hero.jpg";
 
 const regions = ["מרכז", "צפון", "דרום", "שרון", "ירושלים"];
 const cities = ["תל אביב", "חיפה", "ירושלים", "באר שבע", "רמת גן", "פתח תקווה", "הרצליה", "נתניה", "רעננה", "כרמיאל"];
+
+// City coordinates for distance calculation
+const cityCoords: Record<string, { lat: number; lng: number }> = {
+  "תל אביב": { lat: 32.0853, lng: 34.7818 },
+  "חיפה": { lat: 32.7940, lng: 34.9896 },
+  "ירושלים": { lat: 31.7683, lng: 35.2137 },
+  "באר שבע": { lat: 31.2530, lng: 34.7915 },
+  "רמת גן": { lat: 32.0684, lng: 34.8248 },
+  "פתח תקווה": { lat: 32.0868, lng: 34.8875 },
+  "הרצליה": { lat: 32.1629, lng: 34.7914 },
+  "נתניה": { lat: 32.3215, lng: 34.8532 },
+  "רעננה": { lat: 32.1836, lng: 34.8712 },
+  "כרמיאל": { lat: 32.9119, lng: 35.3014 },
+};
+
+function haversineDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 const ServicesPage = () => {
   const { getContent } = useCMS();
@@ -31,6 +54,9 @@ const ServicesPage = () => {
   const [dogProfiles, setDogProfiles] = useState<DogProfile[]>([]);
   const [selectedDogId, setSelectedDogId] = useState<string>("all");
   const [scoredProviders, setScoredProviders] = useState<ScoredProvider[]>([]);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsEnabled, setGpsEnabled] = useState(false);
 
   const isAllDogs = selectedDogId === "all";
   const selectedDog = isAllDogs ? null : (dogProfiles.find((d) => d.id === selectedDogId) || dogProfiles[0] || null);
@@ -82,6 +108,40 @@ const ServicesPage = () => {
     }
   }, [selectedDogId, dogProfiles]);
 
+  // GPS handler
+  const enableGPS = useCallback(() => {
+    if (!navigator.geolocation) {
+      toast.error("הדפדפן שלך לא תומך במיקום GPS");
+      return;
+    }
+    setGpsLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setGpsEnabled(true);
+        setGpsLoading(false);
+        toast.success("המיקום שלך זוהה! נותני שירות ממוינים לפי קרבה");
+      },
+      (err) => {
+        setGpsLoading(false);
+        toast.error("לא הצלחנו לזהות את המיקום שלך. אנא אשרו גישה למיקום.");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, []);
+
+  const disableGPS = useCallback(() => {
+    setGpsEnabled(false);
+    setUserLocation(null);
+  }, []);
+
+  const getProviderDistance = useCallback((provider: MarketplaceProvider): number | null => {
+    if (!userLocation) return null;
+    const coords = cityCoords[provider.city];
+    if (!coords) return null;
+    return haversineDistance(userLocation.lat, userLocation.lng, coords.lat, coords.lng);
+  }, [userLocation]);
+
   const currentCat = categories.find((c) => c.id === selectedCategory);
   const locationOptions = currentCat?.searchMode === "city" ? cities : currentCat?.searchMode === "region" ? regions : [...cities, ...regions];
 
@@ -97,6 +157,18 @@ const ServicesPage = () => {
     }
     return true;
   });
+
+  // Sort by distance if GPS is enabled
+  const sortedFiltered = gpsEnabled && userLocation
+    ? [...filtered].sort((a, b) => {
+        const distA = getProviderDistance(a);
+        const distB = getProviderDistance(b);
+        if (distA === null && distB === null) return 0;
+        if (distA === null) return 1;
+        if (distB === null) return -1;
+        return distA - distB;
+      })
+    : filtered;
 
   const clearFilters = () => {
     setSelectedCategory("");
@@ -193,14 +265,44 @@ const ServicesPage = () => {
                 </div>
               </div>
 
-              {hasFilters && (
-                <div className="mt-3 flex justify-end">
+              {/* GPS + Clear filters row */}
+              <div className="mt-4 flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  {!gpsEnabled ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={enableGPS}
+                      disabled={gpsLoading}
+                      className="gap-2 border-accent/50 text-accent hover:bg-accent/10"
+                    >
+                      {gpsLoading ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <MapPin className="w-4 h-4" />
+                      )}
+                      {gpsLoading ? "מזהה מיקום..." : "📍 מצא שירותים קרובים אליי"}
+                    </Button>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent/15 text-accent text-sm font-display font-medium">
+                        <MapPin className="w-3.5 h-3.5" />
+                        ממוין לפי קרבה למיקום שלך
+                      </span>
+                      <Button variant="ghost" size="sm" onClick={disableGPS} className="gap-1 text-muted-foreground">
+                        <X className="w-3.5 h-3.5" />
+                        בטל
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                {hasFilters && (
                   <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-1 text-muted-foreground">
                     <X className="w-3.5 h-3.5" />
                     נקו סינון
                   </Button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </ScrollReveal>
 
@@ -301,7 +403,7 @@ const ServicesPage = () => {
           {/* Results count */}
           <div className="flex items-center justify-between mb-4">
             <p className="text-sm text-muted-foreground">
-              {filtered.length} נותני שירות {hasFilters ? "נמצאו" : ""}
+              {sortedFiltered.length} נותני שירות {hasFilters ? "נמצאו" : ""}
             </p>
             {isAuthenticated && (
               <Link to="/dog-profile">
@@ -314,14 +416,25 @@ const ServicesPage = () => {
 
           {/* Provider grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filtered.map((provider, i) => (
-              <ScrollReveal key={provider.id} delay={i * 0.06}>
-                <ProviderCard provider={provider} tags={tags} categories={categories} />
-              </ScrollReveal>
-            ))}
+            {sortedFiltered.map((provider, i) => {
+              const dist = getProviderDistance(provider);
+              return (
+                <ScrollReveal key={provider.id} delay={i * 0.06}>
+                  <div className="relative">
+                    {gpsEnabled && dist !== null && (
+                      <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-accent/90 text-accent-foreground text-xs font-display font-medium shadow-sm">
+                        <MapPin className="w-3 h-3" />
+                        {dist < 1 ? `${Math.round(dist * 1000)} מ׳` : `${dist.toFixed(1)} ק״מ`}
+                      </div>
+                    )}
+                    <ProviderCard provider={provider} tags={tags} categories={categories} />
+                  </div>
+                </ScrollReveal>
+              );
+            })}
           </div>
 
-          {filtered.length === 0 && (
+          {sortedFiltered.length === 0 && (
             <ScrollReveal>
               <div className="text-center py-12">
                 <EditableText
