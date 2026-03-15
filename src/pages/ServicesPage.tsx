@@ -108,6 +108,40 @@ const ServicesPage = () => {
     }
   }, [selectedDogId, dogProfiles]);
 
+  // GPS handler
+  const enableGPS = useCallback(() => {
+    if (!navigator.geolocation) {
+      toast.error("הדפדפן שלך לא תומך במיקום GPS");
+      return;
+    }
+    setGpsLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setGpsEnabled(true);
+        setGpsLoading(false);
+        toast.success("המיקום שלך זוהה! נותני שירות ממוינים לפי קרבה");
+      },
+      (err) => {
+        setGpsLoading(false);
+        toast.error("לא הצלחנו לזהות את המיקום שלך. אנא אשרו גישה למיקום.");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, []);
+
+  const disableGPS = useCallback(() => {
+    setGpsEnabled(false);
+    setUserLocation(null);
+  }, []);
+
+  const getProviderDistance = useCallback((provider: MarketplaceProvider): number | null => {
+    if (!userLocation) return null;
+    const coords = cityCoords[provider.city];
+    if (!coords) return null;
+    return haversineDistance(userLocation.lat, userLocation.lng, coords.lat, coords.lng);
+  }, [userLocation]);
+
   const currentCat = categories.find((c) => c.id === selectedCategory);
   const locationOptions = currentCat?.searchMode === "city" ? cities : currentCat?.searchMode === "region" ? regions : [...cities, ...regions];
 
@@ -123,6 +157,18 @@ const ServicesPage = () => {
     }
     return true;
   });
+
+  // Sort by distance if GPS is enabled
+  const sortedFiltered = gpsEnabled && userLocation
+    ? [...filtered].sort((a, b) => {
+        const distA = getProviderDistance(a);
+        const distB = getProviderDistance(b);
+        if (distA === null && distB === null) return 0;
+        if (distA === null) return 1;
+        if (distB === null) return -1;
+        return distA - distB;
+      })
+    : filtered;
 
   const clearFilters = () => {
     setSelectedCategory("");
