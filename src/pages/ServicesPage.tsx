@@ -265,14 +265,44 @@ const ServicesPage = () => {
                 </div>
               </div>
 
-              {hasFilters && (
-                <div className="mt-3 flex justify-end">
+              {/* GPS + Clear filters row */}
+              <div className="mt-4 flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  {!gpsEnabled ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={enableGPS}
+                      disabled={gpsLoading}
+                      className="gap-2 border-accent/50 text-accent hover:bg-accent/10"
+                    >
+                      {gpsLoading ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <MapPin className="w-4 h-4" />
+                      )}
+                      {gpsLoading ? "מזהה מיקום..." : "📍 מצא שירותים קרובים אליי"}
+                    </Button>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent/15 text-accent text-sm font-display font-medium">
+                        <MapPin className="w-3.5 h-3.5" />
+                        ממוין לפי קרבה למיקום שלך
+                      </span>
+                      <Button variant="ghost" size="sm" onClick={disableGPS} className="gap-1 text-muted-foreground">
+                        <X className="w-3.5 h-3.5" />
+                        בטל
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                {hasFilters && (
                   <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-1 text-muted-foreground">
                     <X className="w-3.5 h-3.5" />
                     נקו סינון
                   </Button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </ScrollReveal>
 
