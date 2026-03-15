@@ -30,6 +30,7 @@ import ProviderPage from "./pages/ProviderPage.tsx";
 import DogProfilePage from "./pages/DogProfilePage.tsx";
 import UserProfilePage from "./pages/UserProfilePage.tsx";
 import LoginPage from "./pages/LoginPage.tsx";
+import PrivacyPolicyPage from "./pages/PrivacyPolicyPage.tsx";
 import { applyColorOverrides } from "./lib/componentStyles";
 
 // Apply saved color overrides immediately
