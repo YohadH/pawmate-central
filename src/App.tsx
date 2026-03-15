@@ -49,6 +49,7 @@ const App = () => (
               <Sonner />
               <BrowserRouter>
                 <CartDrawer />
+                <GDPRBanner />
                 <EditorToolbar />
                 <Routes>
                   <Route path="/" element={<Index />} />
