@@ -1,4 +1,5 @@
 import Layout from "@/components/Layout";
+import SEOHead from "@/components/SEOHead";
 import ProviderCard from "@/components/ProviderCard";
 import ScrollReveal from "@/components/ScrollReveal";
 import EditableText from "@/components/EditableText";
