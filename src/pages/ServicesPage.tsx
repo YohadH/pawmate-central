@@ -54,6 +54,9 @@ const ServicesPage = () => {
   const [dogProfiles, setDogProfiles] = useState<DogProfile[]>([]);
   const [selectedDogId, setSelectedDogId] = useState<string>("all");
   const [scoredProviders, setScoredProviders] = useState<ScoredProvider[]>([]);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsEnabled, setGpsEnabled] = useState(false);
 
   const isAllDogs = selectedDogId === "all";
   const selectedDog = isAllDogs ? null : (dogProfiles.find((d) => d.id === selectedDogId) || dogProfiles[0] || null);
