@@ -403,7 +403,7 @@ const ServicesPage = () => {
           {/* Results count */}
           <div className="flex items-center justify-between mb-4">
             <p className="text-sm text-muted-foreground">
-              {filtered.length} נותני שירות {hasFilters ? "נמצאו" : ""}
+              {sortedFiltered.length} נותני שירות {hasFilters ? "נמצאו" : ""}
             </p>
             {isAuthenticated && (
               <Link to="/dog-profile">
@@ -416,14 +416,25 @@ const ServicesPage = () => {
 
           {/* Provider grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filtered.map((provider, i) => (
-              <ScrollReveal key={provider.id} delay={i * 0.06}>
-                <ProviderCard provider={provider} tags={tags} categories={categories} />
-              </ScrollReveal>
-            ))}
+            {sortedFiltered.map((provider, i) => {
+              const dist = getProviderDistance(provider);
+              return (
+                <ScrollReveal key={provider.id} delay={i * 0.06}>
+                  <div className="relative">
+                    {gpsEnabled && dist !== null && (
+                      <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-accent/90 text-accent-foreground text-xs font-display font-medium shadow-sm">
+                        <MapPin className="w-3 h-3" />
+                        {dist < 1 ? `${Math.round(dist * 1000)} מ׳` : `${dist.toFixed(1)} ק״מ`}
+                      </div>
+                    )}
+                    <ProviderCard provider={provider} tags={tags} categories={categories} />
+                  </div>
+                </ScrollReveal>
+              );
+            })}
           </div>
 
-          {filtered.length === 0 && (
+          {sortedFiltered.length === 0 && (
             <ScrollReveal>
               <div className="text-center py-12">
                 <EditableText
