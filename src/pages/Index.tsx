@@ -151,6 +151,11 @@ const Index = () => {
 
   return (
     <Layout>
+      <SEOHead
+        title="דף הבית"
+        description="PAWMATE — בשבילם, בשבילכם, במקום אחד. מוצרים, שירותים, ידע וקהילה לבעלי כלבים בישראל."
+        canonical="/"
+      />
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">

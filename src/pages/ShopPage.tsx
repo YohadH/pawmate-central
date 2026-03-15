@@ -21,7 +21,7 @@ const ShopPage = () => {
 
   return (
     <Layout>
-      <section className="section-padding">
+      <SEOHead title="חנות" description="חנות PAWMATE — מוצרים שנבחרו בקפידה לכלבים: צעצועים, מזון, ציוד ומתנות." canonical="/shop" />
         <div className="container-main">
           <ScrollReveal>
             <div className="text-center mb-10">
