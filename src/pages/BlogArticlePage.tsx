@@ -38,6 +38,21 @@ const BlogArticlePage = () => {
 
   return (
     <Layout>
+      <SEOHead
+        title={article.title}
+        description={article.excerpt}
+        canonical={`/blog/${article.slug}`}
+        type="article"
+        image={article.image}
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "BlogPosting",
+          headline: article.title,
+          description: article.excerpt,
+          image: article.image,
+          author: { "@type": "Person", name: article.author },
+        }}
+      />
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           <img src={article.image} alt={article.title} className="w-full h-full object-cover" />

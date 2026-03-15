@@ -45,6 +45,21 @@ const ProductDetailPage = () => {
 
   return (
     <Layout>
+      <SEOHead
+        title={product.title}
+        description={product.description}
+        canonical={`/shop/${product.slug}`}
+        type="product"
+        image={product.image}
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: product.title,
+          description: product.description,
+          image: product.image,
+          ...(product.price ? { offers: { "@type": "Offer", priceCurrency: "ILS", price: product.price.replace(/[^\d.]/g, ""), availability: "https://schema.org/InStock" } } : {}),
+        }}
+      />
       <div className="container-main pt-6">
         <ScrollReveal>
           <Link to="/shop" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground font-display transition-colors">
