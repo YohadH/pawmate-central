@@ -83,9 +83,9 @@ async function main() {
   const defaultServices = evaluateArray(extractArray(cmsDataSource, "defaultServices"));
   const defaultImages = evaluateArray(extractArray(cmsDataSource, "defaultImages"));
   const articles = evaluateArray(extractArray(blogSource, "articles"), {
-    blogSummer: "/assets/blog-summer.jpg",
-    blogRocket: "/assets/blog-rocket.jpg",
-    blogMilo: "/assets/blog-milo.jpg",
+    blogSummer: "https://images.unsplash.com/photo-1518717758536-85ae29035b6d?auto=format&fit=crop&w=1200&q=80",
+    blogRocket: "https://images.unsplash.com/photo-1507146426996-ef05306b995a?auto=format&fit=crop&w=1200&q=80",
+    blogMilo: "https://images.unsplash.com/photo-1518020382113-a7e8fc38eac9?auto=format&fit=crop&w=1200&q=80",
   });
 
   const entries = [];
@@ -128,4 +128,7 @@ main().catch((error) => {
   console.error(error);
   process.exit(1);
 });
+
+
+
 

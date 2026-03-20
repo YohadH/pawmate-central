@@ -98,15 +98,15 @@ async function main() {
   const marketplaceSource = fs.readFileSync(path.resolve("src/lib/marketplaceData.ts"), "utf8");
 
   const products = evaluateArray(extractArray(productsSource, "allProducts"), {
-    productToys: "/assets/product-toys.jpg",
-    productFood: "/assets/product-food.jpg",
-    productGear: "/assets/product-gear.jpg",
+    productToys: "https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1200&q=80",
+    productFood: "https://images.unsplash.com/photo-1589924691995-400dc9ecc119?auto=format&fit=crop&w=1200&q=80",
+    productGear: "https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=1200&q=80",
   });
 
   const articles = evaluateArray(extractArray(blogSource, "articles"), {
-    blogSummer: "/assets/blog-summer.jpg",
-    blogRocket: "/assets/blog-rocket.jpg",
-    blogMilo: "/assets/blog-milo.jpg",
+    blogSummer: "https://images.unsplash.com/photo-1518717758536-85ae29035b6d?auto=format&fit=crop&w=1200&q=80",
+    blogRocket: "https://images.unsplash.com/photo-1507146426996-ef05306b995a?auto=format&fit=crop&w=1200&q=80",
+    blogMilo: "https://images.unsplash.com/photo-1518020382113-a7e8fc38eac9?auto=format&fit=crop&w=1200&q=80",
   });
 
   const features = evaluateArray(extractArray(marketplaceSource, "defaultFeatures"));
@@ -245,3 +245,6 @@ main().catch((error) => {
   console.error(error);
   process.exit(1);
 });
+
+
+

@@ -1,5 +1,6 @@
 import { contentStore } from "./contentStore";
 import { isSupabaseConfigured, supabase } from "./supabase";
+import { resolveAssetUrl } from "./resolveAssetUrl";
 import type { Product, ProductReview } from "@/data/products";
 import type { BlogArticle } from "@/data/blogArticles";
 import { allProducts as defaultProducts } from "@/data/products";
@@ -57,7 +58,7 @@ function mapProductRow(row: {
   reviews: unknown;
 }): Product {
   return {
-    image: row.image,
+    image: resolveAssetUrl(row.image),
     title: row.title,
     description: row.description,
     price: row.price,
@@ -80,7 +81,7 @@ function mapArticleRow(row: {
   content: string[];
 }): BlogArticle {
   return {
-    image: row.image,
+    image: resolveAssetUrl(row.image),
     title: row.title,
     excerpt: row.excerpt,
     slug: row.slug,
