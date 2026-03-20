@@ -17,33 +17,4 @@ export default defineConfig(() => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (!id.includes("node_modules")) {
-            return;
-          }
-
-          if (id.includes("@supabase") || id.includes("@tanstack")) {
-            return "data";
-          }
-
-          if (id.includes("react-router") || id.includes("react-dom") || id.includes("react")) {
-            return "react-vendor";
-          }
-
-          if (id.includes("framer-motion") || id.includes("recharts")) {
-            return "visuals";
-          }
-
-          if (id.includes("@radix-ui")) {
-            return "ui";
-          }
-
-          return "vendor";
-        },
-      },
-    },
-  },
 }));
