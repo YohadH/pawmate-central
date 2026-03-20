@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import Layout from "@/components/Layout";
 import ScrollReveal from "@/components/ScrollReveal";
+import { PageZoneRenderer } from "@/components/page-builder/PageZoneRenderer";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
 import { Plus, Minus, Trash2 } from "lucide-react";
@@ -28,6 +29,7 @@ const CheckoutPage = () => {
 
   return (
     <Layout>
+      <PageZoneRenderer pageId="checkout" zone="before" />
       <section className="section-padding">
         <div className="container-main max-w-4xl">
           <ScrollReveal>
@@ -96,6 +98,7 @@ const CheckoutPage = () => {
           </div>
         </div>
       </section>
+      <PageZoneRenderer pageId="checkout" zone="after" />
     </Layout>
   );
 };

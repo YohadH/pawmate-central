@@ -21,6 +21,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useCMS } from "@/contexts/CMSContext";
 import EditableText from "@/components/EditableText";
+import { PageZoneRenderer } from "@/components/page-builder/PageZoneRenderer";
 
 const inputCls = "w-full rounded-lg border border-input bg-background p-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring";
 const labelCls = "block text-sm font-display font-medium text-foreground mb-1";
@@ -80,8 +81,8 @@ const UserProfilePage = () => {
     toast.success("הפרופיל נשמר! 🐾");
   };
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate("/");
     toast.success("התנתקת בהצלחה");
   };
@@ -99,6 +100,7 @@ const UserProfilePage = () => {
 
   return (
     <Layout>
+      <PageZoneRenderer pageId="profile" zone="before" />
       <section className="section-padding">
         <div className="container-main max-w-4xl">
           {/* Header */}
@@ -408,6 +410,7 @@ const UserProfilePage = () => {
           )}
         </div>
       </section>
+      <PageZoneRenderer pageId="profile" zone="after" />
     </Layout>
   );
 };

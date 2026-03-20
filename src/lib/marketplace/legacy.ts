@@ -1,0 +1,1391 @@
+/**
+ * Marketplace Data Layer
+ * Manages providers, features, tags, categories, reviews, dog profiles, analytics.
+ * Uses localStorage via contentStore.
+ */
+
+import { contentStore } from "../contentStore";
+import { getAuthenticatedUserId, isSupabaseConfigured, supabase } from "../supabase";
+
+// ═══════════════════════════════════════════
+// TYPE DEFINITIONS
+// ═══════════════════════════════════════════
+
+export interface PlatformFeature {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  inputType: "toggle" | "text" | "number" | "url" | "gallery";
+  includedInBase: boolean;
+  isActive: boolean;
+  order: number;
+}
+
+export interface ProfessionalTag {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface BehaviorTag {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface ServiceCategory {
+  id: string;
+  name: string;
+  slug: string;
+  searchMode: "city" | "region" | "both";
+  parentType?: string;
+  isActive: boolean;
+  order: number;
+}
+
+export interface ProviderReview {
+  id: string;
+  providerId: string;
+  reviewerName: string;
+  rating: number;
+  text: string;
+  date: string;
+  published: boolean;
+}
+
+export interface AnalyticsEvent {
+  id: string;
+  providerId: string;
+  type: "view" | "phone_click" | "whatsapp_click";
+  timestamp: string;
+}
+
+export interface ProviderFeatureAssignment {
+  featureId: string;
+  enabled: boolean;
+  value?: any;
+}
+
+export interface MarketplaceProvider {
+  id: string;
+  slug: string;
+  name: string;
+  categoryId: string;
+  city: string;
+  region: string;
+  shortDescription: string;
+  fullDescription: string;
+  phone: string;
+  whatsapp?: string;
+  coverImage?: string;
+  galleryImages: string[];
+  tags: string[];
+  serviceTypes: string[];
+  features: Record<string, ProviderFeatureAssignment>;
+  isVerified: boolean;
+  isFeatured: boolean;
+  isRecommendedInCity: boolean;
+  isPublished: boolean;
+  instagramEmbed?: string;
+  youtubeEmbed?: string;
+  recommendedOrder?: number;
+  createdAt: string;
+}
+
+export interface DogProfile {
+  id: string;
+  dogName: string;
+  breed: string;
+  age: string;
+  size: "small" | "medium" | "large" | "giant";
+  behaviorIssues: string[];
+  city?: string;
+  region?: string;
+  ownerName?: string;
+  createdAt: string;
+}
+
+// ═══════════════════════════════════════════
+// STORAGE KEYS
+// ═══════════════════════════════════════════
+
+const KEYS = {
+  providers: "mp_providers",
+  features: "mp_features",
+  tags: "mp_tags",
+  behaviorTags: "mp_behavior_tags",
+  categories: "mp_categories",
+  reviews: "mp_reviews",
+  analytics: "mp_analytics",
+  dogProfiles: "mp_dog_profiles",
+};
+
+function generateId(): string {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function slugify(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[^\w\u0590-\u05FF\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+}
+
+// ═══════════════════════════════════════════
+// DEFAULT DATA
+// ═══════════════════════════════════════════
+
+const defaultFeatures: PlatformFeature[] = [
+  { id: "reviews", name: "ביקורות", slug: "reviews", description: "הצגת ביקורות לקוחות בפרופיל", inputType: "toggle", includedInBase: true, isActive: true, order: 1 },
+  { id: "extended_gallery", name: "גלריה מורחבת", slug: "extended-gallery", description: "גלריית תמונות מורחבת (עד 20 תמונות)", inputType: "toggle", includedInBase: false, isActive: true, order: 2 },
+  { id: "video_embed", name: "סרטון מוטמע", slug: "video-embed", description: "הטמעת סרטון מ-Instagram או YouTube", inputType: "toggle", includedInBase: false, isActive: true, order: 3 },
+  { id: "verified_badge", name: "תג מאומת", slug: "verified-badge", description: "תג אימות ירוק בפרופיל ובכרטיס", inputType: "toggle", includedInBase: false, isActive: true, order: 4 },
+  { id: "highlighted_card", name: "כרטיס מודגש", slug: "highlighted-card", description: "כרטיס בולט במדריך השירותים", inputType: "toggle", includedInBase: false, isActive: true, order: 5 },
+  { id: "recommended_city", name: "מומלץ בעיר שלך", slug: "recommended-city", description: "הופעה בסקציית 'מומלצים בעיר שלך'", inputType: "toggle", includedInBase: false, isActive: true, order: 6 },
+  { id: "profile_analytics", name: "סטטיסטיקות פרופיל", slug: "profile-analytics", description: "דשבורד צפיות ולחיצות", inputType: "toggle", includedInBase: false, isActive: true, order: 7 },
+  { id: "additional_services", name: "שירותים נוספים", slug: "additional-services", description: "הצגת שירותים נוספים מעבר לבסיסי", inputType: "toggle", includedInBase: false, isActive: true, order: 8 },
+];
+
+const defaultCategories: ServiceCategory[] = [
+  { id: "trainer", name: "מאלף כלבים", slug: "trainer", searchMode: "region", isActive: true, order: 1 },
+  { id: "boarding", name: "פנסיון / מלון כלבים", slug: "boarding", searchMode: "region", isActive: true, order: 2 },
+  { id: "photographer", name: "צלם חיות מחמד", slug: "photographer", searchMode: "region", isActive: true, order: 3 },
+  { id: "walker", name: "דוג ווקר", slug: "walker", searchMode: "city", isActive: true, order: 4 },
+  { id: "groomer", name: "מטפח כלבים", slug: "groomer", searchMode: "city", isActive: true, order: 5 },
+  { id: "vet", name: "וטרינר", slug: "vet", searchMode: "city", isActive: true, order: 6 },
+  { id: "education", name: "מוסד לימודי", slug: "education", searchMode: "region", parentType: "education", isActive: true, order: 7 },
+];
+
+const defaultTags: ProfessionalTag[] = [
+  { id: "puppies", name: "גורים", slug: "puppies" },
+  { id: "dangerous", name: "כלבים מסוכנים", slug: "dangerous" },
+  { id: "positive", name: "אילוף חיובי", slug: "positive" },
+  { id: "home_boarding", name: "פנסיון ביתי", slug: "home-boarding" },
+  { id: "rehabilitation", name: "שיקום", slug: "rehabilitation" },
+  { id: "anxious", name: "כלבים חרדתיים", slug: "anxious" },
+  { id: "senior", name: "כלבים מבוגרים", slug: "senior" },
+  { id: "large_breeds", name: "גזעים גדולים", slug: "large-breeds" },
+  { id: "small_breeds", name: "גזעים קטנים", slug: "small-breeds" },
+  { id: "grooming_anxious", name: "טיפוח לכלבים חרדתיים", slug: "grooming-anxious" },
+];
+
+const defaultBehaviorTags: BehaviorTag[] = [
+  { id: "separation_anxiety", name: "חרדת נטישה", slug: "separation-anxiety" },
+  { id: "aggression", name: "תוקפנות", slug: "aggression" },
+  { id: "leash_pulling", name: "משיכה ברצועה", slug: "leash-pulling" },
+  { id: "reactivity", name: "ריאקטיביות", slug: "reactivity" },
+  { id: "barking", name: "נביחות", slug: "barking" },
+  { id: "fearfulness", name: "פחדנות", slug: "fearfulness" },
+  { id: "puppy_training", name: "אילוף גורים", slug: "puppy-training" },
+];
+
+const defaultProviders: MarketplaceProvider[] = [
+  {
+    id: "1", slug: "dani-dog-trainer", name: "דני המאלף", categoryId: "trainer",
+    city: "תל אביב", region: "מרכז", shortDescription: "מאלף מוסמך עם 10 שנות ניסיון",
+    fullDescription: "מאלף מוסמך עם 10 שנות ניסיון. מתמחה באילוף גורים ובתיקון בעיות התנהגות. שיטת אילוף חיובית בלבד, עובד עם כל הגזעים והגדלים. מציע אילוף פרטי ובקבוצות.",
+    phone: "050-1234567", whatsapp: "972501234567",
+    coverImage: "", galleryImages: [],
+    tags: ["puppies", "positive", "rehabilitation"],
+    serviceTypes: ["אילוף פרטי", "אילוף קבוצתי", "ייעוץ התנהגותי"],
+    features: { reviews: { featureId: "reviews", enabled: true }, verified_badge: { featureId: "verified_badge", enabled: true }, recommended_city: { featureId: "recommended_city", enabled: true } },
+    isVerified: true, isFeatured: true, isRecommendedInCity: true, isPublished: true,
+    createdAt: "2025-01-15",
+  },
+  {
+    id: "2", slug: "pension-gan-eden", name: "פנסיון גן עדן", categoryId: "boarding",
+    city: "כרמיאל", region: "צפון", shortDescription: "פנסיון בוטיק עם שטחי דשא ירוקים",
+    fullDescription: "פנסיון בוטיק עם שטחי דשא ירוקים, בריכת שחייה לכלבים ומצלמות 24/7. צוות מקצועי ואוהב שמטפל בכלבים כמו במשפחה. מציעים גם שירותי טיפוח ואילוף במקום.",
+    phone: "052-9876543", whatsapp: "972529876543",
+    coverImage: "", galleryImages: [],
+    tags: ["home_boarding", "large_breeds", "anxious"],
+    serviceTypes: ["פנסיון יומי", "פנסיון לילי", "טיפוח"],
+    features: { reviews: { featureId: "reviews", enabled: true }, extended_gallery: { featureId: "extended_gallery", enabled: true } },
+    isVerified: false, isFeatured: false, isRecommendedInCity: false, isPublished: true,
+    createdAt: "2025-02-10",
+  },
+  {
+    id: "3", slug: "dr-sarah-vet", name: "ד״ר שרה וטרינרית", categoryId: "vet",
+    city: "תל אביב", region: "מרכז", shortDescription: "מרפאה וטרינרית מקצועית עם ציוד מתקדם",
+    fullDescription: "מרפאה וטרינרית מקצועית עם ציוד מתקדם. פתוח גם בשבת לשעות חירום. מתמחה בכירורגיה, רפואת שיניים לכלבים ורפואה מונעת.",
+    phone: "03-5551234", whatsapp: "97235551234",
+    coverImage: "", galleryImages: [],
+    tags: ["senior", "large_breeds", "small_breeds"],
+    serviceTypes: ["בדיקות שגרתיות", "כירורגיה", "רפואת שיניים", "חיסונים"],
+    features: { reviews: { featureId: "reviews", enabled: true }, verified_badge: { featureId: "verified_badge", enabled: true }, highlighted_card: { featureId: "highlighted_card", enabled: true } },
+    isVerified: true, isFeatured: true, isRecommendedInCity: true, isPublished: true,
+    createdAt: "2025-01-20",
+  },
+  {
+    id: "4", slug: "michal-dog-walker", name: "מיכל הדוג ווקרית", categoryId: "walker",
+    city: "רמת גן", region: "מרכז", shortDescription: "טיולים יומיים בקבוצות קטנות",
+    fullDescription: "טיולים יומיים בקבוצות קטנות. אוהבת כלבים מעל הכל! מציעה טיולים בפארקים ובשטחים ירוקים, עם דגש על סוציאליזציה חיובית בין הכלבים.",
+    phone: "054-7778899", whatsapp: "",
+    coverImage: "", galleryImages: [],
+    tags: ["puppies", "small_breeds"],
+    serviceTypes: ["טיול בוקר", "טיול צהריים"],
+    features: { reviews: { featureId: "reviews", enabled: true } },
+    isVerified: false, isFeatured: false, isRecommendedInCity: false, isPublished: true,
+    createdAt: "2025-03-05",
+  },
+  {
+    id: "5", slug: "spa-barbie", name: "ספא לכלבים - ברבי", categoryId: "groomer",
+    city: "הרצליה", region: "שרון", shortDescription: "טיפוח מקצועי, רחצה, תספורת וציפורניים",
+    fullDescription: "טיפוח מקצועי, רחצה, תספורת וציפורניים. הכלב שלכם ייצא כמו כוכב! ניסיון של 8 שנים, מתמחה בכל סוגי הפרוות.",
+    phone: "050-3334455", whatsapp: "972503334455",
+    coverImage: "", galleryImages: [],
+    tags: ["grooming_anxious", "small_breeds", "large_breeds"],
+    serviceTypes: ["תספורת", "רחצה", "ציפורניים", "ניקוי אוזניים"],
+    features: { reviews: { featureId: "reviews", enabled: true }, video_embed: { featureId: "video_embed", enabled: true } },
+    isVerified: false, isFeatured: false, isRecommendedInCity: false, isPublished: true,
+    instagramEmbed: "https://www.instagram.com/reel/example",
+    createdAt: "2025-02-20",
+  },
+  {
+    id: "6", slug: "beit-hakelev", name: "בית הכלב - מוסד לימודי", categoryId: "education",
+    city: "רעננה", region: "מרכז", shortDescription: "קורסים מוסמכים לאילוף כלבים",
+    fullDescription: "קורסים מוסמכים לאילוף כלבים, לימודי וטרינריה וטיפול בעזרת בעלי חיים. מוסד מוכר עם צוות מרצים מהשורה הראשונה.",
+    phone: "09-8887766", whatsapp: "",
+    coverImage: "", galleryImages: [],
+    tags: ["positive", "puppies"],
+    serviceTypes: ["קורס אילוף", "לימודי וטרינריה", "הכשרת מאלפים"],
+    features: { reviews: { featureId: "reviews", enabled: true } },
+    isVerified: true, isFeatured: false, isRecommendedInCity: false, isPublished: true,
+    createdAt: "2025-01-10",
+  },
+  {
+    id: "7", slug: "yossi-photographer", name: "יוסי הצלם", categoryId: "photographer",
+    city: "נתניה", region: "שרון", shortDescription: "צילומי חיות מחמד מקצועיים",
+    fullDescription: "צילומי חיות מחמד מקצועיים בסטודיו ובטבע. מומחה בלתפוס את הרגע! עובד עם תאורה טבעית ומציע גם עריכה מקצועית.",
+    phone: "052-1112233", whatsapp: "972521112233",
+    coverImage: "", galleryImages: [],
+    tags: ["puppies", "large_breeds", "small_breeds"],
+    serviceTypes: ["צילום סטודיו", "צילום בטבע", "צילום אירועים"],
+    features: { reviews: { featureId: "reviews", enabled: true }, extended_gallery: { featureId: "extended_gallery", enabled: true }, video_embed: { featureId: "video_embed", enabled: true } },
+    isVerified: false, isFeatured: true, isRecommendedInCity: false, isPublished: true,
+    youtubeEmbed: "https://www.youtube.com/embed/example",
+    createdAt: "2025-03-01",
+  },
+];
+
+const defaultReviews: ProviderReview[] = [
+  { id: "r1", providerId: "1", reviewerName: "יעל כהן", rating: 5, text: "דני עשה פלאים עם הגור שלנו! תוך חודש הוא כבר יודע לשבת ולתת יד.", date: "2025-06-15", published: true },
+  { id: "r2", providerId: "1", reviewerName: "אבי לוי", rating: 4, text: "מאלף מקצועי וסבלני. ממליץ בחום!", date: "2025-07-20", published: true },
+  { id: "r3", providerId: "3", reviewerName: "רונית שמש", rating: 5, text: "ד״ר שרה הצילה את הכלב שלנו. מקצועית ואכפתית.", date: "2025-08-10", published: true },
+  { id: "r4", providerId: "2", reviewerName: "משה דוד", rating: 5, text: "פנסיון מדהים! הכלב חזר שמח ורגוע. נחזור בהחלט!", date: "2025-09-01", published: true },
+];
+
+// ═══════════════════════════════════════════
+// GENERIC CRUD HELPERS
+// ═══════════════════════════════════════════
+
+async function getCollection<T>(key: string, defaults: T[]): Promise<T[]> {
+  const stored = await contentStore.get<T[]>(key);
+  return stored || defaults;
+}
+
+async function saveCollection<T>(key: string, items: T[]): Promise<void> {
+  await contentStore.set(key, items);
+}
+
+function mapFeatureRow(row: {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  input_type: PlatformFeature["inputType"];
+  included_in_base: boolean;
+  is_active: boolean;
+  display_order: number;
+}): PlatformFeature {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    description: row.description,
+    inputType: row.input_type,
+    includedInBase: row.included_in_base,
+    isActive: row.is_active,
+    order: row.display_order,
+  };
+}
+
+function mapTagRow(row: { id: string; name: string; slug: string }): ProfessionalTag {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+  };
+}
+
+function mapBehaviorTagRow(row: { id: string; name: string; slug: string }): BehaviorTag {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+  };
+}
+
+function mapCategoryRow(row: {
+  id: string;
+  name: string;
+  slug: string;
+  search_mode: ServiceCategory["searchMode"];
+  parent_type: string | null;
+  is_active: boolean;
+  display_order: number;
+}): ServiceCategory {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    searchMode: row.search_mode,
+    parentType: row.parent_type ?? undefined,
+    isActive: row.is_active,
+    order: row.display_order,
+  };
+}
+
+function mapProviderRow(row: {
+  id: string;
+  slug: string;
+  name: string;
+  category_id: string;
+  city: string;
+  region: string;
+  short_description: string;
+  full_description: string;
+  phone: string;
+  whatsapp: string | null;
+  cover_image: string | null;
+  gallery_images: string[];
+  tags: string[];
+  service_types: string[];
+  features: unknown;
+  is_verified: boolean;
+  is_featured: boolean;
+  is_recommended_in_city: boolean;
+  is_published: boolean;
+  instagram_embed: string | null;
+  youtube_embed: string | null;
+  recommended_order: number | null;
+  created_at: string;
+}): MarketplaceProvider {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    categoryId: row.category_id,
+    city: row.city,
+    region: row.region,
+    shortDescription: row.short_description,
+    fullDescription: row.full_description,
+    phone: row.phone,
+    whatsapp: row.whatsapp ?? "",
+    coverImage: row.cover_image ?? "",
+    galleryImages: row.gallery_images ?? [],
+    tags: row.tags ?? [],
+    serviceTypes: row.service_types ?? [],
+    features: typeof row.features === "object" && row.features !== null
+      ? (row.features as Record<string, ProviderFeatureAssignment>)
+      : {},
+    isVerified: row.is_verified,
+    isFeatured: row.is_featured,
+    isRecommendedInCity: row.is_recommended_in_city,
+    isPublished: row.is_published,
+    instagramEmbed: row.instagram_embed ?? "",
+    youtubeEmbed: row.youtube_embed ?? "",
+    recommendedOrder: row.recommended_order ?? undefined,
+    createdAt: row.created_at,
+  };
+}
+
+function mapReviewRow(row: {
+  id: string;
+  provider_id: string;
+  reviewer_name: string;
+  rating: number;
+  text: string;
+  review_date: string;
+  published: boolean;
+}): ProviderReview {
+  return {
+    id: row.id,
+    providerId: row.provider_id,
+    reviewerName: row.reviewer_name,
+    rating: row.rating,
+    text: row.text,
+    date: row.review_date,
+    published: row.published,
+  };
+}
+
+// ═══════════════════════════════════════════
+// PROVIDERS
+// ═══════════════════════════════════════════
+
+export async function getProviders(): Promise<MarketplaceProvider[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return getCollection(KEYS.providers, defaultProviders);
+  }
+
+  const { data, error } = await supabase.from("marketplace_providers").select("*").order("created_at", { ascending: true });
+  if (error) {
+    console.error("Failed to load marketplace providers", error);
+    return [];
+  }
+  if (!data || data.length === 0) return [];
+  return data.map(mapProviderRow);
+}
+
+export async function saveProviders(providers: MarketplaceProvider[]): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    await saveCollection(KEYS.providers, providers);
+    return;
+  }
+
+  await supabase.from("marketplace_providers").delete().neq("id", "__none__");
+  if (providers.length === 0) return;
+
+  const { error } = await supabase.from("marketplace_providers").insert(
+    providers.map((provider) => ({
+      id: provider.id,
+      slug: provider.slug,
+      name: provider.name,
+      category_id: provider.categoryId,
+      city: provider.city,
+      region: provider.region,
+      short_description: provider.shortDescription,
+      full_description: provider.fullDescription,
+      phone: provider.phone,
+      whatsapp: provider.whatsapp || null,
+      cover_image: provider.coverImage || null,
+      gallery_images: provider.galleryImages,
+      tags: provider.tags,
+      service_types: provider.serviceTypes,
+      features: provider.features,
+      is_verified: provider.isVerified,
+      is_featured: provider.isFeatured,
+      is_recommended_in_city: provider.isRecommendedInCity,
+      is_published: provider.isPublished,
+      instagram_embed: provider.instagramEmbed || null,
+      youtube_embed: provider.youtubeEmbed || null,
+      recommended_order: provider.recommendedOrder ?? null,
+      created_at: provider.createdAt || new Date().toISOString(),
+    })),
+  );
+
+  if (error) throw error;
+}
+
+export async function getProviderBySlug(slug: string): Promise<MarketplaceProvider | null> {
+  const providers = await getProviders();
+  return providers.find((p) => p.slug === slug) || null;
+}
+
+export async function addProvider(provider: Omit<MarketplaceProvider, "id" | "createdAt">): Promise<MarketplaceProvider> {
+  if (isSupabaseConfigured && supabase) {
+    const id = generateId();
+    const { data, error } = await supabase
+      .from("marketplace_providers")
+      .insert({
+        id,
+        slug: provider.slug,
+        name: provider.name,
+        category_id: provider.categoryId,
+        city: provider.city,
+        region: provider.region,
+        short_description: provider.shortDescription,
+        full_description: provider.fullDescription,
+        phone: provider.phone,
+        whatsapp: provider.whatsapp || null,
+        cover_image: provider.coverImage || null,
+        gallery_images: provider.galleryImages,
+        tags: provider.tags,
+        service_types: provider.serviceTypes,
+        features: provider.features,
+        is_verified: provider.isVerified,
+        is_featured: provider.isFeatured,
+        is_recommended_in_city: provider.isRecommendedInCity,
+        is_published: provider.isPublished,
+        instagram_embed: provider.instagramEmbed || null,
+        youtube_embed: provider.youtubeEmbed || null,
+        recommended_order: provider.recommendedOrder ?? null,
+      })
+      .select("*")
+      .single();
+
+    if (error) throw error;
+    return mapProviderRow(data);
+  }
+
+  const providers = await getProviders();
+  const newProvider: MarketplaceProvider = {
+    ...provider,
+    id: generateId(),
+    createdAt: new Date().toISOString().split("T")[0],
+  };
+  providers.push(newProvider);
+  await saveProviders(providers);
+  return newProvider;
+}
+
+export async function updateProvider(id: string, updates: Partial<MarketplaceProvider>): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const payload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (updates.slug !== undefined) payload.slug = updates.slug;
+    if (updates.name !== undefined) payload.name = updates.name;
+    if (updates.categoryId !== undefined) payload.category_id = updates.categoryId;
+    if (updates.city !== undefined) payload.city = updates.city;
+    if (updates.region !== undefined) payload.region = updates.region;
+    if (updates.shortDescription !== undefined) payload.short_description = updates.shortDescription;
+    if (updates.fullDescription !== undefined) payload.full_description = updates.fullDescription;
+    if (updates.phone !== undefined) payload.phone = updates.phone;
+    if (updates.whatsapp !== undefined) payload.whatsapp = updates.whatsapp || null;
+    if (updates.coverImage !== undefined) payload.cover_image = updates.coverImage || null;
+    if (updates.galleryImages !== undefined) payload.gallery_images = updates.galleryImages;
+    if (updates.tags !== undefined) payload.tags = updates.tags;
+    if (updates.serviceTypes !== undefined) payload.service_types = updates.serviceTypes;
+    if (updates.features !== undefined) payload.features = updates.features;
+    if (updates.isVerified !== undefined) payload.is_verified = updates.isVerified;
+    if (updates.isFeatured !== undefined) payload.is_featured = updates.isFeatured;
+    if (updates.isRecommendedInCity !== undefined) payload.is_recommended_in_city = updates.isRecommendedInCity;
+    if (updates.isPublished !== undefined) payload.is_published = updates.isPublished;
+    if (updates.instagramEmbed !== undefined) payload.instagram_embed = updates.instagramEmbed || null;
+    if (updates.youtubeEmbed !== undefined) payload.youtube_embed = updates.youtubeEmbed || null;
+    if (updates.recommendedOrder !== undefined) payload.recommended_order = updates.recommendedOrder ?? null;
+    if (updates.createdAt !== undefined) payload.created_at = updates.createdAt;
+
+    const { error } = await supabase.from("marketplace_providers").update(payload).eq("id", id);
+    if (error) throw error;
+    return;
+  }
+
+  const providers = await getProviders();
+  const idx = providers.findIndex((p) => p.id === id);
+  if (idx !== -1) {
+    providers[idx] = { ...providers[idx], ...updates };
+    await saveProviders(providers);
+  }
+}
+
+export async function deleteProvider(id: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from("marketplace_providers").delete().eq("id", id);
+    if (error) throw error;
+    return;
+  }
+
+  const providers = await getProviders();
+  await saveProviders(providers.filter((p) => p.id !== id));
+}
+
+// ═══════════════════════════════════════════
+// FEATURES
+// ═══════════════════════════════════════════
+
+export async function getFeatures(): Promise<PlatformFeature[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return getCollection(KEYS.features, defaultFeatures);
+  }
+
+  const { data, error } = await supabase.from("marketplace_features").select("*").order("display_order", { ascending: true });
+  if (error) {
+    console.error("Failed to load marketplace features", error);
+    return [];
+  }
+  if (!data || data.length === 0) return [];
+  return data.map(mapFeatureRow);
+}
+
+export async function saveFeatures(features: PlatformFeature[]): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    await saveCollection(KEYS.features, features);
+    return;
+  }
+
+  await supabase.from("marketplace_features").delete().neq("id", "__none__");
+  if (features.length === 0) return;
+
+  const { error } = await supabase.from("marketplace_features").insert(
+    features.map((feature) => ({
+      id: feature.id,
+      name: feature.name,
+      slug: feature.slug,
+      description: feature.description,
+      input_type: feature.inputType,
+      included_in_base: feature.includedInBase,
+      is_active: feature.isActive,
+      display_order: feature.order,
+    })),
+  );
+
+  if (error) throw error;
+}
+
+export async function addFeature(feature: Omit<PlatformFeature, "id">): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from("marketplace_features").insert({
+      id: generateId(),
+      name: feature.name,
+      slug: feature.slug,
+      description: feature.description,
+      input_type: feature.inputType,
+      included_in_base: feature.includedInBase,
+      is_active: feature.isActive,
+      display_order: feature.order,
+    });
+    if (error) throw error;
+    return;
+  }
+
+  const features = await getFeatures();
+  features.push({ ...feature, id: generateId() });
+  await saveFeatures(features);
+}
+
+export async function updateFeature(id: string, updates: Partial<PlatformFeature>): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const payload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (updates.name !== undefined) payload.name = updates.name;
+    if (updates.slug !== undefined) payload.slug = updates.slug;
+    if (updates.description !== undefined) payload.description = updates.description;
+    if (updates.inputType !== undefined) payload.input_type = updates.inputType;
+    if (updates.includedInBase !== undefined) payload.included_in_base = updates.includedInBase;
+    if (updates.isActive !== undefined) payload.is_active = updates.isActive;
+    if (updates.order !== undefined) payload.display_order = updates.order;
+
+    const { error } = await supabase.from("marketplace_features").update(payload).eq("id", id);
+    if (error) throw error;
+    return;
+  }
+
+  const features = await getFeatures();
+  const idx = features.findIndex((f) => f.id === id);
+  if (idx !== -1) {
+    features[idx] = { ...features[idx], ...updates };
+    await saveFeatures(features);
+  }
+}
+
+export async function deleteFeature(id: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from("marketplace_features").delete().eq("id", id);
+    if (error) throw error;
+    return;
+  }
+
+  const features = await getFeatures();
+  await saveFeatures(features.filter((f) => f.id !== id));
+}
+
+// ═══════════════════════════════════════════
+// TAGS
+// ═══════════════════════════════════════════
+
+export async function getTags(): Promise<ProfessionalTag[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return getCollection(KEYS.tags, defaultTags);
+  }
+
+  const { data, error } = await supabase.from("marketplace_tags").select("*").order("created_at", { ascending: true });
+  if (error) {
+    console.error("Failed to load marketplace tags", error);
+    return [];
+  }
+  if (!data || data.length === 0) return [];
+  return data.map(mapTagRow);
+}
+
+export async function saveTags(tags: ProfessionalTag[]): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    await saveCollection(KEYS.tags, tags);
+    return;
+  }
+
+  await supabase.from("marketplace_tags").delete().neq("id", "__none__");
+  if (tags.length === 0) return;
+
+  const { error } = await supabase.from("marketplace_tags").insert(tags);
+  if (error) throw error;
+}
+
+export async function addTag(tag: Omit<ProfessionalTag, "id">): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from("marketplace_tags").insert({ ...tag, id: generateId() });
+    if (error) throw error;
+    return;
+  }
+
+  const tags = await getTags();
+  tags.push({ ...tag, id: generateId() });
+  await saveTags(tags);
+}
+
+export async function updateTag(id: string, updates: Partial<ProfessionalTag>): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const payload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (updates.name !== undefined) payload.name = updates.name;
+    if (updates.slug !== undefined) payload.slug = updates.slug;
+
+    const { error } = await supabase.from("marketplace_tags").update(payload).eq("id", id);
+    if (error) throw error;
+    return;
+  }
+
+  const tags = await getTags();
+  const idx = tags.findIndex((t) => t.id === id);
+  if (idx !== -1) {
+    tags[idx] = { ...tags[idx], ...updates };
+    await saveTags(tags);
+  }
+}
+
+export async function deleteTag(id: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from("marketplace_tags").delete().eq("id", id);
+    if (error) throw error;
+    return;
+  }
+
+  const tags = await getTags();
+  await saveTags(tags.filter((t) => t.id !== id));
+}
+
+// ═══════════════════════════════════════════
+// BEHAVIOR TAGS
+// ═══════════════════════════════════════════
+
+export async function getBehaviorTags(): Promise<BehaviorTag[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return getCollection(KEYS.behaviorTags, defaultBehaviorTags);
+  }
+
+  const { data, error } = await supabase
+    .from("marketplace_behavior_tags")
+    .select("*")
+    .order("created_at", { ascending: true });
+  if (error) {
+    console.error("Failed to load behavior tags", error);
+    return [];
+  }
+  if (!data || data.length === 0) return [];
+  return data.map(mapBehaviorTagRow);
+}
+
+export async function saveBehaviorTags(tags: BehaviorTag[]): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    await saveCollection(KEYS.behaviorTags, tags);
+    return;
+  }
+
+  await supabase.from("marketplace_behavior_tags").delete().neq("id", "__none__");
+  if (tags.length === 0) return;
+
+  const { error } = await supabase.from("marketplace_behavior_tags").insert(tags);
+  if (error) throw error;
+}
+
+export async function addBehaviorTag(tag: Omit<BehaviorTag, "id">): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from("marketplace_behavior_tags").insert({ ...tag, id: generateId() });
+    if (error) throw error;
+    return;
+  }
+
+  const tags = await getBehaviorTags();
+  tags.push({ ...tag, id: generateId() });
+  await saveBehaviorTags(tags);
+}
+
+export async function deleteBehaviorTag(id: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from("marketplace_behavior_tags").delete().eq("id", id);
+    if (error) throw error;
+    return;
+  }
+
+  const tags = await getBehaviorTags();
+  await saveBehaviorTags(tags.filter((t) => t.id !== id));
+}
+
+// ═══════════════════════════════════════════
+// CATEGORIES
+// ═══════════════════════════════════════════
+
+export async function getCategories(): Promise<ServiceCategory[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return getCollection(KEYS.categories, defaultCategories);
+  }
+
+  const { data, error } = await supabase
+    .from("marketplace_categories")
+    .select("*")
+    .order("display_order", { ascending: true });
+  if (error) {
+    console.error("Failed to load marketplace categories", error);
+    return [];
+  }
+  if (!data || data.length === 0) return [];
+  return data.map(mapCategoryRow);
+}
+
+export async function saveCategories(categories: ServiceCategory[]): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    await saveCollection(KEYS.categories, categories);
+    return;
+  }
+
+  await supabase.from("marketplace_categories").delete().neq("id", "__none__");
+  if (categories.length === 0) return;
+
+  const { error } = await supabase.from("marketplace_categories").insert(
+    categories.map((category) => ({
+      id: category.id,
+      name: category.name,
+      slug: category.slug,
+      search_mode: category.searchMode,
+      parent_type: category.parentType || null,
+      is_active: category.isActive,
+      display_order: category.order,
+    })),
+  );
+  if (error) throw error;
+}
+
+export async function addCategory(cat: Omit<ServiceCategory, "id">): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from("marketplace_categories").insert({
+      id: generateId(),
+      name: cat.name,
+      slug: cat.slug,
+      search_mode: cat.searchMode,
+      parent_type: cat.parentType || null,
+      is_active: cat.isActive,
+      display_order: cat.order,
+    });
+    if (error) throw error;
+    return;
+  }
+
+  const cats = await getCategories();
+  cats.push({ ...cat, id: generateId() });
+  await saveCategories(cats);
+}
+
+export async function updateCategory(id: string, updates: Partial<ServiceCategory>): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const payload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (updates.name !== undefined) payload.name = updates.name;
+    if (updates.slug !== undefined) payload.slug = updates.slug;
+    if (updates.searchMode !== undefined) payload.search_mode = updates.searchMode;
+    if (updates.parentType !== undefined) payload.parent_type = updates.parentType || null;
+    if (updates.isActive !== undefined) payload.is_active = updates.isActive;
+    if (updates.order !== undefined) payload.display_order = updates.order;
+
+    const { error } = await supabase.from("marketplace_categories").update(payload).eq("id", id);
+    if (error) throw error;
+    return;
+  }
+
+  const cats = await getCategories();
+  const idx = cats.findIndex((c) => c.id === id);
+  if (idx !== -1) {
+    cats[idx] = { ...cats[idx], ...updates };
+    await saveCategories(cats);
+  }
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from("marketplace_categories").delete().eq("id", id);
+    if (error) throw error;
+    return;
+  }
+
+  const cats = await getCategories();
+  await saveCategories(cats.filter((c) => c.id !== id));
+}
+
+// ═══════════════════════════════════════════
+// REVIEWS
+// ═══════════════════════════════════════════
+
+export async function getReviews(): Promise<ProviderReview[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return getCollection(KEYS.reviews, defaultReviews);
+  }
+
+  const { data, error } = await supabase.from("marketplace_reviews").select("*").order("created_at", { ascending: false });
+  if (error) {
+    console.error("Failed to load marketplace reviews", error);
+    return [];
+  }
+  if (!data || data.length === 0) return [];
+  return data.map(mapReviewRow);
+}
+
+export async function saveReviews(reviews: ProviderReview[]): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    await saveCollection(KEYS.reviews, reviews);
+    return;
+  }
+
+  await supabase.from("marketplace_reviews").delete().neq("id", "__none__");
+  if (reviews.length === 0) return;
+
+  const { error } = await supabase.from("marketplace_reviews").insert(
+    reviews.map((review) => ({
+      id: review.id,
+      provider_id: review.providerId,
+      reviewer_name: review.reviewerName,
+      rating: review.rating,
+      text: review.text,
+      review_date: review.date,
+      published: review.published,
+    })),
+  );
+  if (error) throw error;
+}
+
+export async function getReviewsByProvider(providerId: string): Promise<ProviderReview[]> {
+  const reviews = await getReviews();
+  return reviews.filter((r) => r.providerId === providerId && r.published);
+}
+
+export async function addReview(review: Omit<ProviderReview, "id">): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from("marketplace_reviews").insert({
+      id: generateId(),
+      provider_id: review.providerId,
+      reviewer_name: review.reviewerName,
+      rating: review.rating,
+      text: review.text,
+      review_date: review.date,
+      published: review.published,
+    });
+    if (error) throw error;
+    return;
+  }
+
+  const reviews = await getReviews();
+  reviews.push({ ...review, id: generateId() });
+  await saveReviews(reviews);
+}
+
+export async function updateReview(id: string, updates: Partial<ProviderReview>): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const payload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (updates.providerId !== undefined) payload.provider_id = updates.providerId;
+    if (updates.reviewerName !== undefined) payload.reviewer_name = updates.reviewerName;
+    if (updates.rating !== undefined) payload.rating = updates.rating;
+    if (updates.text !== undefined) payload.text = updates.text;
+    if (updates.date !== undefined) payload.review_date = updates.date;
+    if (updates.published !== undefined) payload.published = updates.published;
+
+    const { error } = await supabase.from("marketplace_reviews").update(payload).eq("id", id);
+    if (error) throw error;
+    return;
+  }
+
+  const reviews = await getReviews();
+  const idx = reviews.findIndex((r) => r.id === id);
+  if (idx !== -1) {
+    reviews[idx] = { ...reviews[idx], ...updates };
+    await saveReviews(reviews);
+  }
+}
+
+export async function deleteReview(id: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from("marketplace_reviews").delete().eq("id", id);
+    if (error) throw error;
+    return;
+  }
+
+  const reviews = await getReviews();
+  await saveReviews(reviews.filter((r) => r.id !== id));
+}
+
+// ═══════════════════════════════════════════
+// ANALYTICS
+// ═══════════════════════════════════════════
+
+export async function getAnalytics(): Promise<AnalyticsEvent[]> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from("analytics_events")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Failed to load analytics events", error);
+      return [];
+    }
+
+    return (data ?? []).map((event) => ({
+      id: event.id,
+      providerId: event.provider_id,
+      type: event.event_type,
+      timestamp: event.created_at,
+    }));
+  }
+
+  return getCollection(KEYS.analytics, []);
+}
+
+export async function trackEvent(providerId: string, type: AnalyticsEvent["type"]): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from("analytics_events").insert({
+      id: generateId(),
+      provider_id: providerId,
+      event_type: type,
+    });
+    if (error) {
+      console.error("Failed to track analytics event", error);
+      throw error;
+    }
+    return;
+  }
+
+  const events = await getAnalytics();
+  events.push({
+    id: generateId(),
+    providerId,
+    type,
+    timestamp: new Date().toISOString(),
+  });
+  await saveCollection(KEYS.analytics, events);
+}
+
+export async function getProviderStats(providerId: string): Promise<{ views: number; phoneClicks: number; whatsappClicks: number }> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from("analytics_events")
+      .select("event_type")
+      .eq("provider_id", providerId);
+
+    if (error) {
+      console.error("Failed to load provider analytics stats", error);
+      return { views: 0, phoneClicks: 0, whatsappClicks: 0 };
+    }
+
+    const providerEvents = data ?? [];
+    return {
+      views: providerEvents.filter((e) => e.event_type === "view").length,
+      phoneClicks: providerEvents.filter((e) => e.event_type === "phone_click").length,
+      whatsappClicks: providerEvents.filter((e) => e.event_type === "whatsapp_click").length,
+    };
+  }
+
+  const events = await getAnalytics();
+  const providerEvents = events.filter((e) => e.providerId === providerId);
+  return {
+    views: providerEvents.filter((e) => e.type === "view").length,
+    phoneClicks: providerEvents.filter((e) => e.type === "phone_click").length,
+    whatsappClicks: providerEvents.filter((e) => e.type === "whatsapp_click").length,
+  };
+}
+
+// ═══════════════════════════════════════════
+// DOG PROFILES
+// ═══════════════════════════════════════════
+
+export async function getDogProfiles(): Promise<DogProfile[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return getCollection(KEYS.dogProfiles, []);
+  }
+
+  const userId = await getAuthenticatedUserId();
+  if (!userId) return [];
+
+  const { data, error } = await supabase
+    .from("dog_profiles")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Failed to load dog profiles", error);
+    return [];
+  }
+
+  return (data ?? []).map((profile) => ({
+    id: profile.id,
+    dogName: profile.dog_name,
+    breed: profile.breed ?? "",
+    age: profile.age ?? "",
+    size: profile.size,
+    behaviorIssues: profile.behavior_issues ?? [],
+    city: profile.city ?? "",
+    region: profile.region ?? "",
+    ownerName: profile.owner_name ?? "",
+    createdAt: profile.created_at,
+  }));
+}
+
+export async function saveDogProfiles(profiles: DogProfile[]): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const userId = await getAuthenticatedUserId();
+    if (!userId) throw new Error("You must be logged in to save dog profiles.");
+
+    const { error: deleteError } = await supabase.from("dog_profiles").delete().eq("user_id", userId);
+    if (deleteError) {
+      console.error("Failed to reset dog profiles", deleteError);
+      throw deleteError;
+    }
+
+    if (profiles.length === 0) return;
+
+    const { error } = await supabase.from("dog_profiles").insert(
+      profiles.map((profile) => ({
+        id: profile.id,
+        user_id: userId,
+        dog_name: profile.dogName,
+        breed: profile.breed || null,
+        age: profile.age || null,
+        size: profile.size,
+        behavior_issues: profile.behaviorIssues,
+        city: profile.city || null,
+        region: profile.region || null,
+        owner_name: profile.ownerName || null,
+        created_at: profile.createdAt || new Date().toISOString(),
+      })),
+    );
+
+    if (error) {
+      console.error("Failed to save dog profiles", error);
+      throw error;
+    }
+    return;
+  }
+
+  await saveCollection(KEYS.dogProfiles, profiles);
+}
+
+export async function addDogProfile(profile: Omit<DogProfile, "id" | "createdAt">): Promise<DogProfile> {
+  if (!isSupabaseConfigured || !supabase) {
+    const profiles = await getDogProfiles();
+    const newProfile: DogProfile = {
+      ...profile,
+      id: generateId(),
+      createdAt: new Date().toISOString().split("T")[0],
+    };
+    profiles.push(newProfile);
+    await saveDogProfiles(profiles);
+    return newProfile;
+  }
+
+  const userId = await getAuthenticatedUserId();
+  if (!userId) throw new Error("You must be logged in to add a dog profile.");
+
+  const { data, error } = await supabase
+    .from("dog_profiles")
+    .insert({
+      user_id: userId,
+      dog_name: profile.dogName,
+      breed: profile.breed || null,
+      age: profile.age || null,
+      size: profile.size,
+      behavior_issues: profile.behaviorIssues,
+      city: profile.city || null,
+      region: profile.region || null,
+      owner_name: profile.ownerName || null,
+    })
+    .select("*")
+    .single();
+
+  if (error) {
+    console.error("Failed to add dog profile", error);
+    throw error;
+  }
+
+  return {
+    id: data.id,
+    dogName: data.dog_name,
+    breed: data.breed ?? "",
+    age: data.age ?? "",
+    size: data.size,
+    behaviorIssues: data.behavior_issues ?? [],
+    city: data.city ?? "",
+    region: data.region ?? "",
+    ownerName: data.owner_name ?? "",
+    createdAt: data.created_at,
+  };
+}
+
+export async function updateDogProfile(id: string, updates: Partial<DogProfile>): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase
+      .from("dog_profiles")
+      .update({
+        dog_name: updates.dogName,
+        breed: updates.breed || null,
+        age: updates.age || null,
+        size: updates.size,
+        behavior_issues: updates.behaviorIssues,
+        city: updates.city || null,
+        region: updates.region || null,
+        owner_name: updates.ownerName || null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+
+    if (error) {
+      console.error("Failed to update dog profile", error);
+      throw error;
+    }
+    return;
+  }
+
+  const profiles = await getDogProfiles();
+  const idx = profiles.findIndex((p) => p.id === id);
+  if (idx !== -1) {
+    profiles[idx] = { ...profiles[idx], ...updates };
+    await saveDogProfiles(profiles);
+  }
+}
+
+export async function deleteDogProfile(id: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.from("dog_profiles").delete().eq("id", id);
+    if (error) {
+      console.error("Failed to delete dog profile", error);
+      throw error;
+    }
+    return;
+  }
+
+  const profiles = await getDogProfiles();
+  await saveDogProfiles(profiles.filter((p) => p.id !== id));
+}
+
+// ═══════════════════════════════════════════
+// SMART MATCHING / RECOMMENDATIONS
+// ═══════════════════════════════════════════
+
+export interface ScoredProvider {
+  provider: MarketplaceProvider;
+  score: number;
+  maxScore: number;
+  matchReasons: string[];
+}
+
+export async function getRecommendedProviders(options?: {
+  city?: string;
+  region?: string;
+  dogProfile?: DogProfile;
+  limit?: number;
+}): Promise<ScoredProvider[]> {
+  const providers = await getProviders();
+  
+  const limit = options?.limit || 6;
+
+  // Calculate max possible score
+  let maxScore = 10; // featured(5) + recommended(3) + verified(2)
+  if (options?.city) maxScore += 4;
+  if (options?.region) maxScore += 2;
+  if (options?.dogProfile) {
+    const behaviorToTag: Record<string, string[]> = {
+      separation_anxiety: ["anxious"],
+      aggression: ["dangerous"],
+      fearfulness: ["anxious"],
+      puppy_training: ["puppies", "positive"],
+      leash_pulling: ["positive"],
+      reactivity: ["rehabilitation"],
+      barking: ["positive"],
+    };
+    for (const issue of options.dogProfile.behaviorIssues) {
+      const matchingTags = behaviorToTag[issue] || [];
+      maxScore += matchingTags.length * 3;
+    }
+  }
+
+  let scored = providers
+    .filter((p) => p.isPublished)
+    .map((p) => {
+      let score = 0;
+      const matchReasons: string[] = [];
+
+      if (p.isFeatured) { score += 5; matchReasons.push("נותן שירות מוביל ⭐"); }
+      if (p.isRecommendedInCity) { score += 3; matchReasons.push("מומלץ באזור שלך"); }
+      if (p.isVerified) { score += 2; matchReasons.push("מאומת ✓"); }
+
+      if (options?.city && p.city === options.city) {
+        score += 4;
+        matchReasons.push(`נמצא ב${options.city}`);
+      }
+      if (options?.region && p.region === options.region) {
+        score += 2;
+        matchReasons.push(`באזור ${options.region}`);
+      }
+
+      if (options?.dogProfile) {
+        const behaviorToTag: Record<string, string[]> = {
+          separation_anxiety: ["anxious"],
+          aggression: ["dangerous"],
+          fearfulness: ["anxious"],
+          puppy_training: ["puppies", "positive"],
+          leash_pulling: ["positive"],
+          reactivity: ["rehabilitation"],
+          barking: ["positive"],
+        };
+
+        const behaviorLabels: Record<string, string> = {
+          separation_anxiety: "חרדת נטישה",
+          aggression: "תוקפנות",
+          fearfulness: "פחדנות",
+          puppy_training: "אילוף גורים",
+          leash_pulling: "משיכה ברצועה",
+          reactivity: "ריאקטיביות",
+          barking: "נביחות",
+        };
+
+        for (const issue of options.dogProfile.behaviorIssues) {
+          const matchingTags = behaviorToTag[issue] || [];
+          for (const tagId of matchingTags) {
+            if (p.tags.includes(tagId)) {
+              score += 3;
+              matchReasons.push(`מתאים ל${behaviorLabels[issue] || issue}`);
+            }
+          }
+        }
+      }
+
+      return { provider: p, score, maxScore, matchReasons };
+    });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, limit);
+}
+
+export async function getRecommendedInCity(city: string): Promise<MarketplaceProvider[]> {
+  const providers = await getProviders();
+  return providers
+    .filter((p) => p.isPublished && p.isRecommendedInCity && p.city === city)
+    .sort((a, b) => (a.recommendedOrder || 999) - (b.recommendedOrder || 999));
+}
+
+// ═══════════════════════════════════════════
+// HELPER: Check if provider has feature enabled
+// ═══════════════════════════════════════════
+
+export function providerHasFeature(provider: MarketplaceProvider, featureId: string): boolean {
+  const assignment = provider.features[featureId];
+  return assignment?.enabled === true;
+}
+
+export { slugify, generateId };

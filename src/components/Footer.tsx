@@ -27,10 +27,12 @@ const Footer = () => {
   const [brandName, setBrandName] = useState("PAWMATE");
 
   useEffect(() => {
-    setFooter(getFooterSettings());
-    const nav = getNavSettings();
-    setLogoUrl(nav.logoUrl || "");
-    setBrandName(nav.brandName || "PAWMATE");
+    void (async () => {
+      setFooter(await getFooterSettings());
+      const nav = await getNavSettings();
+      setLogoUrl(nav.logoUrl || "");
+      setBrandName(nav.brandName || "PAWMATE");
+    })();
   }, []);
 
   const quickLinks = footer.quickLinks?.length ? footer.quickLinks : defaultQuickLinks;

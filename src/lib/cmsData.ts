@@ -1,15 +1,10 @@
-/**
- * CMS Data Manager — manages products, blogs, services and images.
- * Uses localStorage now, swap to Supabase by replacing the store methods.
- */
-
 import { contentStore } from "./contentStore";
+import { isSupabaseConfigured, supabase } from "./supabase";
 import type { Product, ProductReview } from "@/data/products";
 import type { BlogArticle } from "@/data/blogArticles";
 import { allProducts as defaultProducts } from "@/data/products";
 import { articles as defaultArticles } from "@/data/blogArticles";
 
-// ── Service Provider type ──
 export interface ServiceProvider {
   id: string;
   name: string;
@@ -20,7 +15,6 @@ export interface ServiceProvider {
   description: string;
 }
 
-// ── Site Images type ──
 export interface SiteImage {
   key: string;
   label: string;
@@ -32,90 +26,271 @@ const ARTICLES_KEY = "cms_articles";
 const SERVICES_KEY = "cms_services";
 const IMAGES_KEY = "cms_images";
 
-// Default service providers
 const defaultServices: ServiceProvider[] = [
-  { id: "1", name: "דני המאלף", profession: "מאלף כלבים", location: "מרכז", phone: "050-1234567", whatsapp: "972501234567", description: "מאלף מוסמך עם 10 שנות ניסיון. מתמחה באילוף גורים ובתיקון בעיות התנהגות." },
-  { id: "2", name: "פנסיון גן עדן", profession: "פנסיון / מלון כלבים", location: "צפון", phone: "052-9876543", whatsapp: "972529876543", description: "פנסיון בוטיק עם שטחי דשא ירוקים, בריכת שחייה לכלבים ומצלמות 24/7." },
-  { id: "3", name: "ד״ר שרה וטרינרית", profession: "וטרינר", location: "תל אביב", phone: "03-5551234", whatsapp: "97235551234", description: "מרפאה וטרינרית מקצועית עם ציוד מתקדם. פתוח גם בשבת לשעות חירום." },
-  { id: "4", name: "מיכל הדוג ווקרית", profession: "דוג ווקר", location: "רמת גן", phone: "054-7778899", description: "טיולים יומיים בקבוצות קטנות. אוהבת כלבים מעל הכל!" },
-  { id: "5", name: "ספא לכלבים - ברבי", profession: "מטפח כלבים", location: "הרצליה", phone: "050-3334455", whatsapp: "972503334455", description: "טיפוח מקצועי, רחצה, תספורת וציפורניים. הכלב שלכם ייצא כמו כוכב!" },
-  { id: "6", name: "לימודי אילוף - בית הכלב", profession: "מוסד לימודי", location: "מרכז", phone: "09-8887766", description: "קורסים מוסמכים לאילוף כלבים, לימודי וטרינריה וטיפול בעזרת בעלי חיים." },
-  { id: "7", name: "יוסי הצלם", profession: "צלם חיות מחמד", location: "שרון", phone: "052-1112233", whatsapp: "972521112233", description: "צילומי חיות מחמד מקצועיים בסטודיו ובטבע. מומחה בלתפוס את הרגע!" },
+  { id: "1", name: "??? ?????", profession: "???? ?????", location: "????", phone: "050-1234567", whatsapp: "972501234567", description: "???? ????? ?? 10 ???? ??????. ????? ?????? ????? ??????? ????? ???????." },
+  { id: "2", name: "?????? ?? ???", profession: "?????? / ???? ?????", location: "????", phone: "052-9876543", whatsapp: "972529876543", description: "?????? ????? ?? ???? ??? ??????, ????? ????? ?????? ??????? 24/7." },
+  { id: "3", name: "??? ??? ????????", profession: "??????", location: "?? ????", phone: "03-5551234", whatsapp: "97235551234", description: "????? ???????? ??????? ?? ???? ?????. ???? ?? ???? ????? ?????." },
+  { id: "4", name: "???? ???? ??????", profession: "??? ????", location: "??? ??", phone: "054-7778899", description: "?????? ?????? ??????? ?????. ????? ????? ??? ???!" },
+  { id: "5", name: "??? ?????? - ????", profession: "???? ?????", location: "??????", phone: "050-3334455", whatsapp: "972503334455", description: "????? ??????, ????, ?????? ??????????. ???? ???? ???? ??? ????!" },
+  { id: "6", name: "?????? ????? - ??? ????", profession: "???? ??????", location: "????", phone: "09-8887766", description: "?????? ??????? ?????? ?????, ?????? ???????? ?????? ????? ???? ????." },
+  { id: "7", name: "???? ????", profession: "??? ???? ????", location: "????", phone: "052-1112233", whatsapp: "972521112233", description: "?????? ???? ???? ???????? ??????? ?????. ????? ?????? ?? ????!" },
 ];
 
-// Default site images
 const defaultImages: SiteImage[] = [
-  { key: "hero", label: "תמונת Hero ראשית", url: "" },
-  { key: "about_team", label: "תמונת צוות - אודות", url: "" },
+  { key: "hero", label: "????? Hero ?????", url: "" },
+  { key: "about_team", label: "????? ???? - ?????", url: "" },
 ];
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-// ── Products ──
+function mapProductRow(row: {
+  image: string;
+  title: string;
+  description: string;
+  price: string;
+  slug: string;
+  category: string;
+  long_description: string;
+  features: string[];
+  reviews: unknown;
+}): Product {
+  return {
+    image: row.image,
+    title: row.title,
+    description: row.description,
+    price: row.price,
+    slug: row.slug,
+    category: row.category,
+    longDescription: row.long_description,
+    features: row.features ?? [],
+    reviews: Array.isArray(row.reviews) ? (row.reviews as ProductReview[]) : [],
+  };
+}
+
+function mapArticleRow(row: {
+  image: string;
+  title: string;
+  excerpt: string;
+  slug: string;
+  read_time: string;
+  author: string;
+  author_emoji: string;
+  content: string[];
+}): BlogArticle {
+  return {
+    image: row.image,
+    title: row.title,
+    excerpt: row.excerpt,
+    slug: row.slug,
+    readTime: row.read_time,
+    author: row.author,
+    authorEmoji: row.author_emoji,
+    content: row.content ?? [],
+  };
+}
+
 export async function getProducts(): Promise<Product[]> {
-  const stored = await contentStore.get<Product[]>(PRODUCTS_KEY);
-  return stored || defaultProducts;
+  if (!isSupabaseConfigured || !supabase) {
+    const stored = await contentStore.get<Product[]>(PRODUCTS_KEY);
+    return stored || defaultProducts;
+  }
+
+  const { data, error } = await supabase.from("products").select("*").order("created_at", { ascending: true });
+  if (error) {
+    console.error("Failed to load products", error);
+    return [];
+  }
+  if (!data || data.length === 0) return [];
+  return data.map(mapProductRow);
 }
 
 export async function saveProducts(products: Product[]): Promise<void> {
-  await contentStore.set(PRODUCTS_KEY, products);
+  if (!isSupabaseConfigured || !supabase) {
+    await contentStore.set(PRODUCTS_KEY, products);
+    return;
+  }
+
+  await supabase.from("products").delete().neq("slug", "__none__");
+  const { error } = await supabase.from("products").insert(
+    products.map((product) => ({
+      slug: product.slug,
+      image: product.image,
+      title: product.title,
+      description: product.description,
+      price: product.price,
+      category: product.category,
+      long_description: product.longDescription,
+      features: product.features,
+      reviews: product.reviews,
+    })),
+  );
+  if (error) throw error;
 }
 
 export async function addProduct(product: Omit<Product, "reviews"> & { reviews?: ProductReview[] }): Promise<void> {
-  const products = await getProducts();
-  products.push({ ...product, reviews: product.reviews || [] });
-  await saveProducts(products);
+  if (!isSupabaseConfigured || !supabase) {
+    const products = await getProducts();
+    products.push({ ...product, reviews: product.reviews || [] });
+    await saveProducts(products);
+    return;
+  }
+
+  const { error } = await supabase.from("products").insert({
+    slug: product.slug,
+    image: product.image,
+    title: product.title,
+    description: product.description,
+    price: product.price,
+    category: product.category,
+    long_description: product.longDescription,
+    features: product.features,
+    reviews: product.reviews || [],
+  });
+  if (error) throw error;
 }
 
 export async function updateProduct(slug: string, updates: Partial<Product>): Promise<void> {
-  const products = await getProducts();
-  const idx = products.findIndex((p) => p.slug === slug);
-  if (idx !== -1) {
-    products[idx] = { ...products[idx], ...updates };
-    await saveProducts(products);
+  if (!isSupabaseConfigured || !supabase) {
+    const products = await getProducts();
+    const idx = products.findIndex((p) => p.slug === slug);
+    if (idx !== -1) {
+      products[idx] = { ...products[idx], ...updates };
+      await saveProducts(products);
+    }
+    return;
   }
+
+  const payload: Record<string, unknown> = {
+    updated_at: new Date().toISOString(),
+  };
+  if (updates.image !== undefined) payload.image = updates.image;
+  if (updates.title !== undefined) payload.title = updates.title;
+  if (updates.description !== undefined) payload.description = updates.description;
+  if (updates.price !== undefined) payload.price = updates.price;
+  if (updates.slug !== undefined) payload.slug = updates.slug;
+  if (updates.category !== undefined) payload.category = updates.category;
+  if (updates.longDescription !== undefined) payload.long_description = updates.longDescription;
+  if (updates.features !== undefined) payload.features = updates.features;
+  if (updates.reviews !== undefined) payload.reviews = updates.reviews;
+
+  const { error } = await supabase.from("products").update(payload).eq("slug", slug);
+  if (error) throw error;
 }
 
 export async function deleteProduct(slug: string): Promise<void> {
-  const products = await getProducts();
-  await saveProducts(products.filter((p) => p.slug !== slug));
+  if (!isSupabaseConfigured || !supabase) {
+    const products = await getProducts();
+    await saveProducts(products.filter((p) => p.slug !== slug));
+    return;
+  }
+
+  const { error } = await supabase.from("products").delete().eq("slug", slug);
+  if (error) throw error;
 }
 
-// ── Articles ──
 export async function getArticles(): Promise<BlogArticle[]> {
-  const stored = await contentStore.get<BlogArticle[]>(ARTICLES_KEY);
-  return stored || defaultArticles;
+  if (!isSupabaseConfigured || !supabase) {
+    const stored = await contentStore.get<BlogArticle[]>(ARTICLES_KEY);
+    return stored || defaultArticles;
+  }
+
+  const { data, error } = await supabase.from("blog_articles").select("*").order("created_at", { ascending: true });
+  if (error) {
+    console.error("Failed to load articles", error);
+    return [];
+  }
+  if (!data || data.length === 0) return [];
+  return data.map(mapArticleRow);
 }
 
 export async function saveArticles(articles: BlogArticle[]): Promise<void> {
-  await contentStore.set(ARTICLES_KEY, articles);
+  if (!isSupabaseConfigured || !supabase) {
+    await contentStore.set(ARTICLES_KEY, articles);
+    return;
+  }
+
+  await supabase.from("blog_articles").delete().neq("slug", "__none__");
+  const { error } = await supabase.from("blog_articles").insert(
+    articles.map((article) => ({
+      slug: article.slug,
+      image: article.image,
+      title: article.title,
+      excerpt: article.excerpt,
+      read_time: article.readTime,
+      author: article.author,
+      author_emoji: article.authorEmoji,
+      content: article.content,
+    })),
+  );
+  if (error) throw error;
 }
 
 export async function addArticle(article: BlogArticle): Promise<void> {
-  const articles = await getArticles();
-  articles.push(article);
-  await saveArticles(articles);
+  if (!isSupabaseConfigured || !supabase) {
+    const articles = await getArticles();
+    articles.push(article);
+    await saveArticles(articles);
+    return;
+  }
+
+  const { error } = await supabase.from("blog_articles").insert({
+    slug: article.slug,
+    image: article.image,
+    title: article.title,
+    excerpt: article.excerpt,
+    read_time: article.readTime,
+    author: article.author,
+    author_emoji: article.authorEmoji,
+    content: article.content,
+  });
+  if (error) throw error;
 }
 
 export async function updateArticle(slug: string, updates: Partial<BlogArticle>): Promise<void> {
-  const articles = await getArticles();
-  const idx = articles.findIndex((a) => a.slug === slug);
-  if (idx !== -1) {
-    articles[idx] = { ...articles[idx], ...updates };
-    await saveArticles(articles);
+  if (!isSupabaseConfigured || !supabase) {
+    const articles = await getArticles();
+    const idx = articles.findIndex((a) => a.slug === slug);
+    if (idx !== -1) {
+      articles[idx] = { ...articles[idx], ...updates };
+      await saveArticles(articles);
+    }
+    return;
   }
+
+  const payload: Record<string, unknown> = {
+    updated_at: new Date().toISOString(),
+  };
+  if (updates.image !== undefined) payload.image = updates.image;
+  if (updates.title !== undefined) payload.title = updates.title;
+  if (updates.excerpt !== undefined) payload.excerpt = updates.excerpt;
+  if (updates.slug !== undefined) payload.slug = updates.slug;
+  if (updates.readTime !== undefined) payload.read_time = updates.readTime;
+  if (updates.author !== undefined) payload.author = updates.author;
+  if (updates.authorEmoji !== undefined) payload.author_emoji = updates.authorEmoji;
+  if (updates.content !== undefined) payload.content = updates.content;
+
+  const { error } = await supabase.from("blog_articles").update(payload).eq("slug", slug);
+  if (error) throw error;
 }
 
 export async function deleteArticle(slug: string): Promise<void> {
-  const articles = await getArticles();
-  await saveArticles(articles.filter((a) => a.slug !== slug));
+  if (!isSupabaseConfigured || !supabase) {
+    const articles = await getArticles();
+    await saveArticles(articles.filter((a) => a.slug !== slug));
+    return;
+  }
+
+  const { error } = await supabase.from("blog_articles").delete().eq("slug", slug);
+  if (error) throw error;
 }
 
-// ── Services ──
 export async function getServices(): Promise<ServiceProvider[]> {
   const stored = await contentStore.get<ServiceProvider[]>(SERVICES_KEY);
+  if (isSupabaseConfigured && supabase) {
+    return stored || [];
+  }
   return stored || defaultServices;
 }
 
@@ -131,7 +306,7 @@ export async function addService(service: Omit<ServiceProvider, "id">): Promise<
 
 export async function updateService(id: string, updates: Partial<ServiceProvider>): Promise<void> {
   const services = await getServices();
-  const idx = services.findIndex((s) => s.id === id);
+  const idx = services.findIndex((service) => service.id === id);
   if (idx !== -1) {
     services[idx] = { ...services[idx], ...updates };
     await saveServices(services);
@@ -140,12 +315,14 @@ export async function updateService(id: string, updates: Partial<ServiceProvider
 
 export async function deleteService(id: string): Promise<void> {
   const services = await getServices();
-  await saveServices(services.filter((s) => s.id !== id));
+  await saveServices(services.filter((service) => service.id !== id));
 }
 
-// ── Site Images ──
 export async function getSiteImages(): Promise<SiteImage[]> {
   const stored = await contentStore.get<SiteImage[]>(IMAGES_KEY);
+  if (isSupabaseConfigured && supabase) {
+    return stored || [];
+  }
   return stored || defaultImages;
 }
 
@@ -155,7 +332,7 @@ export async function saveSiteImages(images: SiteImage[]): Promise<void> {
 
 export async function updateSiteImage(key: string, url: string): Promise<void> {
   const images = await getSiteImages();
-  const idx = images.findIndex((img) => img.key === key);
+  const idx = images.findIndex((image) => image.key === key);
   if (idx !== -1) {
     images[idx].url = url;
   } else {

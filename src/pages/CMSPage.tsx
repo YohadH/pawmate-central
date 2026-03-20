@@ -1,18 +1,19 @@
 import { useState, useEffect } from "react";
 import { useCMS } from "@/contexts/CMSContext";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Save, Trash2, Plus, ShoppingBag, FileText, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X, Palette, ArrowRight, Tag, FolderOpen, Star, Settings, Dog } from "lucide-react";
+import { Save, Trash2, Plus, ShoppingBag, FileText, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X, Palette, Tag, FolderOpen, Star, Settings, Dog, Navigation, FootprintsIcon } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import ProvidersAdmin from "@/components/admin/ProvidersAdmin";
 import FeaturesAdmin from "@/components/admin/FeaturesAdmin";
 import TagsAdmin from "@/components/admin/TagsAdmin";
 import CategoriesAdmin from "@/components/admin/CategoriesAdmin";
 import ReviewsAdmin from "@/components/admin/ReviewsAdmin";
+import { ImageUploadField } from "@/components/admin/ImageUploadField";
 import {
   getProducts, addProduct, updateProduct, deleteProduct,
   getArticles, addArticle, updateArticle, deleteArticle,
@@ -21,6 +22,11 @@ import {
 } from "@/lib/cmsData";
 import {
   getAllComponentStyles, setComponentStyle, clearComponentStyle,
+  hexToHsl,
+  getNavSettings, setNavSettings as saveNavSettings, type NavSettings,
+  getFooterSettings, setFooterSettings as saveFooterSettings, type FooterSettings,
+  getTemplateSettings, setTemplateSettings as saveTemplateSettings, type TemplateSettings,
+  applyTemplateOverrides,
   type ComponentStyle,
 } from "@/lib/componentStyles";
 import type { Product } from "@/data/products";
@@ -28,6 +34,15 @@ import type { BlogArticle } from "@/data/blogArticles";
 
 const inputCls = "w-full rounded-lg border border-input bg-background p-2.5 text-sm text-foreground";
 const labelCls = "block text-xs font-display font-medium text-foreground mb-1";
+
+const defaultNavTabs = [
+  { label: "ראשי", path: "/" },
+  { label: "חנות", path: "/shop" },
+  { label: "בלוג", path: "/blog" },
+  { label: "שירותים", path: "/services" },
+  { label: "אודות", path: "/about" },
+  { label: "צור קשר", path: "/contact" },
+];
 
 // ── Content sections organized by page ──
 interface ContentSection { key: string; label: string; type: "text" | "textarea"; fallback: string; }
@@ -252,7 +267,7 @@ const CMSPage = () => {
 // ══════════════════════════════════════════════
 // CONTENT TAB
 // ══════════════════════════════════════════════
-const ContentTab = () => {
+export const ContentTab = () => {
   const { getContent, setContent } = useCMS();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
@@ -315,7 +330,7 @@ const ContentTab = () => {
 // ══════════════════════════════════════════════
 const emptyProduct: Omit<Product, "reviews"> = { image: "", title: "", description: "", price: "", slug: "", category: "", longDescription: "", features: [] };
 
-const ProductsTab = () => {
+export const ProductsTab = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<any>(emptyProduct);
@@ -353,7 +368,14 @@ const ProductsTab = () => {
             <div><label className={labelCls}>Slug</label><input value={draft.slug} onChange={(e) => setDraft({ ...draft, slug: e.target.value })} className={inputCls} dir="ltr" /></div>
             <div><label className={labelCls}>מחיר</label><input value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} className={inputCls} /></div>
             <div><label className={labelCls}>קטגוריה</label><input value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} className={inputCls} /></div>
-            <div className="sm:col-span-2"><label className={labelCls}>URL תמונה</label><input value={draft.image} onChange={(e) => setDraft({ ...draft, image: e.target.value })} className={inputCls} dir="ltr" /></div>
+                        <div className="sm:col-span-2">
+              <ImageUploadField
+                label="URL ?????"
+                value={draft.image}
+                folder="products"
+                onChange={(image) => setDraft({ ...draft, image })}
+              />
+            </div>
           </div>
           <div><label className={labelCls}>תיאור קצר</label><textarea value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className={`${inputCls} min-h-[60px]`} /></div>
           <div><label className={labelCls}>תיאור מלא</label><textarea value={draft.longDescription} onChange={(e) => setDraft({ ...draft, longDescription: e.target.value })} className={`${inputCls} min-h-[100px]`} /></div>
@@ -389,7 +411,7 @@ const ProductsTab = () => {
 // ══════════════════════════════════════════════
 const emptyArticle: BlogArticle = { image: "", title: "", excerpt: "", slug: "", readTime: "", author: "", authorEmoji: "", content: [] };
 
-const BlogTab = () => {
+export const BlogTab = () => {
   const [articles, setArticles] = useState<BlogArticle[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<any>(emptyArticle);
@@ -464,7 +486,14 @@ const BlogTab = () => {
             <div><label className={labelCls}>מחבר</label><input value={draft.author} onChange={(e) => setDraft({ ...draft, author: e.target.value })} className={inputCls} /></div>
             <div><label className={labelCls}>אמוג׳י מחבר</label><input value={draft.authorEmoji} onChange={(e) => setDraft({ ...draft, authorEmoji: e.target.value })} className={inputCls} /></div>
             <div><label className={labelCls}>זמן קריאה</label><input value={draft.readTime} onChange={(e) => setDraft({ ...draft, readTime: e.target.value })} className={inputCls} /></div>
-            <div><label className={labelCls}>URL תמונה</label><input value={draft.image} onChange={(e) => setDraft({ ...draft, image: e.target.value })} className={inputCls} dir="ltr" /></div>
+                        <div>
+              <ImageUploadField
+                label="URL ?????"
+                value={draft.image}
+                folder="blog"
+                onChange={(image) => setDraft({ ...draft, image })}
+              />
+            </div>
           </div>
           <div><label className={labelCls}>תקציר</label><textarea value={draft.excerpt} onChange={(e) => setDraft({ ...draft, excerpt: e.target.value })} className={`${inputCls} min-h-[60px]`} /></div>
           <div>
@@ -504,11 +533,12 @@ const BlogTab = () => {
 const imageSlots = [
   { key: "hero_image", label: "תמונת Hero ראשית" },
   { key: "about_team_image", label: "תמונת צוות (אודות)" },
+  { key: "services_banner_image", label: "באנר שירותים" },
   { key: "blog_default_image", label: "תמונת ברירת מחדל לבלוג" },
   { key: "shop_banner_image", label: "באנר חנות" },
 ];
 
-const ImagesTab = () => {
+export const ImagesTab = () => {
   const { getContent, setContent } = useCMS();
   const [urls, setUrls] = useState<Record<string, string>>({});
 
@@ -524,15 +554,19 @@ const ImagesTab = () => {
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground mb-2">הזינו URL של תמונה כדי להחליף את ברירת המחדל.</p>
       {imageSlots.map((slot) => (
-        <div key={slot.key} className="bg-card rounded-xl border border-border p-4">
-          <label className={labelCls}>{slot.label}</label>
-          <div className="flex gap-2 items-end">
-            <div className="flex-1">
-              <input value={urls[slot.key] || ""} onChange={(e) => setUrls((p) => ({ ...p, [slot.key]: e.target.value }))} className={inputCls} dir="ltr" placeholder="https://example.com/image.jpg" />
-            </div>
+        <div key={slot.key} className="bg-card rounded-xl border border-border p-4 space-y-3">
+          <ImageUploadField
+            label={slot.label}
+            value={urls[slot.key] || ""}
+            folder="site"
+            onChange={async (url) => {
+              setUrls((previous) => ({ ...previous, [slot.key]: url }));
+              await setContent(slot.key, url);
+            }}
+          />
+          <div className="flex justify-end">
             <Button variant="warm" size="sm" onClick={() => saveImage(slot.key)}><Save className="w-4 h-4" /></Button>
           </div>
-          {urls[slot.key] && <img src={urls[slot.key]} alt={slot.label} className="mt-2 h-24 rounded-lg object-cover border border-border" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />}
         </div>
       ))}
     </div>
@@ -542,10 +576,12 @@ const ImagesTab = () => {
 // ══════════════════════════════════════════════
 // STYLING TAB — Per-component color overrides
 // ══════════════════════════════════════════════
-const StylingTab = () => {
+export const StylingTab = () => {
   const [styles, setStyles] = useState<Record<string, ComponentStyle>>({});
 
-  useEffect(() => { setStyles(getAllComponentStyles()); }, []);
+  useEffect(() => {
+    getAllComponentStyles().then(setStyles);
+  }, []);
 
   const updateStyle = (id: string, field: keyof ComponentStyle, value: string) => {
     setStyles((prev) => ({
@@ -554,13 +590,13 @@ const StylingTab = () => {
     }));
   };
 
-  const saveComponent = (id: string) => {
-    setComponentStyle(id, styles[id] || {});
+  const saveComponent = async (id: string) => {
+    await setComponentStyle(id, styles[id] || {});
     toast.success("עיצוב רכיב נשמר!");
   };
 
-  const resetComponent = (id: string) => {
-    clearComponentStyle(id);
+  const resetComponent = async (id: string) => {
+    await clearComponentStyle(id);
     setStyles((prev) => {
       const next = { ...prev };
       delete next[id];
@@ -655,7 +691,7 @@ const StylingTab = () => {
 // ══════════════════════════════════════════════
 // SHOPIFY TAB
 // ══════════════════════════════════════════════
-const ShopifyTab = () => {
+export const ShopifyTab = () => {
   const { settings, updateSettings } = useCMS();
   const [domain, setDomain] = useState(settings.shopifyDomain);
   const [token, setToken] = useState(settings.shopifyAccessToken);
@@ -685,3 +721,5 @@ const ShopifyTab = () => {
 };
 
 export default CMSPage;
+
+

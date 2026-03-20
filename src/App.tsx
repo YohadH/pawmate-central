@@ -1,5 +1,6 @@
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -9,34 +10,106 @@ import { CMSProvider } from "@/contexts/CMSContext";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { WishlistProvider } from "@/contexts/WishlistContext";
 import CartDrawer from "@/components/CartDrawer";
+import AppLoader from "@/components/AppLoader";
 import GDPRBanner from "@/components/GDPRBanner";
 import EditorToolbar from "@/components/EditorToolbar";
-import Index from "./pages/Index.tsx";
-import ShopPage from "./pages/ShopPage.tsx";
-import BlogPage from "./pages/BlogPage.tsx";
-import ServicesPage from "./pages/ServicesPage.tsx";
-import AboutPage from "./pages/AboutPage.tsx";
-import ContactPage from "./pages/ContactPage.tsx";
-import NotFound from "./pages/NotFound.tsx";
-import BlogArticlePage from "./pages/BlogArticlePage.tsx";
-import ProductDetailPage from "./pages/ProductDetailPage.tsx";
-import CheckoutPage from "./pages/CheckoutPage.tsx";
-import PaymentPage from "./pages/PaymentPage.tsx";
-import OrderSuccessPage from "./pages/OrderSuccessPage.tsx";
-import AdminDashboard from "./pages/AdminDashboard.tsx";
-import AdminLogin from "./pages/AdminLogin.tsx";
-import CMSPage from "./pages/CMSPage.tsx";
-import ProviderPage from "./pages/ProviderPage.tsx";
-import DogProfilePage from "./pages/DogProfilePage.tsx";
-import UserProfilePage from "./pages/UserProfilePage.tsx";
-import LoginPage from "./pages/LoginPage.tsx";
-import PrivacyPolicyPage from "./pages/PrivacyPolicyPage.tsx";
 import { applyColorOverrides } from "./lib/componentStyles";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCMS } from "@/contexts/CMSContext";
+
+const Index = lazy(() => import("./pages/Index.tsx"));
+const ShopPage = lazy(() => import("./pages/ShopPage.tsx"));
+const BlogPage = lazy(() => import("./pages/BlogPage.tsx"));
+const ServicesPage = lazy(() => import("./pages/ServicesPage.tsx"));
+const AboutPage = lazy(() => import("./pages/AboutPage.tsx"));
+const ContactPage = lazy(() => import("./pages/ContactPage.tsx"));
+const NotFound = lazy(() => import("./pages/NotFound.tsx"));
+const BlogArticlePage = lazy(() => import("./pages/BlogArticlePage.tsx"));
+const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage.tsx"));
+const CheckoutPage = lazy(() => import("./pages/CheckoutPage.tsx"));
+const PaymentPage = lazy(() => import("./pages/PaymentPage.tsx"));
+const OrderSuccessPage = lazy(() => import("./pages/OrderSuccessPage.tsx"));
+const AdminPage = lazy(() => import("./pages/AdminPage.tsx"));
+const AdminLogin = lazy(() => import("./pages/AdminLogin.tsx"));
+const ProviderPage = lazy(() => import("./pages/ProviderPage.tsx"));
+const DogProfilePage = lazy(() => import("./pages/DogProfilePage.tsx"));
+const UserProfilePage = lazy(() => import("./pages/UserProfilePage.tsx"));
+const LoginPage = lazy(() => import("./pages/LoginPage.tsx"));
+const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage.tsx"));
+const CustomPage = lazy(() => import("./pages/CustomPage.tsx"));
 
 // Apply saved color overrides immediately
-applyColorOverrides();
+void applyColorOverrides();
 
 const queryClient = new QueryClient();
+
+const RouteTransitionLoader = () => {
+  const location = useLocation();
+  const previousPathRef = useRef(location.pathname);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (location.pathname === previousPathRef.current) {
+      return;
+    }
+
+    previousPathRef.current = location.pathname;
+    setVisible(true);
+
+    const timeoutId = window.setTimeout(() => {
+      setVisible(false);
+    }, 420);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [location.pathname]);
+
+  return visible ? <AppLoader /> : null;
+};
+
+const AppShell = () => {
+  const auth = useAuth();
+  const cms = useCMS();
+
+  if (auth.loading || cms.loading) {
+    return <AppLoader />;
+  }
+
+  return (
+    <BrowserRouter>
+      <RouteTransitionLoader />
+      <CartDrawer />
+      <GDPRBanner />
+      <EditorToolbar />
+      <Suspense fallback={<AppLoader />}>
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/shop" element={<ShopPage />} />
+          <Route path="/shop/:slug" element={<ProductDetailPage />} />
+          <Route path="/blog" element={<BlogPage />} />
+          <Route path="/blog/:slug" element={<BlogArticlePage />} />
+          <Route path="/services" element={<ServicesPage />} />
+          <Route path="/services/:slug" element={<ProviderPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/dog-profile" element={<DogProfilePage />} />
+          <Route path="/profile" element={<UserProfilePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/checkout/payment" element={<PaymentPage />} />
+          <Route path="/checkout/success" element={<OrderSuccessPage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/cms" element={<Navigate to="/admin" replace />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/pages/:slug" element={<CustomPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  );
+};
 
 const App = () => (
   <HelmetProvider>
@@ -48,33 +121,7 @@ const App = () => (
             <CartProvider>
               <Toaster />
               <Sonner />
-              <BrowserRouter>
-                <CartDrawer />
-                <GDPRBanner />
-                <EditorToolbar />
-                <Routes>
-                  <Route path="/" element={<Index />} />
-                  <Route path="/shop" element={<ShopPage />} />
-                  <Route path="/shop/:slug" element={<ProductDetailPage />} />
-                  <Route path="/blog" element={<BlogPage />} />
-                  <Route path="/blog/:slug" element={<BlogArticlePage />} />
-                  <Route path="/services" element={<ServicesPage />} />
-                  <Route path="/services/:slug" element={<ProviderPage />} />
-                  <Route path="/about" element={<AboutPage />} />
-                  <Route path="/contact" element={<ContactPage />} />
-                  <Route path="/dog-profile" element={<DogProfilePage />} />
-                  <Route path="/profile" element={<UserProfilePage />} />
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/checkout" element={<CheckoutPage />} />
-                  <Route path="/checkout/payment" element={<PaymentPage />} />
-                  <Route path="/checkout/success" element={<OrderSuccessPage />} />
-                  <Route path="/admin" element={<AdminDashboard />} />
-                  <Route path="/admin/login" element={<AdminLogin />} />
-                  <Route path="/admin/cms" element={<CMSPage />} />
-                  <Route path="/privacy" element={<PrivacyPolicyPage />} />
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </BrowserRouter>
+              <AppShell />
             </CartProvider>
           </WishlistProvider>
         </CMSProvider>

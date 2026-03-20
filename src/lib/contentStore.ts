@@ -1,24 +1,16 @@
-/**
- * Content Store abstraction layer.
- * Currently uses localStorage. Swap to Supabase by replacing the implementation.
- * 
- * To migrate to Supabase:
- * 1. Create a `site_content` table with columns: key (text, PK), value (jsonb), updated_at (timestamptz)
- * 2. Replace LocalStorageContentStore with SupabaseContentStore below
- * 3. Uncomment the Supabase implementation
- */
+import { getAuthenticatedUserId, isSupabaseConfigured, supabase, type Json } from "./supabase";
 
 export interface ContentStore {
-  get<T = any>(key: string): Promise<T | null>;
-  set<T = any>(key: string, value: T): Promise<void>;
-  getAll(): Promise<Record<string, any>>;
+  get<T = unknown>(key: string): Promise<T | null>;
+  set<T = unknown>(key: string, value: T): Promise<void>;
+  getAll(): Promise<Record<string, unknown>>;
   delete(key: string): Promise<void>;
 }
 
 const LS_PREFIX = "pawmate_cms_";
 
 class LocalStorageContentStore implements ContentStore {
-  async get<T = any>(key: string): Promise<T | null> {
+  async get<T = unknown>(key: string): Promise<T | null> {
     const raw = localStorage.getItem(LS_PREFIX + key);
     if (!raw) return null;
     try {
@@ -28,21 +20,20 @@ class LocalStorageContentStore implements ContentStore {
     }
   }
 
-  async set<T = any>(key: string, value: T): Promise<void> {
+  async set<T = unknown>(key: string, value: T): Promise<void> {
     localStorage.setItem(LS_PREFIX + key, JSON.stringify(value));
   }
 
-  async getAll(): Promise<Record<string, any>> {
-    const result: Record<string, any> = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k?.startsWith(LS_PREFIX)) {
-        const cleanKey = k.slice(LS_PREFIX.length);
-        try {
-          result[cleanKey] = JSON.parse(localStorage.getItem(k) || "null");
-        } catch {
-          result[cleanKey] = null;
-        }
+  async getAll(): Promise<Record<string, unknown>> {
+    const result: Record<string, unknown> = {};
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(LS_PREFIX)) continue;
+      const cleanKey = key.slice(LS_PREFIX.length);
+      try {
+        result[cleanKey] = JSON.parse(localStorage.getItem(key) || "null");
+      } catch {
+        result[cleanKey] = null;
       }
     }
     return result;
@@ -53,49 +44,67 @@ class LocalStorageContentStore implements ContentStore {
   }
 }
 
-/**
- * ============================================
- * SUPABASE IMPLEMENTATION (uncomment to use)
- * ============================================
- * 
- * import { createClient } from '@supabase/supabase-js';
- * 
- * const supabase = createClient(
- *   'YOUR_SUPABASE_URL',
- *   'YOUR_SUPABASE_ANON_KEY'
- * );
- * 
- * class SupabaseContentStore implements ContentStore {
- *   async get<T = any>(key: string): Promise<T | null> {
- *     const { data, error } = await supabase
- *       .from('site_content')
- *       .select('value')
- *       .eq('key', key)
- *       .single();
- *     if (error || !data) return null;
- *     return data.value as T;
- *   }
- * 
- *   async set<T = any>(key: string, value: T): Promise<void> {
- *     await supabase
- *       .from('site_content')
- *       .upsert({ key, value, updated_at: new Date().toISOString() });
- *   }
- * 
- *   async getAll(): Promise<Record<string, any>> {
- *     const { data } = await supabase.from('site_content').select('key, value');
- *     const result: Record<string, any> = {};
- *     data?.forEach((row) => { result[row.key] = row.value; });
- *     return result;
- *   }
- * 
- *   async delete(key: string): Promise<void> {
- *     await supabase.from('site_content').delete().eq('key', key);
- *   }
- * }
- * 
- * // Replace the export below:
- * // export const contentStore: ContentStore = new SupabaseContentStore();
- */
+class SupabaseContentStore implements ContentStore {
+  async get<T = unknown>(key: string): Promise<T | null> {
+    if (!supabase) return null;
 
-export const contentStore: ContentStore = new LocalStorageContentStore();
+    const { data, error } = await supabase
+      .from("site_content")
+      .select("value")
+      .eq("key", key)
+      .maybeSingle();
+
+    if (error) {
+      console.error(`Failed to load content for key "${key}"`, error);
+      return null;
+    }
+
+    return (data?.value as T | null) ?? null;
+  }
+
+  async set<T = unknown>(key: string, value: T): Promise<void> {
+    if (!supabase) return;
+
+    const updatedBy = await getAuthenticatedUserId();
+    const { error } = await supabase.from("site_content").upsert({
+      key,
+      value: value as Json,
+      updated_at: new Date().toISOString(),
+      updated_by: updatedBy,
+    });
+
+    if (error) {
+      console.error(`Failed to save content for key "${key}"`, error);
+      throw error;
+    }
+  }
+
+  async getAll(): Promise<Record<string, unknown>> {
+    if (!supabase) return {};
+
+    const { data, error } = await supabase.from("site_content").select("key, value");
+    if (error) {
+      console.error("Failed to load site content", error);
+      return {};
+    }
+
+    return (data ?? []).reduce<Record<string, unknown>>((acc, row) => {
+      acc[row.key] = row.value;
+      return acc;
+    }, {});
+  }
+
+  async delete(key: string): Promise<void> {
+    if (!supabase) return;
+
+    const { error } = await supabase.from("site_content").delete().eq("key", key);
+    if (error) {
+      console.error(`Failed to delete content for key "${key}"`, error);
+      throw error;
+    }
+  }
+}
+
+export const contentStore: ContentStore = isSupabaseConfigured
+  ? new SupabaseContentStore()
+  : new LocalStorageContentStore();

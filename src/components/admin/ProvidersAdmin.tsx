@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Save, Trash2, Plus, Pencil, X, Users, BadgeCheck, Sparkles, Eye, EyeOff } from "lucide-react";
+import { ImageUploadField, MultiImageUploadField } from "@/components/admin/ImageUploadField";
 import {
   getProviders, addProvider, updateProvider, deleteProvider,
   getCategories, getTags, getFeatures,
@@ -135,22 +136,26 @@ const ProvidersAdmin = () => {
             </div>
             <div><label className={labelCls}>טלפון</label><input value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className={inputCls} dir="ltr" /></div>
             <div><label className={labelCls}>WhatsApp</label><input value={draft.whatsapp || ""} onChange={(e) => setDraft({ ...draft, whatsapp: e.target.value })} className={inputCls} dir="ltr" /></div>
-            <div><label className={labelCls}>תמונת כיסוי (URL)</label><input value={draft.coverImage || ""} onChange={(e) => setDraft({ ...draft, coverImage: e.target.value })} className={inputCls} dir="ltr" /></div>
+                        <div>
+              <ImageUploadField
+                label="????? ?????"
+                value={draft.coverImage || ""}
+                folder="providers/cover"
+                onChange={(coverImage) => setDraft({ ...draft, coverImage })}
+              />
+            </div>
           </div>
 
           <div><label className={labelCls}>תיאור קצר</label><textarea value={draft.shortDescription} onChange={(e) => setDraft({ ...draft, shortDescription: e.target.value })} className={`${inputCls} min-h-[60px]`} /></div>
           <div><label className={labelCls}>תיאור מלא</label><textarea value={draft.fullDescription} onChange={(e) => setDraft({ ...draft, fullDescription: e.target.value })} className={`${inputCls} min-h-[100px]`} /></div>
 
           {/* Gallery */}
-          <div>
-            <label className={labelCls}>תמונות גלריה (URL בכל שורה)</label>
-            <textarea
-              value={Array.isArray(draft.galleryImages) ? draft.galleryImages.join("\n") : draft.galleryImages}
-              onChange={(e) => setDraft({ ...draft, galleryImages: e.target.value.split("\n") })}
-              className={`${inputCls} min-h-[60px] font-mono text-xs`}
-              dir="ltr"
-            />
-          </div>
+          <MultiImageUploadField
+            label="?????? ?????"
+            values={Array.isArray(draft.galleryImages) ? draft.galleryImages : []}
+            folder="providers/gallery"
+            onChange={(galleryImages) => setDraft({ ...draft, galleryImages })}
+          />
 
           {/* Service types */}
           <div>
@@ -191,14 +196,14 @@ const ProvidersAdmin = () => {
               {platformFeatures.filter((f) => f.isActive).map((feature) => {
                 const enabled = draft.features?.[feature.id]?.enabled || feature.includedInBase;
                 return (
-                  <label key={feature.id} className="flex items-center gap-2 bg-background rounded-lg p-2 border border-border cursor-pointer">
+                  <label key={feature.id} className="flex min-w-0 items-center gap-2 bg-background rounded-lg p-2 border border-border cursor-pointer">
                     <Switch
                       checked={enabled}
                       onCheckedChange={() => toggleFeature(feature.id)}
                       disabled={feature.includedInBase}
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium text-foreground truncate">{feature.name}</p>
+                      <p className="text-xs font-medium text-foreground break-words">{feature.name}</p>
                       {feature.includedInBase && <p className="text-xs text-muted-foreground">כלול בבסיס</p>}
                     </div>
                   </label>
@@ -214,20 +219,20 @@ const ProvidersAdmin = () => {
           </div>
 
           {/* Status toggles */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <label className="flex items-center gap-2 bg-background rounded-lg p-3 border border-border cursor-pointer">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <label className="flex min-w-0 items-center gap-2 bg-background rounded-lg p-3 border border-border cursor-pointer">
               <Switch checked={draft.isPublished} onCheckedChange={(v) => setDraft({ ...draft, isPublished: v })} />
               <span className="text-xs font-medium text-foreground">מפורסם</span>
             </label>
-            <label className="flex items-center gap-2 bg-background rounded-lg p-3 border border-border cursor-pointer">
+            <label className="flex min-w-0 items-center gap-2 bg-background rounded-lg p-3 border border-border cursor-pointer">
               <Switch checked={draft.isVerified} onCheckedChange={(v) => setDraft({ ...draft, isVerified: v })} />
               <span className="text-xs font-medium text-foreground">מאומת</span>
             </label>
-            <label className="flex items-center gap-2 bg-background rounded-lg p-3 border border-border cursor-pointer">
+            <label className="flex min-w-0 items-center gap-2 bg-background rounded-lg p-3 border border-border cursor-pointer">
               <Switch checked={draft.isFeatured} onCheckedChange={(v) => setDraft({ ...draft, isFeatured: v })} />
               <span className="text-xs font-medium text-foreground">מודגש</span>
             </label>
-            <label className="flex items-center gap-2 bg-background rounded-lg p-3 border border-border cursor-pointer">
+            <label className="flex min-w-0 items-center gap-2 bg-background rounded-lg p-3 border border-border cursor-pointer">
               <Switch checked={draft.isRecommendedInCity} onCheckedChange={(v) => setDraft({ ...draft, isRecommendedInCity: v })} />
               <span className="text-xs font-medium text-foreground">מומלץ בעיר</span>
             </label>
@@ -273,3 +278,5 @@ const ProvidersAdmin = () => {
 };
 
 export default ProvidersAdmin;
+
+

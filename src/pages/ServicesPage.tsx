@@ -1,30 +1,42 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Filter, Loader2, MapPin, Search, Sparkles, X } from "lucide-react";
+import { toast } from "sonner";
+
 import Layout from "@/components/Layout";
 import SEOHead from "@/components/SEOHead";
 import ProviderCard from "@/components/ProviderCard";
 import ScrollReveal from "@/components/ScrollReveal";
-import EditableText from "@/components/EditableText";
-import { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
-import { Search, Filter, X, Sparkles, MapPin, Loader2 } from "lucide-react";
+import { PageZoneRenderer } from "@/components/page-builder/PageZoneRenderer";
 import { Button } from "@/components/ui/button";
-import {
-  getProviders, getCategories, getTags, getRecommendedProviders, getDogProfiles,
-  type MarketplaceProvider, type ServiceCategory, type ProfessionalTag, type DogProfile, type ScoredProvider,
-} from "@/lib/marketplaceData";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCMS } from "@/contexts/CMSContext";
-import { toast } from "sonner";
-import servicesHero from "@/assets/services-hero.jpg";
+import defaultServicesHero from "@/assets/services-hero.jpg";
+import {
+  getCategories,
+  getDogProfiles,
+  getProviders,
+  getRecommendedProviders,
+  getTags,
+  type DogProfile,
+  type MarketplaceProvider,
+  type ProfessionalTag,
+  type ScoredProvider,
+  type ServiceCategory,
+} from "@/lib/marketplaceData";
+import {
+  SERVICES_PAGE_SECTIONS_KEY,
+  normalizeServicesSections,
+} from "@/lib/marketingPageSections";
 
 const regions = ["מרכז", "צפון", "דרום", "שרון", "ירושלים"];
 const cities = ["תל אביב", "חיפה", "ירושלים", "באר שבע", "רמת גן", "פתח תקווה", "הרצליה", "נתניה", "רעננה", "כרמיאל"];
 
-// City coordinates for distance calculation
 const cityCoords: Record<string, { lat: number; lng: number }> = {
   "תל אביב": { lat: 32.0853, lng: 34.7818 },
-  "חיפה": { lat: 32.7940, lng: 34.9896 },
+  "חיפה": { lat: 32.794, lng: 34.9896 },
   "ירושלים": { lat: 31.7683, lng: 35.2137 },
-  "באר שבע": { lat: 31.2530, lng: 34.7915 },
+  "באר שבע": { lat: 31.253, lng: 34.7915 },
   "רמת גן": { lat: 32.0684, lng: 34.8248 },
   "פתח תקווה": { lat: 32.0868, lng: 34.8875 },
   "הרצליה": { lat: 32.1629, lng: 34.7914 },
@@ -41,9 +53,35 @@ function haversineDistance(lat1: number, lng1: number, lat2: number, lng2: numbe
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function getNearestCity(lat: number, lng: number): string | null {
+  let nearestCity: string | null = null;
+  let nearestDistance = Number.POSITIVE_INFINITY;
+
+  for (const [city, coords] of Object.entries(cityCoords)) {
+    const distance = haversineDistance(lat, lng, coords.lat, coords.lng);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestCity = city;
+    }
+  }
+
+  return nearestCity;
+}
+
+function dedupeByKey<T>(items: T[], getKey: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = getKey(item);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 const ServicesPage = () => {
   const { getContent } = useCMS();
   const { isAuthenticated } = useAuth();
+  const [heroLoaded, setHeroLoaded] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("");
   const [selectedTag, setSelectedTag] = useState("");
@@ -52,382 +90,360 @@ const ServicesPage = () => {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [tags, setTags] = useState<ProfessionalTag[]>([]);
   const [dogProfiles, setDogProfiles] = useState<DogProfile[]>([]);
-  const [selectedDogId, setSelectedDogId] = useState<string>("all");
+  const [selectedDogId, setSelectedDogId] = useState("all");
   const [scoredProviders, setScoredProviders] = useState<ScoredProvider[]>([]);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [resolvedLocation, setResolvedLocation] = useState<{ city: string; region: string } | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsEnabled, setGpsEnabled] = useState(false);
 
-  const isAllDogs = selectedDogId === "all";
-  const selectedDog = isAllDogs ? null : (dogProfiles.find((d) => d.id === selectedDogId) || dogProfiles[0] || null);
+  const pageSections = normalizeServicesSections(
+    getContent(SERVICES_PAGE_SECTIONS_KEY, null),
+    {
+      title: getContent("services_page_title", "מדריך השירותים"),
+      subtitle: getContent("services_page_subtitle", "מצאו את אנשי המקצוע הטובים ביותר לכלב שלכם"),
+      imageUrl: getContent("services_banner_image", defaultServicesHero),
+    },
+  );
 
-  // Create a merged profile combining all dogs
+  const heroSection = pageSections.find((section) => section.type === "hero" && section.enabled);
+  const loginCtaSection = pageSections.find((section) => section.type === "login_cta" && section.enabled);
+  const servicesHero = heroSection?.props.imageUrl || defaultServicesHero;
+
+  const isAllDogs = selectedDogId === "all";
+  const selectedDog = isAllDogs ? null : dogProfiles.find((dog) => dog.id === selectedDogId) || null;
   const mergedDogProfile: DogProfile | null = dogProfiles.length > 0 ? {
     id: "all",
     dogName: "כל הכלבים",
     breed: "",
     age: "",
     size: "medium",
-    behaviorIssues: [...new Set(dogProfiles.flatMap((d) => d.behaviorIssues))],
+    behaviorIssues: [...new Set(dogProfiles.flatMap((dog) => dog.behaviorIssues))],
     city: dogProfiles[0].city,
     region: dogProfiles[0].region,
     createdAt: "",
   } : null;
-
   const activeDog = isAllDogs ? mergedDogProfile : selectedDog;
 
+  const uniqueCategories = useMemo(() => dedupeByKey(categories, (category) => category.id || category.slug || category.name), [categories]);
+  const uniqueTags = useMemo(() => dedupeByKey(tags, (tag) => tag.id || tag.slug || tag.name), [tags]);
+  const uniqueProviders = useMemo(() => dedupeByKey(providers, (provider) => provider.id || provider.slug || provider.name), [providers]);
+  const uniqueScoredProviders = useMemo(() => dedupeByKey(scoredProviders, (scored) => scored.provider.id || scored.provider.slug || scored.provider.name), [scoredProviders]);
+
+  const cityToRegion = useMemo(
+    () =>
+      uniqueProviders.reduce<Record<string, string>>((acc, provider) => {
+        if (provider.city && provider.region && !acc[provider.city]) {
+          acc[provider.city] = provider.region;
+        }
+        return acc;
+      }, {}),
+    [uniqueProviders],
+  );
+
   useEffect(() => {
-    Promise.all([getProviders(), getCategories(), getTags()]).then(([p, c, t]) => {
-      setProviders(p.filter((pr) => pr.isPublished));
-      setCategories(c.filter((cat) => cat.isActive));
-      setTags(t);
+    setHeroLoaded(false);
+    const image = new Image();
+    image.src = servicesHero;
+    image.onload = () => setHeroLoaded(true);
+    image.onerror = () => setHeroLoaded(true);
+  }, [servicesHero]);
+
+  useEffect(() => {
+    void Promise.all([getProviders(), getCategories(), getTags()]).then(([loadedProviders, loadedCategories, loadedTags]) => {
+      setProviders(loadedProviders.filter((provider) => provider.isPublished));
+      setCategories(loadedCategories.filter((category) => category.isActive));
+      setTags(loadedTags);
     });
 
     if (isAuthenticated) {
-      getDogProfiles().then((profiles) => {
-        setDogProfiles(profiles);
-      });
-    } else {
-      setDogProfiles([]);
-      setScoredProviders([]);
-      setSelectedDogId("all");
+      void getDogProfiles().then(setDogProfiles);
+      return;
     }
+
+    setDogProfiles([]);
+    setScoredProviders([]);
+    setSelectedDogId("all");
   }, [isAuthenticated]);
 
-  // Refetch recommendations when selected dog changes
   useEffect(() => {
-    if (activeDog) {
-      getRecommendedProviders({
-        city: activeDog.city,
-        region: activeDog.region,
-        dogProfile: activeDog,
-        limit: 6,
-      }).then(setScoredProviders);
-    } else {
+    if (!activeDog) {
       setScoredProviders([]);
+      return;
     }
-  }, [selectedDogId, dogProfiles]);
 
-  // GPS handler
+    void getRecommendedProviders({
+      city: activeDog.city,
+      region: activeDog.region,
+      dogProfile: activeDog,
+      limit: 6,
+    }).then(setScoredProviders);
+  }, [activeDog, selectedDogId]);
+
   const enableGPS = useCallback(() => {
     if (!navigator.geolocation) {
       toast.error("הדפדפן שלך לא תומך במיקום GPS");
       return;
     }
+
     setGpsLoading(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      (position) => {
+        const nextLocation = { lat: position.coords.latitude, lng: position.coords.longitude };
+        const nearestCity = getNearestCity(nextLocation.lat, nextLocation.lng);
+        const nearestRegion = nearestCity ? cityToRegion[nearestCity] || "" : "";
+        setUserLocation(nextLocation);
+        setResolvedLocation(nearestCity ? { city: nearestCity, region: nearestRegion } : null);
         setGpsEnabled(true);
         setGpsLoading(false);
-        toast.success("המיקום שלך זוהה! נותני שירות ממוינים לפי קרבה");
+        toast.success(nearestCity ? `Location detected near ${nearestCity}` : "Location detected successfully");
       },
-      (err) => {
+      () => {
         setGpsLoading(false);
         toast.error("לא הצלחנו לזהות את המיקום שלך. אנא אשרו גישה למיקום.");
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 10000 },
     );
-  }, []);
+  }, [cityToRegion]);
 
   const disableGPS = useCallback(() => {
     setGpsEnabled(false);
     setUserLocation(null);
+    setResolvedLocation(null);
   }, []);
 
-  const getProviderDistance = useCallback((provider: MarketplaceProvider): number | null => {
-    if (!userLocation) return null;
-    const coords = cityCoords[provider.city];
-    if (!coords) return null;
-    return haversineDistance(userLocation.lat, userLocation.lng, coords.lat, coords.lng);
-  }, [userLocation]);
+  const getProviderDistance = useCallback(
+    (provider: MarketplaceProvider) => {
+      if (!userLocation) return null;
+      const coords = cityCoords[provider.city];
+      if (!coords) return null;
+      return haversineDistance(userLocation.lat, userLocation.lng, coords.lat, coords.lng);
+    },
+    [userLocation],
+  );
 
-  const currentCat = categories.find((c) => c.id === selectedCategory);
-  const locationOptions = currentCat?.searchMode === "city" ? cities : currentCat?.searchMode === "region" ? regions : [...cities, ...regions];
+  const currentCategory = uniqueCategories.find((category) => category.id === selectedCategory);
+  const locationOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          currentCategory?.searchMode === "city"
+            ? cities
+            : currentCategory?.searchMode === "region"
+              ? regions
+              : [...cities, ...regions],
+        ),
+      ),
+    [currentCategory?.searchMode],
+  );
 
-  const filtered = providers.filter((p) => {
-    if (selectedCategory && p.categoryId !== selectedCategory) return false;
-    if (selectedLocation && p.city !== selectedLocation && p.region !== selectedLocation) return false;
-    if (selectedTag && !p.tags.includes(selectedTag)) return false;
+  useEffect(() => {
+    if (!gpsEnabled || !resolvedLocation) return;
+    const nextLocation = currentCategory?.searchMode === "region"
+      ? resolvedLocation.region || resolvedLocation.city
+      : resolvedLocation.city;
+    if (nextLocation) setSelectedLocation(nextLocation);
+  }, [currentCategory?.searchMode, gpsEnabled, resolvedLocation]);
+
+  const filtered = uniqueProviders.filter((provider) => {
+    if (selectedCategory && provider.categoryId !== selectedCategory) return false;
+    if (selectedLocation && provider.city !== selectedLocation && provider.region !== selectedLocation) return false;
+    if (selectedTag && !provider.tags.includes(selectedTag)) return false;
     if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      const cat = categories.find((c) => c.id === p.categoryId);
-      const searchFields = [p.name, p.shortDescription, p.city, p.region, cat?.name || ""].join(" ").toLowerCase();
-      if (!searchFields.includes(q)) return false;
+      const normalizedQuery = searchQuery.toLowerCase();
+      const categoryName = uniqueCategories.find((category) => category.id === provider.categoryId)?.name || "";
+      const haystack = [provider.name, provider.shortDescription, provider.city, provider.region, categoryName].join(" ").toLowerCase();
+      if (!haystack.includes(normalizedQuery)) return false;
     }
     return true;
   });
 
-  // Sort by distance if GPS is enabled
   const sortedFiltered = gpsEnabled && userLocation
-    ? [...filtered].sort((a, b) => {
-        const distA = getProviderDistance(a);
-        const distB = getProviderDistance(b);
-        if (distA === null && distB === null) return 0;
-        if (distA === null) return 1;
-        if (distB === null) return -1;
-        return distA - distB;
+    ? [...filtered].sort((left, right) => {
+        const distanceLeft = getProviderDistance(left);
+        const distanceRight = getProviderDistance(right);
+        if (distanceLeft === null && distanceRight === null) return 0;
+        if (distanceLeft === null) return 1;
+        if (distanceRight === null) return -1;
+        return distanceLeft - distanceRight;
       })
     : filtered;
 
-  const clearFilters = () => {
-    setSelectedCategory("");
-    setSelectedLocation("");
-    setSelectedTag("");
-    setSearchQuery("");
-  };
-
-  const hasFilters = selectedCategory || selectedLocation || selectedTag || searchQuery;
+  const hasFilters = Boolean(selectedCategory || selectedLocation || selectedTag || searchQuery);
 
   return (
     <Layout>
+      <PageZoneRenderer pageId="services" zone="before" />
       <SEOHead title="שירותים" description="שירותים לכלבים — מאלפים, וטרינרים, פנסיונים ועוד ב-PAWMATE." canonical="/services" />
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0">
-          <img src={servicesHero} alt="שירותים לכלבים" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-l from-foreground/70 via-foreground/40 to-transparent" />
-        </div>
-        <div className="relative container-main section-padding min-h-[30vh] flex items-center">
-          <ScrollReveal direction="right">
-            <div className="max-w-lg text-primary-foreground">
-              <EditableText
-                contentKey="services_page_title"
-                fallback="מדריך השירותים 🔍"
-                as="h1"
-                className="font-display font-bold text-3xl sm:text-4xl leading-tight mb-3 drop-shadow-lg"
-              />
-              <EditableText
-                contentKey="services_page_subtitle"
-                fallback="מצאו את אנשי המקצוע הטובים ביותר לכלב שלכם"
-                as="p"
-                className="text-lg opacity-90 drop-shadow-md"
-              />
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
+
+      {heroSection && (
+        <section className="relative overflow-hidden">
+          <div className="absolute inset-0">
+            {!heroLoaded && <div className="absolute inset-0 z-[1] animate-pulse bg-muted" />}
+            <img src={servicesHero} alt={heroSection.props.title} className="h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-l from-foreground/70 via-foreground/40 to-transparent" />
+          </div>
+          <div className="relative container-main section-padding flex min-h-[30vh] items-center">
+            <ScrollReveal direction="right">
+              <div className="max-w-lg text-primary-foreground">
+                <h1 className="mb-3 font-display text-3xl font-bold leading-tight drop-shadow-lg sm:text-4xl">
+                  {heroSection.props.title}
+                </h1>
+                <p className="text-lg opacity-90 drop-shadow-md">{heroSection.props.subtitle}</p>
+              </div>
+            </ScrollReveal>
+          </div>
+        </section>
+      )}
 
       <section className="section-padding">
         <div className="container-main">
-          {/* Filters */}
           <ScrollReveal>
-            <div className="bg-card rounded-xl p-6 border border-border shadow-sm mb-8">
-              {/* Search */}
+            <div className="mb-8 rounded-xl border border-border bg-card p-6 shadow-sm">
               <div className="relative mb-4">
-                <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="חיפוש לפי שם, מקצוע או אזור..."
-                  className="w-full pr-10 pl-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full rounded-lg border border-border bg-background py-2.5 pl-4 pr-10 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="block text-sm font-display font-medium text-foreground mb-2">
-                    <Filter className="w-3.5 h-3.5 inline ml-1" />
+                  <label className="mb-2 block text-sm font-display font-medium text-foreground">
+                    <Filter className="ml-1 inline h-3.5 w-3.5" />
                     מקצוע
                   </label>
-                  <select
-                    value={selectedCategory}
-                    onChange={(e) => { setSelectedCategory(e.target.value); setSelectedLocation(""); }}
-                    className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
-                  >
+                  <select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setSelectedLocation(""); }} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring">
                     <option value="">הכל</option>
-                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    {uniqueCategories.map((category) => (
+                      <option key={`${category.id}-${category.slug}`} value={category.id}>{category.name}</option>
+                    ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-display font-medium text-foreground mb-2">
-                    {currentCat?.searchMode === "city" ? "עיר" : "אזור"}
+                  <label className="mb-2 block text-sm font-display font-medium text-foreground">
+                    {currentCategory?.searchMode === "city" ? "עיר" : "אזור"}
                   </label>
-                  <select
-                    value={selectedLocation}
-                    onChange={(e) => setSelectedLocation(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
-                  >
+                  <select value={selectedLocation} onChange={(event) => setSelectedLocation(event.target.value)} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring">
                     <option value="">הכל</option>
-                    {locationOptions.map((loc) => <option key={loc} value={loc}>{loc}</option>)}
+                    {locationOptions.map((location) => (
+                      <option key={`location-${location}`} value={location}>{location}</option>
+                    ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-display font-medium text-foreground mb-2">תגית מקצועית</label>
-                  <select
-                    value={selectedTag}
-                    onChange={(e) => setSelectedTag(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
-                  >
+                  <label className="mb-2 block text-sm font-display font-medium text-foreground">תגית מקצועית</label>
+                  <select value={selectedTag} onChange={(event) => setSelectedTag(event.target.value)} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring">
                     <option value="">הכל</option>
-                    {tags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    {uniqueTags.map((tag) => (
+                      <option key={`${tag.id}-${tag.slug}`} value={tag.id}>{tag.name}</option>
+                    ))}
                   </select>
                 </div>
               </div>
 
-              {/* GPS + Clear filters row */}
-              <div className="mt-4 flex items-center justify-between flex-wrap gap-3">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   {!gpsEnabled ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={enableGPS}
-                      disabled={gpsLoading}
-                      className="gap-2 border-accent/50 text-accent hover:bg-accent/10"
-                    >
-                      {gpsLoading ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <MapPin className="w-4 h-4" />
-                      )}
-                      {gpsLoading ? "מזהה מיקום..." : "📍 מצא שירותים קרובים אליי"}
+                    <Button variant="outline" size="sm" onClick={enableGPS} disabled={gpsLoading} className="gap-2 border-accent/50 text-accent hover:bg-accent/10">
+                      {gpsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
+                      {gpsLoading ? "מזהה מיקום..." : "מצאו שירותים קרובים אליי"}
                     </Button>
                   ) : (
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent/15 text-accent text-sm font-display font-medium">
-                        <MapPin className="w-3.5 h-3.5" />
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1.5 text-sm font-display font-medium text-accent">
+                        <MapPin className="h-3.5 w-3.5" />
                         ממוין לפי קרבה למיקום שלך
                       </span>
                       <Button variant="ghost" size="sm" onClick={disableGPS} className="gap-1 text-muted-foreground">
-                        <X className="w-3.5 h-3.5" />
+                        <X className="h-3.5 w-3.5" />
                         בטל
                       </Button>
                     </div>
                   )}
                 </div>
                 {hasFilters && (
-                  <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-1 text-muted-foreground">
-                    <X className="w-3.5 h-3.5" />
-                    נקו סינון
+                  <Button variant="ghost" size="sm" onClick={() => { setSelectedCategory(""); setSelectedLocation(""); setSelectedTag(""); setSearchQuery(""); }} className="gap-1 text-muted-foreground">
+                    <X className="h-3.5 w-3.5" />
+                    נקה סינון
                   </Button>
                 )}
               </div>
             </div>
           </ScrollReveal>
 
-          {/* CTA banner for non-logged-in users */}
-          {!isAuthenticated && !hasFilters && (
+          {!isAuthenticated && !hasFilters && loginCtaSection && (
             <ScrollReveal>
-              <Link to="/login" className="block mb-8">
-                <div className="bg-gradient-to-l from-accent/20 via-accent/10 to-transparent rounded-xl border border-accent/30 p-5 flex items-center gap-4 hover:shadow-md transition-shadow cursor-pointer">
-                  <div className="w-12 h-12 bg-accent/20 rounded-full flex items-center justify-center shrink-0">
-                    <Sparkles className="w-6 h-6 text-accent" />
+              <Link to={loginCtaSection.props.buttonLink} className="mb-8 block">
+                <div className="flex cursor-pointer items-center gap-4 rounded-xl border border-accent/30 bg-gradient-to-l from-accent/20 via-accent/10 to-transparent p-5 transition-shadow hover:shadow-md">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent/20">
+                    <Sparkles className="h-6 w-6 text-accent" />
                   </div>
                   <div className="flex-1">
-                    <h3 className="font-display font-semibold text-foreground text-base mb-0.5">🐾 רוצים המלצות מותאמות לכלב שלכם?</h3>
-                    <p className="text-muted-foreground text-sm">התחברו וצרו פרופיל כלב כדי לקבל התאמות אישיות לנותני השירות הטובים ביותר</p>
+                    <h3 className="mb-0.5 text-base font-display font-semibold text-foreground">{loginCtaSection.props.title}</h3>
+                    <p className="text-sm text-muted-foreground">{loginCtaSection.props.subtitle}</p>
                   </div>
-                  <Button variant="cta" size="sm" className="shrink-0">
-                    התחברות
-                  </Button>
+                  <Button variant="cta" size="sm" className="shrink-0">{loginCtaSection.props.buttonText}</Button>
                 </div>
               </Link>
             </ScrollReveal>
           )}
 
-          {/* Personalized recommendations for logged-in users with dog profiles */}
-          {isAuthenticated && !hasFilters && scoredProviders.length > 0 && activeDog && (
+          {isAuthenticated && !hasFilters && uniqueScoredProviders.length > 0 && activeDog && (
             <ScrollReveal>
               <div className="mb-10">
-                <div className="flex items-center justify-between flex-wrap gap-3 mb-2">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-accent" />
-                    <h2 className="font-display font-bold text-2xl text-foreground">
-                      🐾 מומלצים עבור {activeDog.dogName}
-                    </h2>
+                    <Sparkles className="h-5 w-5 text-accent" />
+                    <h2 className="font-display text-2xl font-bold text-foreground">מומלצים עבור {activeDog.dogName}</h2>
                   </div>
                   {dogProfiles.length > 1 && (
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <button
-                        onClick={() => setSelectedDogId("all")}
-                        className={`px-3 py-1.5 rounded-full text-sm font-display font-medium transition-colors ${
-                          isAllDogs
-                            ? "bg-accent text-accent-foreground"
-                            : "bg-muted text-muted-foreground hover:bg-secondary/40"
-                        }`}
-                      >
-                        🐾 כל הכלבים
-                      </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button onClick={() => setSelectedDogId("all")} className={`rounded-full px-3 py-1.5 text-sm font-display font-medium transition-colors ${isAllDogs ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground hover:bg-secondary/40"}`}>כל הכלבים</button>
                       {dogProfiles.map((dog) => (
-                        <button
-                          key={dog.id}
-                          onClick={() => setSelectedDogId(dog.id)}
-                          className={`px-3 py-1.5 rounded-full text-sm font-display font-medium transition-colors ${
-                            selectedDogId === dog.id
-                              ? "bg-accent text-accent-foreground"
-                              : "bg-muted text-muted-foreground hover:bg-secondary/40"
-                          }`}
-                        >
-                          🐕 {dog.dogName}
-                        </button>
+                        <button key={dog.id} onClick={() => setSelectedDogId(dog.id)} className={`rounded-full px-3 py-1.5 text-sm font-display font-medium transition-colors ${selectedDogId === dog.id ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground hover:bg-secondary/40"}`}>{dog.dogName}</button>
                       ))}
                     </div>
                   )}
                 </div>
-                <p className="text-muted-foreground text-sm mb-6">
-                  {isAllDogs
-                    ? "נותני שירות מותאמים לפי כל הכלבים שלך"
-                    : `נותני שירות מותאמים לפי הפרופיל של ${activeDog.dogName}${activeDog.city ? ` באזור ${activeDog.city}` : ""}`
-                  }
-                </p>
-                {(() => {
-                  const minMatch = parseInt(getContent("min_match_percentage", "0"), 10) || 0;
-                  const filtered = scoredProviders.filter(
-                    (scored) => Math.round((scored.score / scored.maxScore) * 100) >= minMatch
-                  );
-                  if (filtered.length === 0) return (
-                    <p className="text-muted-foreground text-sm col-span-full text-center py-4">אין נותני שירות עם התאמה מעל {minMatch}%</p>
-                  );
-                  return (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                      {filtered.map((scored, i) => (
-                        <ScrollReveal key={scored.provider.id} delay={i * 0.08}>
-                          <ProviderCard
-                            provider={scored.provider}
-                            tags={tags}
-                            categories={categories}
-                            matchScore={Math.round((scored.score / scored.maxScore) * 100)}
-                            matchReasons={scored.matchReasons}
-                          />
-                        </ScrollReveal>
-                      ))}
-                    </div>
-                  );
-                })()}
+                <p className="mb-6 text-sm text-muted-foreground">{isAllDogs ? "נותני שירות מותאמים לפי כל הכלבים שלך" : `נותני שירות מותאמים לפי הפרופיל של ${activeDog.dogName}`}</p>
+                <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {uniqueScoredProviders.map((scored, index) => (
+                    <ScrollReveal key={`${scored.provider.id}-${scored.provider.slug}`} delay={index * 0.08} className="h-full">
+                      <ProviderCard provider={scored.provider} tags={uniqueTags} categories={uniqueCategories} matchScore={Math.round((scored.score / scored.maxScore) * 100)} matchReasons={scored.matchReasons} />
+                    </ScrollReveal>
+                  ))}
+                </div>
                 <hr className="border-border" />
               </div>
             </ScrollReveal>
           )}
 
-          {/* Results count */}
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm text-muted-foreground">
-              {sortedFiltered.length} נותני שירות {hasFilters ? "נמצאו" : ""}
-            </p>
+          <div className="mb-4 flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">{sortedFiltered.length} נותני שירות נמצאו</p>
             {isAuthenticated && (
               <Link to="/dog-profile">
-                <Button variant="outline" size="sm" className="gap-1.5">
-                  🐕 פרופיל הכלב שלי
-                </Button>
+                <Button variant="outline" size="sm">פרופיל הכלב שלי</Button>
               </Link>
             )}
           </div>
 
-          {/* Provider grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {sortedFiltered.map((provider, i) => {
-              const dist = getProviderDistance(provider);
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {sortedFiltered.map((provider, index) => {
+              const distance = getProviderDistance(provider);
               return (
-                <ScrollReveal key={provider.id} delay={i * 0.06}>
+                <ScrollReveal key={`${provider.id}-${provider.slug}`} delay={index * 0.06} className="h-full">
                   <div className="relative">
-                    {gpsEnabled && dist !== null && (
-                      <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-accent/90 text-accent-foreground text-xs font-display font-medium shadow-sm">
-                        <MapPin className="w-3 h-3" />
-                        {dist < 1 ? `${Math.round(dist * 1000)} מ׳` : `${dist.toFixed(1)} ק״מ`}
+                    {gpsEnabled && distance !== null && (
+                      <div className="absolute left-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-accent/90 px-2 py-1 text-xs font-display font-medium text-accent-foreground shadow-sm">
+                        <MapPin className="h-3 w-3" />
+                        {distance < 1 ? `${Math.round(distance * 1000)} מ׳` : `${distance.toFixed(1)} ק"מ`}
                       </div>
                     )}
-                    <ProviderCard provider={provider} tags={tags} categories={categories} />
+                    <ProviderCard provider={provider} tags={uniqueTags} categories={uniqueCategories} />
                   </div>
                 </ScrollReveal>
               );
@@ -436,18 +452,14 @@ const ServicesPage = () => {
 
           {sortedFiltered.length === 0 && (
             <ScrollReveal>
-              <div className="text-center py-12">
-                <EditableText
-                  contentKey="services_empty_state"
-                  fallback="🐾 לא נמצאו תוצאות. נסו לשנות את הסינון."
-                  as="p"
-                  className="text-muted-foreground font-display text-lg"
-                />
+              <div className="py-12 text-center">
+                <p className="font-display text-lg text-muted-foreground">{getContent("services_empty_state", "לא נמצאו תוצאות. נסו לשנות את הסינון.")}</p>
               </div>
             </ScrollReveal>
           )}
         </div>
       </section>
+      <PageZoneRenderer pageId="services" zone="after" />
     </Layout>
   );
 };

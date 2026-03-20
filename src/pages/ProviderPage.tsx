@@ -1,6 +1,7 @@
 import { useParams, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import Layout from "@/components/Layout";
+import AppLoader from "@/components/AppLoader";
 import ScrollReveal from "@/components/ScrollReveal";
 import ProviderCard from "@/components/ProviderCard";
 import { Button } from "@/components/ui/button";
@@ -35,67 +36,56 @@ const ProviderPage = () => {
     if (!slug) return;
     (async () => {
       setLoading(true);
-      const [p, cats, t, f] = await Promise.all([
-        getProviderBySlug(slug),
-        getCategories(),
-        getTags(),
-        getFeatures(),
-      ]);
+      try {
+        const [p, cats, t, f] = await Promise.all([
+          getProviderBySlug(slug),
+          getCategories(),
+          getTags(),
+          getFeatures(),
+        ]);
 
-      if (!p) { setLoading(false); return; }
+        if (!p) return;
 
-      setProvider(p);
-      setAllCategories(cats);
-      setAllTags(t);
-      setFeatures(f);
-      setCategory(cats.find((c) => c.id === p.categoryId) || null);
-      setTags(t.filter((tag) => p.tags.includes(tag.id)));
+        setProvider(p);
+        setAllCategories(cats);
+        setAllTags(t);
+        setFeatures(f);
+        setCategory(cats.find((c) => c.id === p.categoryId) || null);
+        setTags(t.filter((tag) => p.tags.includes(tag.id)));
 
-      // Track view
-      await trackEvent(p.id, "view");
+        if (providerHasFeature(p, "reviews")) {
+          const r = await getReviewsByProvider(p.id);
+          setReviews(r);
+        }
 
-      // Load reviews if feature enabled
-      if (providerHasFeature(p, "reviews")) {
-        const r = await getReviewsByProvider(p.id);
-        setReviews(r);
+        if (providerHasFeature(p, "profile_analytics")) {
+          try {
+            await trackEvent(p.id, "view");
+            const s = await getProviderStats(p.id);
+            setStats(s);
+          } catch (error) {
+            console.error("Analytics unavailable for provider page", error);
+          }
+        }
+
+        const allProviders = await getProviders();
+        const rel = allProviders
+          .filter((pr) => pr.id !== p.id && pr.isPublished && pr.categoryId === p.categoryId)
+          .slice(0, 3);
+        setRelated(rel);
+
+        const rec = allProviders
+          .filter((pr) => pr.id !== p.id && pr.isPublished && pr.isRecommendedInCity && pr.city === p.city)
+          .slice(0, 3);
+        setRecommended(rec);
+      } finally {
+        setLoading(false);
       }
-
-      // Stats if feature enabled
-      if (providerHasFeature(p, "profile_analytics")) {
-        const s = await getProviderStats(p.id);
-        setStats(s);
-      }
-
-      // Related providers
-      const allProviders = await getProviders();
-      const rel = allProviders
-        .filter((pr) => pr.id !== p.id && pr.isPublished && pr.categoryId === p.categoryId)
-        .slice(0, 3);
-      setRelated(rel);
-
-      // Recommended in city
-      const rec = allProviders
-        .filter((pr) => pr.id !== p.id && pr.isPublished && pr.isRecommendedInCity && pr.city === p.city)
-        .slice(0, 3);
-      setRecommended(rec);
-
-      setLoading(false);
     })();
   }, [slug]);
 
   if (loading) {
-    return (
-      <Layout>
-        <div className="section-padding">
-          <div className="container-main text-center py-20">
-            <div className="animate-pulse space-y-4">
-              <div className="h-8 bg-muted rounded w-1/3 mx-auto" />
-              <div className="h-4 bg-muted rounded w-1/2 mx-auto" />
-            </div>
-          </div>
-        </div>
-      </Layout>
-    );
+    return <AppLoader />;
   }
 
   if (!provider) {
@@ -121,31 +111,39 @@ const ProviderPage = () => {
   const hasAdditionalServices = providerHasFeature(provider, "additional_services") && provider.serviceTypes.length > 0;
   const hasAnalytics = providerHasFeature(provider, "profile_analytics");
 
-  const handlePhoneClick = () => { trackEvent(provider.id, "phone_click"); };
-  const handleWhatsappClick = () => { trackEvent(provider.id, "whatsapp_click"); };
+  const handlePhoneClick = () => {
+    void trackEvent(provider.id, "phone_click").catch((error) => {
+      console.error("Phone analytics unavailable", error);
+    });
+  };
+  const handleWhatsappClick = () => {
+    void trackEvent(provider.id, "whatsapp_click").catch((error) => {
+      console.error("WhatsApp analytics unavailable", error);
+    });
+  };
 
   const allImages = provider.coverImage ? [provider.coverImage, ...provider.galleryImages] : provider.galleryImages;
 
   return (
     <Layout>
       {/* Hero */}
-      <section className="bg-card border-b border-border">
+      <section className="overflow-x-hidden bg-card border-b border-border">
         <div className="container-main section-padding">
           <ScrollReveal>
-            <Link to="/services" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6">
+            <Link to="/services" className="mb-6 inline-flex flex-wrap items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
               <ArrowRight className="w-4 h-4" />
               חזרה למדריך השירותים
             </Link>
           </ScrollReveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
             {/* Main Info */}
-            <div className="lg:col-span-2">
+            <div className="min-w-0 lg:col-span-2">
               <ScrollReveal>
-                <div className="flex items-start gap-3 mb-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <h1 className="font-display font-bold text-3xl text-foreground">{provider.name}</h1>
+                <div className="mb-4 flex items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <h1 className="break-words font-display text-2xl font-bold text-foreground sm:text-3xl">{provider.name}</h1>
                       {provider.isVerified && <BadgeCheck className="w-6 h-6 text-blue-500" />}
                       {provider.isFeatured && (
                         <span className="bg-cta text-cta-foreground text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
@@ -162,8 +160,8 @@ const ProviderPage = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
-                  <span className="flex items-center gap-1.5">
+                <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                  <span className="flex min-w-0 items-center gap-1.5 break-words">
                     <MapPin className="w-4 h-4 text-accent" />
                     {provider.city}{provider.region ? ` · ${provider.region}` : ""}
                   </span>
@@ -185,14 +183,14 @@ const ProviderPage = () => {
             </div>
 
             {/* Contact Card */}
-            <div className="lg:col-span-1">
+            <div className="min-w-0 lg:col-span-1">
               <ScrollReveal delay={0.1}>
-                <div className="bg-background rounded-xl border border-border p-6 space-y-4 sticky top-20">
+                <div className="space-y-4 rounded-xl border border-border bg-background p-5 lg:sticky lg:top-20 lg:p-6">
                   <h3 className="font-display font-semibold text-foreground text-lg">יצירת קשר</h3>
                   <a
                     href={`tel:${provider.phone}`}
                     onClick={handlePhoneClick}
-                    className="flex items-center justify-center gap-2 w-full bg-primary text-primary-foreground rounded-lg py-3 font-medium hover:opacity-90 transition-opacity"
+                    className="flex w-full items-center justify-center gap-2 break-all rounded-lg bg-primary py-3 font-medium text-primary-foreground transition-opacity hover:opacity-90"
                   >
                     <Phone className="w-5 h-5" />
                     {provider.phone}
@@ -256,7 +254,7 @@ const ProviderPage = () => {
                   />
                 </div>
                 {allImages.length > 1 && (
-                  <div className="flex justify-center gap-2 mt-4">
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                     <Button
                       variant="outline"
                       size="sm"
@@ -278,7 +276,7 @@ const ProviderPage = () => {
                 )}
               </div>
               {hasExtendedGallery && provider.galleryImages.length > 1 && (
-                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 mt-4">
+                <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
                   {allImages.map((img, idx) => (
                     <button
                       key={idx}
@@ -308,7 +306,7 @@ const ProviderPage = () => {
           <div className="container-main">
             <ScrollReveal>
               <h2 className="font-display font-bold text-2xl text-foreground mb-6">🛠️ שירותים</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {provider.serviceTypes.map((service, idx) => (
                   <div
                     key={idx}
@@ -426,7 +424,7 @@ const ProviderPage = () => {
       )}
 
       {/* Mobile sticky CTA */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-border p-3 flex gap-2">
+      <div className="fixed bottom-0 left-0 right-0 z-40 flex gap-2 border-t border-border bg-card p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden">
         <a
           href={`tel:${provider.phone}`}
           onClick={handlePhoneClick}
@@ -450,7 +448,7 @@ const ProviderPage = () => {
       </div>
 
       {/* Spacer for mobile CTA */}
-      <div className="lg:hidden h-16" />
+      <div className="h-24 lg:hidden" />
     </Layout>
   );
 };

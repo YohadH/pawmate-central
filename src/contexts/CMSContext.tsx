@@ -1,6 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { contentStore } from "@/lib/contentStore";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { contentStore } from "@/lib/contentStore";
+import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { useAuth } from "./AuthContext";
 
 interface CMSSettings {
   shopifyEnabled: boolean;
@@ -9,97 +11,117 @@ interface CMSSettings {
 }
 
 interface CMSContextType {
-  // Editor mode
   isEditorMode: boolean;
-  setIsEditorMode: (v: boolean) => void;
+  setIsEditorMode: (value: boolean) => void;
   isAdmin: boolean;
-  login: (password: string) => boolean;
-  logout: () => void;
-
-  // Content
-  content: Record<string, any>;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<boolean>;
+  logout: () => Promise<void>;
+  content: Record<string, unknown>;
   getContent: <T = string>(key: string, fallback: T) => T;
-  setContent: (key: string, value: any) => Promise<void>;
+  setContent: (key: string, value: unknown) => Promise<void>;
   refreshContent: () => Promise<void>;
-
-  // Settings
   settings: CMSSettings;
-  updateSettings: (s: Partial<CMSSettings>) => Promise<void>;
+  updateSettings: (settings: Partial<CMSSettings>) => Promise<void>;
 }
 
 const CMSContext = createContext<CMSContextType | null>(null);
 
-const ADMIN_PASSWORD_KEY = "pawmate_admin_password";
-const DEFAULT_PASSWORD = "pawmate2026";
 const SETTINGS_KEY = "cms_settings";
 
 export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const auth = useAuth();
   const [isEditorMode, setIsEditorMode] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [content, setContentState] = useState<Record<string, any>>({});
+  const [loading, setLoading] = useState(true);
+  const [content, setContentState] = useState<Record<string, unknown>>({});
   const [settings, setSettings] = useState<CMSSettings>({
     shopifyEnabled: false,
     shopifyDomain: "",
     shopifyAccessToken: "",
   });
 
-  // Load content + settings on mount
   const refreshContent = useCallback(async () => {
-    const all = await contentStore.getAll();
-    setContentState(all);
-    const s = all[SETTINGS_KEY];
-    if (s) setSettings(s);
+    setLoading(true);
+    try {
+      const allContent = await contentStore.getAll();
+      setContentState(allContent);
+      const savedSettings = allContent[SETTINGS_KEY] as CMSSettings | undefined;
+      if (savedSettings) setSettings(savedSettings);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
     refreshContent();
-    // Check if already logged in
-    const session = sessionStorage.getItem("pawmate_admin_session");
-    if (session === "true") setIsAdmin(true);
   }, [refreshContent]);
 
-  const getContent = useCallback(function<T>(key: string, fallback: T): T {
-    return content[key] !== undefined && content[key] !== null ? content[key] : fallback;
-  }, [content]);
+  const getContent = useCallback(
+    function <T>(key: string, fallback: T): T {
+      return content[key] !== undefined && content[key] !== null ? (content[key] as T) : fallback;
+    },
+    [content],
+  );
 
-  const setContent = useCallback(async (key: string, value: any) => {
+  const setContent = useCallback(async (key: string, value: unknown) => {
     await contentStore.set(key, value);
     setContentState((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  const updateSettings = useCallback(async (partial: Partial<CMSSettings>) => {
-    const next = { ...settings, ...partial };
-    setSettings(next);
-    await contentStore.set(SETTINGS_KEY, next);
-    toast.success("הגדרות נשמרו");
-  }, [settings]);
-
-  const login = useCallback((password: string): boolean => {
-    const storedPw = localStorage.getItem(ADMIN_PASSWORD_KEY) || DEFAULT_PASSWORD;
-    if (password === storedPw) {
-      setIsAdmin(true);
-      sessionStorage.setItem("pawmate_admin_session", "true");
-      return true;
-    }
-    return false;
-  }, []);
-
-  const logout = useCallback(() => {
-    setIsAdmin(false);
-    setIsEditorMode(false);
-    sessionStorage.removeItem("pawmate_admin_session");
-  }, []);
-
-  return (
-    <CMSContext.Provider value={{
-      isEditorMode, setIsEditorMode,
-      isAdmin, login, logout,
-      content, getContent, setContent, refreshContent,
-      settings, updateSettings,
-    }}>
-      {children}
-    </CMSContext.Provider>
+  const updateSettings = useCallback(
+    async (partial: Partial<CMSSettings>) => {
+      const next = { ...settings, ...partial };
+      setSettings(next);
+      await contentStore.set(SETTINGS_KEY, next);
+      setContentState((prev) => ({ ...prev, [SETTINGS_KEY]: next }));
+      toast.success("הגדרות נשמרו");
+    },
+    [settings],
   );
+
+  const value = useMemo<CMSContextType>(
+    () => ({
+      isEditorMode,
+      setIsEditorMode,
+      isAdmin: auth.isAdmin,
+      loading,
+      login: async (email: string, password: string) => {
+        const success = await auth.login(email, password);
+        if (!success) return false;
+
+        if (!isSupabaseConfigured || !supabase) {
+          return true;
+        }
+
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
+        if (!user) return false;
+
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (profile?.role === "admin") return true;
+
+        await supabase.auth.signOut();
+        return false;
+      },
+      logout: auth.logout,
+      content,
+      getContent,
+      setContent,
+      refreshContent,
+      settings,
+      updateSettings,
+    }),
+    [auth, content, getContent, isEditorMode, loading, refreshContent, setContent, settings, updateSettings],
+  );
+
+  return <CMSContext.Provider value={value}>{children}</CMSContext.Provider>;
 };
 
 export const useCMS = () => {

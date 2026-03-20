@@ -1,8 +1,10 @@
-// Per-component color override system
+import { contentStore } from "./contentStore";
+
 const STYLES_KEY = "cms_component_styles";
 const NAV_KEY = "cms_nav_settings";
 const FOOTER_KEY = "cms_footer_settings";
 const TEMPLATE_KEY = "cms_template_settings";
+const COLOR_VARS_KEY = "cms_color_overrides";
 
 export interface ComponentStyle {
   bgColor?: string;
@@ -33,71 +35,54 @@ export interface FooterSettings {
 }
 
 export interface TemplateSettings {
-  bgColor?: string; // global background override
+  bgColor?: string;
 }
 
-// ── Component Styles ──
-export function getComponentStyle(id: string): ComponentStyle {
-  const raw = localStorage.getItem(STYLES_KEY);
-  if (!raw) return {};
-  try { return JSON.parse(raw)[id] || {}; } catch { return {}; }
+export async function getComponentStyle(id: string): Promise<ComponentStyle> {
+  const all = await contentStore.get<Record<string, ComponentStyle>>(STYLES_KEY);
+  return all?.[id] || {};
 }
 
-export function setComponentStyle(id: string, style: ComponentStyle) {
-  const raw = localStorage.getItem(STYLES_KEY);
-  const all = raw ? JSON.parse(raw) : {};
+export async function setComponentStyle(id: string, style: ComponentStyle): Promise<void> {
+  const all = (await contentStore.get<Record<string, ComponentStyle>>(STYLES_KEY)) || {};
   all[id] = style;
-  localStorage.setItem(STYLES_KEY, JSON.stringify(all));
+  await contentStore.set(STYLES_KEY, all);
 }
 
-export function getAllComponentStyles(): Record<string, ComponentStyle> {
-  const raw = localStorage.getItem(STYLES_KEY);
-  if (!raw) return {};
-  try { return JSON.parse(raw); } catch { return {}; }
+export async function getAllComponentStyles(): Promise<Record<string, ComponentStyle>> {
+  return (await contentStore.get<Record<string, ComponentStyle>>(STYLES_KEY)) || {};
 }
 
-export function clearComponentStyle(id: string) {
-  const raw = localStorage.getItem(STYLES_KEY);
-  if (!raw) return;
-  const all = JSON.parse(raw);
+export async function clearComponentStyle(id: string): Promise<void> {
+  const all = (await contentStore.get<Record<string, ComponentStyle>>(STYLES_KEY)) || {};
   delete all[id];
-  localStorage.setItem(STYLES_KEY, JSON.stringify(all));
+  await contentStore.set(STYLES_KEY, all);
 }
 
-// ── Nav Settings ──
-export function getNavSettings(): NavSettings {
-  const raw = localStorage.getItem(NAV_KEY);
-  if (!raw) return {};
-  try { return JSON.parse(raw); } catch { return {}; }
+export async function getNavSettings(): Promise<NavSettings> {
+  return (await contentStore.get<NavSettings>(NAV_KEY)) || {};
 }
 
-export function setNavSettings(s: NavSettings) {
-  localStorage.setItem(NAV_KEY, JSON.stringify(s));
+export async function setNavSettings(s: NavSettings): Promise<void> {
+  await contentStore.set(NAV_KEY, s);
 }
 
-// ── Footer Settings ──
-export function getFooterSettings(): FooterSettings {
-  const raw = localStorage.getItem(FOOTER_KEY);
-  if (!raw) return {};
-  try { return JSON.parse(raw); } catch { return {}; }
+export async function getFooterSettings(): Promise<FooterSettings> {
+  return (await contentStore.get<FooterSettings>(FOOTER_KEY)) || {};
 }
 
-export function setFooterSettings(s: FooterSettings) {
-  localStorage.setItem(FOOTER_KEY, JSON.stringify(s));
+export async function setFooterSettings(s: FooterSettings): Promise<void> {
+  await contentStore.set(FOOTER_KEY, s);
 }
 
-// ── Template Settings ──
-export function getTemplateSettings(): TemplateSettings {
-  const raw = localStorage.getItem(TEMPLATE_KEY);
-  if (!raw) return {};
-  try { return JSON.parse(raw); } catch { return {}; }
+export async function getTemplateSettings(): Promise<TemplateSettings> {
+  return (await contentStore.get<TemplateSettings>(TEMPLATE_KEY)) || {};
 }
 
-export function setTemplateSettings(s: TemplateSettings) {
-  localStorage.setItem(TEMPLATE_KEY, JSON.stringify(s));
+export async function setTemplateSettings(s: TemplateSettings): Promise<void> {
+  await contentStore.set(TEMPLATE_KEY, s);
 }
 
-// ── Color Helpers ──
 export function hslToHex(hsl: string): string {
   const parts = hsl.trim().split(/\s+/);
   const h = parseFloat(parts[0]) || 0;
@@ -113,15 +98,25 @@ export function hslToHex(hsl: string): string {
 }
 
 export function hexToHsl(hex: string): string {
-  let r = 0, g = 0, b = 0;
+  let r = 0;
+  let g = 0;
+  let b = 0;
   if (hex.length === 4) {
-    r = parseInt(hex[1] + hex[1], 16); g = parseInt(hex[2] + hex[2], 16); b = parseInt(hex[3] + hex[3], 16);
+    r = parseInt(hex[1] + hex[1], 16);
+    g = parseInt(hex[2] + hex[2], 16);
+    b = parseInt(hex[3] + hex[3], 16);
   } else if (hex.length === 7) {
-    r = parseInt(hex.slice(1, 3), 16); g = parseInt(hex.slice(3, 5), 16); b = parseInt(hex.slice(5, 7), 16);
+    r = parseInt(hex.slice(1, 3), 16);
+    g = parseInt(hex.slice(3, 5), 16);
+    b = parseInt(hex.slice(5, 7), 16);
   }
-  r /= 255; g /= 255; b /= 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h = 0, s = 0;
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
   const l = (max + min) / 2;
   if (max !== min) {
     const d = max - min;
@@ -133,7 +128,6 @@ export function hexToHsl(hex: string): string {
   return `${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
 }
 
-// Build inline style object from a ComponentStyle
 export function buildSectionStyle(cs: ComponentStyle): React.CSSProperties {
   const style: React.CSSProperties = {};
   if (cs.bgColor) style.backgroundColor = cs.bgColor;
@@ -148,20 +142,17 @@ export function buildButtonStyle(cs: ComponentStyle): React.CSSProperties {
   return style;
 }
 
-// Apply global template overrides
-export function applyTemplateOverrides() {
-  const t = getTemplateSettings();
+export async function applyTemplateOverrides(): Promise<void> {
+  const t = await getTemplateSettings();
   if (t.bgColor) {
     document.documentElement.style.setProperty("--background", hexToHsl(t.bgColor));
+  } else {
+    document.documentElement.style.removeProperty("--background");
   }
 }
 
-// Apply saved color overrides (from old system)
-const COLOR_VARS_KEY = "cms_color_overrides";
-export function applyColorOverrides() {
-  // Apply template overrides
-  applyTemplateOverrides();
-  // Apply legacy color overrides
+export async function applyColorOverrides(): Promise<void> {
+  await applyTemplateOverrides();
   const raw = localStorage.getItem(COLOR_VARS_KEY);
   if (!raw) return;
   try {
@@ -169,5 +160,7 @@ export function applyColorOverrides() {
     Object.entries(overrides).forEach(([k, v]) => {
       document.documentElement.style.setProperty(k, v);
     });
-  } catch { /* ignore */ }
+  } catch {
+    // Ignore malformed legacy overrides.
+  }
 }

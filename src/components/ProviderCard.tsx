@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Phone, MapPin, MessageCircle, BadgeCheck, Sparkles, PawPrint } from "lucide-react";
 import type { MarketplaceProvider, ProfessionalTag, ServiceCategory } from "@/lib/marketplaceData";
@@ -12,6 +13,7 @@ interface ProviderCardProps {
 }
 
 const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: ProviderCardProps) => {
+  const [coverLoaded, setCoverLoaded] = useState(false);
   const category = categories.find((c) => c.id === provider.categoryId);
   const providerTags = tags.filter((t) => provider.tags.includes(t.id));
   const isFeatured = provider.isFeatured || provider.features?.highlighted_card?.enabled;
@@ -24,6 +26,10 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
     toggleWishlist(provider.id);
   };
 
+  useEffect(() => {
+    setCoverLoaded(false);
+  }, [provider.coverImage]);
+
   return (
     <Link to={`/services/${provider.slug}`} className="block h-full">
       <div
@@ -34,11 +40,16 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
         {/* Cover Image */}
         {provider.coverImage && (
           <div className="relative h-40 overflow-hidden rounded-t-xl">
+            {!coverLoaded && <div className="absolute inset-0 animate-pulse bg-muted" />}
             <img
               src={provider.coverImage}
               alt={provider.name}
-              className="w-full h-full object-cover"
-              onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+              className={`w-full h-full object-cover transition-opacity duration-300 ${coverLoaded ? "opacity-100" : "opacity-0"}`}
+              onLoad={() => setCoverLoaded(true)}
+              onError={(e) => {
+                setCoverLoaded(true);
+                (e.target as HTMLImageElement).style.display = "none";
+              }}
             />
             {isFeatured && (
               <div className="absolute top-2 right-2 bg-cta text-cta-foreground text-xs font-bold px-2 py-1 rounded-full flex items-center gap-1">
@@ -60,7 +71,7 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
 
         <div className="p-5 flex flex-col flex-1">
           {/* Header */}
-          <div className="flex items-start justify-between mb-2">
+          <div className="flex min-h-[64px] items-start justify-between mb-2">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <h3 className="font-display font-semibold text-foreground text-lg leading-tight">{provider.name}</h3>
@@ -116,13 +127,14 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
           )}
 
           {/* Description */}
-          <p className="text-muted-foreground text-sm leading-relaxed mb-3 line-clamp-2 flex-1">
+          <p className="min-h-[48px] text-muted-foreground text-sm leading-relaxed mb-3 line-clamp-2">
             {provider.shortDescription}
           </p>
 
           {/* Tags */}
-          {providerTags.length > 0 && (
-            <div className="flex flex-wrap gap-1 mb-3">
+          <div className="mb-3 min-h-[32px]">
+            {providerTags.length > 0 && (
+              <div className="flex flex-wrap gap-1">
               {providerTags.slice(0, 4).map((tag) => (
                 <span
                   key={tag.id}
@@ -134,8 +146,9 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
               {providerTags.length > 4 && (
                 <span className="text-xs text-muted-foreground">+{providerTags.length - 4}</span>
               )}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
 
           {/* Info */}
           <div className="space-y-1.5 text-sm text-muted-foreground mt-auto">

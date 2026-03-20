@@ -11,6 +11,7 @@ import {
 } from "@/lib/marketplaceData";
 import { useCMS } from "@/contexts/CMSContext";
 import EditableText from "@/components/EditableText";
+import { PageZoneRenderer } from "@/components/page-builder/PageZoneRenderer";
 
 const sizeLabels: Record<string, string> = {
   small: "קטן (עד 10 ק״ג)",
@@ -80,6 +81,7 @@ const DogProfilePage = () => {
 
   return (
     <Layout>
+      <PageZoneRenderer pageId="dog_profile" zone="before" />
       <section className="section-padding">
         <div className="container-main max-w-3xl">
           <ScrollReveal>
@@ -221,6 +223,7 @@ const DogProfilePage = () => {
           )}
         </div>
       </section>
+      <PageZoneRenderer pageId="dog_profile" zone="after" />
     </Layout>
   );
 };

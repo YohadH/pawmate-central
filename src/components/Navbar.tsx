@@ -25,7 +25,7 @@ const Navbar = () => {
   const [nav, setNav] = useState<NavSettings>({});
 
   useEffect(() => {
-    setNav(getNavSettings());
+    getNavSettings().then(setNav);
   }, []);
 
   const visiblePaths = nav.visibleTabs || defaultNavItems.map((i) => i.path);
@@ -63,9 +63,9 @@ const Navbar = () => {
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border shadow-sm" style={{ ...navStyle, backdropFilter: nav.bgColor ? undefined : "blur(8px)", backgroundColor: nav.bgColor || undefined }}>
-      <div className={`container-main relative flex items-center justify-between px-4 sm:px-6 lg:px-8 h-16 ${!nav.bgColor ? "bg-card/95 backdrop-blur-sm" : ""}`} style={nav.bgColor ? { backgroundColor: nav.bgColor } : {}}>
+      <div className={`relative flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-10 ${!nav.bgColor ? "bg-card/95 backdrop-blur-sm" : ""}`} style={nav.bgColor ? { backgroundColor: nav.bgColor } : {}}>
         {/* Logo */}
-        <Link to="/" className="flex items-center">
+        <Link to="/" className="flex min-w-[72px] items-center justify-start">
           <img src={logoSrc} alt={brandName} className="h-[60px] w-[60px] object-contain" />
         </Link>
 
@@ -110,7 +110,7 @@ const Navbar = () => {
         </div>
 
         {/* Mobile — logo left, icons centered, hamburger right */}
-        <div className="md:hidden flex items-center flex-1 justify-center gap-1">
+        <div className="md:hidden flex flex-1 items-center justify-center gap-1">
           <Link to={isAuthenticated ? "/profile" : "/login"} className="relative p-2 rounded-lg hover:bg-muted transition-colors">
             <PawPrint className="w-5 h-5" style={nav.textColor ? { color: nav.textColor } : {}} />
             {totalWishlist > 0 &&
@@ -127,7 +127,7 @@ const Navbar = () => {
             }
           </button>
         </div>
-        <button className="md:hidden p-2 rounded-lg hover:bg-muted" onClick={() => setMobileOpen(!mobileOpen)}>
+        <button className="md:hidden min-w-[40px] p-2 rounded-lg hover:bg-muted" onClick={() => setMobileOpen(!mobileOpen)}>
           {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
       </div>

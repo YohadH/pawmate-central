@@ -5,7 +5,7 @@ export function useComponentStyle(id: string) {
   const [cs, setCs] = useState<ComponentStyle>({});
 
   useEffect(() => {
-    setCs(getComponentStyle(id));
+    getComponentStyle(id).then(setCs);
   }, [id]);
 
   return {
