@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { PawPrint, Search, Sparkles } from "lucide-react";
@@ -46,10 +46,10 @@ const BlogCarousel = ({ articles }: { articles: BlogArticle[] }) => {
           ))}
         </div>
       </div>
-      <button onClick={() => emblaApi?.scrollNext()} disabled={!canScrollNext} className="absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 sm:-right-6 -right-4" aria-label="???">
+      <button onClick={() => emblaApi?.scrollNext()} disabled={!canScrollNext} className="absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 sm:-right-6 -right-4" aria-label="הבא">
         <PawPrint className="h-3 w-3 rotate-[30deg]" />
       </button>
-      <button onClick={() => emblaApi?.scrollPrev()} disabled={!canScrollPrev} className="absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 sm:-left-6 -left-4" aria-label="?????">
+      <button onClick={() => emblaApi?.scrollPrev()} disabled={!canScrollPrev} className="absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 sm:-left-6 -left-4" aria-label="הקודם">
         <PawPrint className="h-3 w-3 -scale-x-100 -rotate-[30deg]" />
       </button>
     </div>
@@ -91,10 +91,10 @@ const ShopCarousel = ({ products }: { products: Product[] }) => {
           ))}
         </div>
       </div>
-      <button onClick={() => emblaApi?.scrollNext()} disabled={!canScrollNext} className="absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 md:hidden -right-3" aria-label="???">
+      <button onClick={() => emblaApi?.scrollNext()} disabled={!canScrollNext} className="absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 md:hidden -right-3" aria-label="הבא">
         <PawPrint className="h-3 w-3 rotate-[30deg]" />
       </button>
-      <button onClick={() => emblaApi?.scrollPrev()} disabled={!canScrollPrev} className="absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 md:hidden -left-3" aria-label="?????">
+      <button onClick={() => emblaApi?.scrollPrev()} disabled={!canScrollPrev} className="absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 md:hidden -left-3" aria-label="הקודם">
         <PawPrint className="h-3 w-3 -scale-x-100 -rotate-[30deg]" />
       </button>
       <div className="hidden gap-4 md:grid md:grid-cols-3">
@@ -136,7 +136,7 @@ export const HomePageSections = ({ sections, articles, products }: HomePageSecti
                       <div className="max-w-xl">
                         <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-accent/15 px-4 py-2 text-sm font-medium text-accent">
                           <Sparkles className="h-4 w-4" />
-                          ???? ?????? ?????? ???? ???? ???
+                          הבית לכל מה שכלבים צריכים
                         </div>
                         <h1 className="mb-3 font-display text-4xl font-extrabold leading-tight text-foreground sm:text-5xl">
                           {section.props.title}
@@ -148,8 +148,8 @@ export const HomePageSections = ({ sections, articles, products }: HomePageSecti
                         <Link to="/services" className="mb-4 block">
                           <div className="flex min-h-[70px] items-center overflow-hidden rounded-2xl border border-border bg-background px-5 shadow-sm transition-shadow hover:shadow-md">
                             <div className="flex-1">
-                              <p className="text-sm text-muted-foreground">???? ????, ??????, ?????? ?? ????? ?????? ???? ????</p>
-                              <p className="mt-1 font-display text-lg font-semibold text-foreground">?????? ??? ??? ?? PAWMATE</p>
+                              <p className="text-sm text-muted-foreground">חפשו מאלף, וטרינר, מספרה או כל שירות במקום אחד</p>
+                              <p className="mt-1 font-display text-lg font-semibold text-foreground">מתחילים כאן את החיפוש ב־PAWMATE</p>
                             </div>
                             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
                               <Search className="h-5 w-5" />
@@ -158,7 +158,7 @@ export const HomePageSections = ({ sections, articles, products }: HomePageSecti
                         </Link>
                         <div className="flex flex-wrap gap-3">
                           <Button variant="cta" size="lg" asChild>
-                            <Link to="/services">????? ???????</Link>
+                            <Link to="/services">למציאת השירות</Link>
                           </Button>
                           <Button variant="outline" size="lg" asChild>
                             <Link to={section.props.ctaLink}>{section.props.ctaText}</Link>
@@ -228,7 +228,7 @@ export const HomePageSections = ({ sections, articles, products }: HomePageSecti
                         <div className="flex min-h-[76px] items-center overflow-hidden rounded-2xl border border-border bg-card px-5 shadow-sm transition-shadow hover:shadow-md">
                           <div className="flex-1 text-right">
                             <p className="text-sm text-muted-foreground">{section.props.placeholder}</p>
-                            <p className="mt-1 font-display text-xl font-semibold text-foreground">???? ?? ??? ?????? ?????? ???</p>
+                            <p className="mt-1 font-display text-xl font-semibold text-foreground">מצאו את איש המקצוע המתאים לכם</p>
                           </div>
                           <div className="mr-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
                             <Search className="h-5 w-5" />

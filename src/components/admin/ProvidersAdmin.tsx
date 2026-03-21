@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { BadgeCheck, EyeOff, Pencil, Plus, Save, Sparkles, Trash2, Users, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -61,7 +61,7 @@ const emptyProvider: Omit<MarketplaceProvider, "id" | "createdAt"> = {
   recommendedOrder: 0,
 };
 
-const regions = ["????", "????", "????", "????", "???????"];
+const regions = ["מרכז", "צפון", "דרום", "ירושלים", "השרון"];
 const planOptions = [
   { key: "pilot-free", label: "Pilot Free" },
   { key: "starter", label: "Starter" },
@@ -130,7 +130,7 @@ const ProvidersAdmin = () => {
 
   const save = async () => {
     if (!draft.name || !draft.slug || !draft.categoryId) {
-      toast.error("??, slug ???????? ?? ???? ????");
+      toast.error("שם, slug וקטגוריה הם שדות חובה");
       return;
     }
 
@@ -150,13 +150,13 @@ const ProvidersAdmin = () => {
 
     await load();
     cancel();
-    toast.success("???? ?????? ????");
+    toast.success("נותן השירות נשמר");
   };
 
   const remove = async (id: string) => {
     await deleteProvider(id);
     await load();
-    toast.success("???? ?????? ????");
+    toast.success("נותן השירות נמחק");
   };
 
   const updatePricingOption = (index: number, field: "label" | "price" | "details", value: string) => {
@@ -174,76 +174,76 @@ const ProvidersAdmin = () => {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="font-display text-lg font-semibold text-foreground">????? ????? ({providers.length})</h3>
-        <Button variant="cta" size="sm" onClick={startNew}><Plus className="w-4 h-4" />???? ????? ???</Button>
+        <h3 className="font-display text-lg font-semibold text-foreground">נותני שירות ({providers.length})</h3>
+        <Button variant="cta" size="sm" onClick={startNew}><Plus className="w-4 h-4" />נותן שירות חדש</Button>
       </div>
 
       {editing && (
         <div className="mb-4 max-h-[75vh] space-y-5 overflow-y-auto rounded-xl border-2 border-accent bg-card p-5">
-          <h4 className="font-display text-lg font-semibold text-foreground">{isNew ? "???? ????? ???" : "????? ???? ?????"}</h4>
+          <h4 className="font-display text-lg font-semibold text-foreground">{isNew ? "נותן שירות חדש" : "עריכת נותן שירות"}</h4>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div><label className={labelCls}>?? ???? *</label><input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>שם העסק *</label><input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={inputCls} /></div>
             <div><label className={labelCls}>Slug *</label><input value={draft.slug} onChange={(e) => setDraft({ ...draft, slug: e.target.value })} className={inputCls} dir="ltr" /></div>
-            <div><label className={labelCls}>?? ????</label><input value={draft.firstName || ""} onChange={(e) => setDraft({ ...draft, firstName: e.target.value })} className={inputCls} /></div>
-            <div><label className={labelCls}>?? ?????</label><input value={draft.lastName || ""} onChange={(e) => setDraft({ ...draft, lastName: e.target.value })} className={inputCls} /></div>
-            <div><label className={labelCls}>?? ??? ??? ????</label><input value={draft.contactName || ""} onChange={(e) => setDraft({ ...draft, contactName: e.target.value })} className={inputCls} /></div>
-            <div><label className={labelCls}>????? ????</label><input value={draft.slogan || ""} onChange={(e) => setDraft({ ...draft, slogan: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>שם פרטי</label><input value={draft.firstName || ""} onChange={(e) => setDraft({ ...draft, firstName: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>שם משפחה</label><input value={draft.lastName || ""} onChange={(e) => setDraft({ ...draft, lastName: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>שם איש קשר</label><input value={draft.contactName || ""} onChange={(e) => setDraft({ ...draft, contactName: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>סלוגן עסקי</label><input value={draft.slogan || ""} onChange={(e) => setDraft({ ...draft, slogan: e.target.value })} className={inputCls} /></div>
             <div>
-              <label className={labelCls}>??????? *</label>
+              <label className={labelCls}>קטגוריה *</label>
               <select value={draft.categoryId} onChange={(e) => setDraft({ ...draft, categoryId: e.target.value })} className={inputCls}>
-                <option value="">???? ???????</option>
+                <option value="">בחרו קטגוריה</option>
                 {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
               </select>
             </div>
-            <div><label className={labelCls}>???</label><input value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>עיר</label><input value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} className={inputCls} /></div>
             <div>
-              <label className={labelCls}>????</label>
+              <label className={labelCls}>אזור</label>
               <select value={draft.region} onChange={(e) => setDraft({ ...draft, region: e.target.value })} className={inputCls}>
-                <option value="">???? ????</option>
+                <option value="">בחרו אזור</option>
                 {regions.map((region) => <option key={region} value={region}>{region}</option>)}
               </select>
             </div>
-            <div><label className={labelCls}>?????</label><input value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className={inputCls} dir="ltr" /></div>
+            <div><label className={labelCls}>טלפון</label><input value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className={inputCls} dir="ltr" /></div>
             <div><label className={labelCls}>WhatsApp</label><input value={draft.whatsapp || ""} onChange={(e) => setDraft({ ...draft, whatsapp: e.target.value })} className={inputCls} dir="ltr" /></div>
-            <div><label className={labelCls}>???? ????? ??????</label><input value={draft.firstMeetingPrice || ""} onChange={(e) => setDraft({ ...draft, firstMeetingPrice: e.target.value })} className={inputCls} /></div>
-            <div><label className={labelCls}>???? ??????</label><input value={draft.priceRangeLabel || ""} onChange={(e) => setDraft({ ...draft, priceRangeLabel: e.target.value })} className={inputCls} placeholder='????: ?? / 250-450 ?' /></div>
+            <div><label className={labelCls}>מחיר פגישת היכרות</label><input value={draft.firstMeetingPrice || ""} onChange={(e) => setDraft({ ...draft, firstMeetingPrice: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>תווית טווח מחירים</label><input value={draft.priceRangeLabel || ""} onChange={(e) => setDraft({ ...draft, priceRangeLabel: e.target.value })} className={inputCls} placeholder='למשל: החל מ־250 ₪' /></div>
             <div>
-              <label className={labelCls}>??????</label>
+              <label className={labelCls}>תוכנית</label>
               <select value={draft.planKey || "pilot-free"} onChange={(e) => setDraft({ ...draft, planKey: e.target.value })} className={inputCls}>
                 {planOptions.map((plan) => <option key={plan.key} value={plan.key}>{plan.label}</option>)}
               </select>
             </div>
-            <div><label className={labelCls}>?????? ???? ??</label><input type="date" value={draft.pilotFreeUntil || ""} onChange={(e) => setDraft({ ...draft, pilotFreeUntil: e.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>פיילוט חינם עד</label><input type="date" value={draft.pilotFreeUntil || ""} onChange={(e) => setDraft({ ...draft, pilotFreeUntil: e.target.value })} className={inputCls} /></div>
           </div>
 
-          <div><label className={labelCls}>????? ???</label><textarea value={draft.shortDescription} onChange={(e) => setDraft({ ...draft, shortDescription: e.target.value })} className={`${inputCls} min-h-[80px]`} /></div>
-          <div><label className={labelCls}>????? / ????? ???</label><textarea value={draft.fullDescription} onChange={(e) => setDraft({ ...draft, fullDescription: e.target.value })} className={`${inputCls} min-h-[130px]`} /></div>
+          <div><label className={labelCls}>תיאור קצר</label><textarea value={draft.shortDescription} onChange={(e) => setDraft({ ...draft, shortDescription: e.target.value })} className={`${inputCls} min-h-[80px]`} /></div>
+          <div><label className={labelCls}>אודות / תיאור מלא</label><textarea value={draft.fullDescription} onChange={(e) => setDraft({ ...draft, fullDescription: e.target.value })} className={`${inputCls} min-h-[130px]`} /></div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <ImageUploadField label="???? ????" value={draft.businessLogo || ""} folder="providers/logo" onChange={(businessLogo) => setDraft({ ...draft, businessLogo })} />
-            <ImageUploadField label="????? ??????" value={draft.profileImage || ""} folder="providers/profile" onChange={(profileImage) => setDraft({ ...draft, profileImage })} />
-            <ImageUploadField label="????? ????" value={draft.coverImage || ""} folder="providers/cover" onChange={(coverImage) => setDraft({ ...draft, coverImage })} />
+            <ImageUploadField label="לוגו העסק" value={draft.businessLogo || ""} folder="providers/logo" onChange={(businessLogo) => setDraft({ ...draft, businessLogo })} />
+            <ImageUploadField label="תמונת פרופיל" value={draft.profileImage || ""} folder="providers/profile" onChange={(profileImage) => setDraft({ ...draft, profileImage })} />
+            <ImageUploadField label="תמונת שער" value={draft.coverImage || ""} folder="providers/cover" onChange={(coverImage) => setDraft({ ...draft, coverImage })} />
           </div>
 
-          <MultiImageUploadField label="?????? ??????" values={Array.isArray(draft.galleryImages) ? draft.galleryImages : []} folder="providers/gallery" onChange={(galleryImages) => setDraft({ ...draft, galleryImages })} />
+          <MultiImageUploadField label="גלריית תמונות" values={Array.isArray(draft.galleryImages) ? draft.galleryImages : []} folder="providers/gallery" onChange={(galleryImages) => setDraft({ ...draft, galleryImages })} />
 
           <div>
-            <label className={labelCls}>??????? ?????? (???? ??? ?????)</label>
+            <label className={labelCls}>שירותים נוספים (שורה לכל שירות)</label>
             <textarea value={Array.isArray(draft.serviceTypes) ? draft.serviceTypes.join("\n") : draft.serviceTypes} onChange={(e) => setDraft({ ...draft, serviceTypes: e.target.value.split("\n") })} className={`${inputCls} min-h-[80px]`} />
           </div>
 
           <div className="rounded-xl border border-border bg-background p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h5 className="font-display font-medium text-foreground">?????? ??????</h5>
-              <Button variant="outline" size="sm" onClick={() => setDraft({ ...draft, pricingOptions: [...(draft.pricingOptions || []), { label: "", price: "", details: "" }] })}>????? ????</Button>
+              <h5 className="font-display font-medium text-foreground">שורות תמחור</h5>
+              <Button variant="outline" size="sm" onClick={() => setDraft({ ...draft, pricingOptions: [...(draft.pricingOptions || []), { label: "", price: "", details: "" }] })}>הוספת שורה</Button>
             </div>
             <div className="space-y-3">
               {(draft.pricingOptions || []).map((option: any, index: number) => (
                 <div key={index} className="grid grid-cols-1 gap-2 md:grid-cols-[1fr_180px_1fr_auto]">
-                  <input value={option.label || ""} onChange={(e) => updatePricingOption(index, "label", e.target.value)} className={inputCls} placeholder="?????" />
-                  <input value={option.price || ""} onChange={(e) => updatePricingOption(index, "price", e.target.value)} className={inputCls} placeholder="????" />
-                  <input value={option.details || ""} onChange={(e) => updatePricingOption(index, "details", e.target.value)} className={inputCls} placeholder="????? ????" />
+                  <input value={option.label || ""} onChange={(e) => updatePricingOption(index, "label", e.target.value)} className={inputCls} placeholder="כותרת" />
+                  <input value={option.price || ""} onChange={(e) => updatePricingOption(index, "price", e.target.value)} className={inputCls} placeholder="מחיר" />
+                  <input value={option.details || ""} onChange={(e) => updatePricingOption(index, "details", e.target.value)} className={inputCls} placeholder="פרטים נוספים" />
                   <Button variant="ghost" size="sm" onClick={() => setDraft({ ...draft, pricingOptions: (draft.pricingOptions || []).filter((_: unknown, currentIndex: number) => currentIndex !== index) })}><Trash2 className="w-4 h-4" /></Button>
                 </div>
               ))}
@@ -252,14 +252,14 @@ const ProvidersAdmin = () => {
 
           <div className="rounded-xl border border-border bg-background p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h5 className="font-display font-medium text-foreground">??????? ???????</h5>
-              <Button variant="outline" size="sm" onClick={() => setDraft({ ...draft, embeddedVideos: [...(draft.embeddedVideos || []), { url: "", title: "", platform: "iframe" }] })}>????? ?????</Button>
+              <h5 className="font-display font-medium text-foreground">וידאו והטמעות</h5>
+              <Button variant="outline" size="sm" onClick={() => setDraft({ ...draft, embeddedVideos: [...(draft.embeddedVideos || []), { url: "", title: "", platform: "iframe" }] })}>הוספת וידאו</Button>
             </div>
             <div className="space-y-3">
               {(draft.embeddedVideos || []).map((video: any, index: number) => (
                 <div key={index} className="grid grid-cols-1 gap-2 md:grid-cols-[1.4fr_1fr_150px_auto]">
                   <input value={video.url || ""} onChange={(e) => updateEmbeddedVideo(index, "url", e.target.value)} className={inputCls} placeholder="Embed URL" dir="ltr" />
-                  <input value={video.title || ""} onChange={(e) => updateEmbeddedVideo(index, "title", e.target.value)} className={inputCls} placeholder="?????" />
+                  <input value={video.title || ""} onChange={(e) => updateEmbeddedVideo(index, "title", e.target.value)} className={inputCls} placeholder="כותרת" />
                   <select value={video.platform || "iframe"} onChange={(e) => updateEmbeddedVideo(index, "platform", e.target.value)} className={inputCls}>
                     <option value="iframe">iframe</option>
                     <option value="instagram">Instagram</option>
@@ -272,7 +272,7 @@ const ProvidersAdmin = () => {
           </div>
 
           <div>
-            <label className={labelCls}>????? ????? ????? ????</label>
+            <label className={labelCls}>תגיות כלליות לבית העסק</label>
             <div className="mt-1 flex flex-wrap gap-2">
               {tags.map((tag) => {
                 const active = (draft.tags || []).includes(tag.id);
@@ -286,7 +286,7 @@ const ProvidersAdmin = () => {
           </div>
 
           <div>
-            <label className={labelCls}>????? ????????? ????? ??????</label>
+            <label className={labelCls}>תגיות רלוונטיות ללקוח</label>
             <div className="mt-1 flex flex-wrap gap-2">
               {tags.map((tag) => {
                 const active = (draft.clientTags || []).includes(tag.id);
@@ -300,7 +300,7 @@ const ProvidersAdmin = () => {
           </div>
 
           <div>
-            <label className={labelCls}>???'??? ??????</label>
+            <label className={labelCls}>פיצ'רים פתוחים</label>
             <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {platformFeatures.filter((feature) => feature.isActive).map((feature) => {
                 const enabled = draft.features?.[feature.id]?.enabled || feature.includedInBase;
@@ -309,7 +309,7 @@ const ProvidersAdmin = () => {
                     <Switch checked={enabled} onCheckedChange={() => toggleFeature(feature.id)} disabled={feature.includedInBase} />
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-xs font-medium text-foreground">{feature.name}</p>
-                      {feature.includedInBase && <p className="text-xs text-muted-foreground">???? ?????</p>}
+                      {feature.includedInBase && <p className="text-xs text-muted-foreground">כלול בבסיס</p>}
                     </div>
                   </label>
                 );
@@ -318,21 +318,21 @@ const ProvidersAdmin = () => {
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={draft.isPublished} onCheckedChange={(value) => setDraft({ ...draft, isPublished: value })} /><span className="text-xs font-medium text-foreground">??????</span></label>
-            <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={draft.isVerified} onCheckedChange={(value) => setDraft({ ...draft, isVerified: value })} /><span className="text-xs font-medium text-foreground">?????</span></label>
-            <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={draft.isFeatured} onCheckedChange={(value) => setDraft({ ...draft, isFeatured: value })} /><span className="text-xs font-medium text-foreground">?????</span></label>
-            <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={draft.isRecommendedInCity} onCheckedChange={(value) => setDraft({ ...draft, isRecommendedInCity: value })} /><span className="text-xs font-medium text-foreground">????? ????</span></label>
-            <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={draft.hideAvailability ?? true} onCheckedChange={(value) => setDraft({ ...draft, hideAvailability: value })} /><span className="text-xs font-medium text-foreground">????? ??????</span></label>
+            <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={draft.isPublished} onCheckedChange={(value) => setDraft({ ...draft, isPublished: value })} /><span className="text-xs font-medium text-foreground">מפורסם</span></label>
+            <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={draft.isVerified} onCheckedChange={(value) => setDraft({ ...draft, isVerified: value })} /><span className="text-xs font-medium text-foreground">מאומת</span></label>
+            <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={draft.isFeatured} onCheckedChange={(value) => setDraft({ ...draft, isFeatured: value })} /><span className="text-xs font-medium text-foreground">מומלץ</span></label>
+            <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={draft.isRecommendedInCity} onCheckedChange={(value) => setDraft({ ...draft, isRecommendedInCity: value })} /><span className="text-xs font-medium text-foreground">מומלץ בעיר</span></label>
+            <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={draft.hideAvailability ?? true} onCheckedChange={(value) => setDraft({ ...draft, hideAvailability: value })} /><span className="text-xs font-medium text-foreground">הסתר זמינות</span></label>
           </div>
 
           <div>
-            <label className={labelCls}>??? ???????</label>
+            <label className={labelCls}>סדר המלצה</label>
             <input type="number" value={draft.recommendedOrder || 0} onChange={(e) => setDraft({ ...draft, recommendedOrder: Number(e.target.value) })} className={`${inputCls} w-28`} />
           </div>
 
           <div className="flex gap-2">
-            <Button variant="cta" onClick={save}><Save className="w-4 h-4" />?????</Button>
-            <Button variant="outline" onClick={cancel}><X className="w-4 h-4" />?????</Button>
+            <Button variant="cta" onClick={save}><Save className="w-4 h-4" />שמירה</Button>
+            <Button variant="outline" onClick={cancel}><X className="w-4 h-4" />ביטול</Button>
           </div>
         </div>
       )}
@@ -352,7 +352,7 @@ const ProvidersAdmin = () => {
                   {provider.isFeatured && <Sparkles className="h-4 w-4 shrink-0 text-cta" />}
                   {!provider.isPublished && <EyeOff className="h-4 w-4 shrink-0 text-muted-foreground" />}
                 </div>
-                <p className="text-xs text-muted-foreground">{category?.name || provider.categoryId} � {provider.city} � {provider.region}</p>
+                <p className="text-xs text-muted-foreground">{category?.name || provider.categoryId} · {provider.city} · {provider.region}</p>
               </div>
               <div className="flex flex-shrink-0 gap-1">
                 <Button variant="ghost" size="sm" onClick={() => startEdit(provider)}><Pencil className="h-3.5 w-3.5" /></Button>

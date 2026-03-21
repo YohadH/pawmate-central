@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CircleUserRound, MapPin, MessageCircle, BadgeCheck, Sparkles, PawPrint } from "lucide-react";
 import type { MarketplaceProvider, ProfessionalTag, ServiceCategory } from "@/lib/marketplaceData";
@@ -55,7 +55,7 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
             {isFeatured && (
               <div className="absolute top-2 right-2 bg-cta text-cta-foreground text-xs font-bold px-2 py-1 rounded-full flex items-center gap-1">
                 <Sparkles className="w-3 h-3" />
-                ?????
+                מומלץ
               </div>
             )}
             <button
@@ -63,7 +63,7 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
               className={`absolute top-2 left-2 p-2 rounded-full transition-colors ${
                 wishlisted ? "bg-accent text-accent-foreground" : "bg-card/80 text-muted-foreground hover:bg-card"
               }`}
-              aria-label={wishlisted ? "???? ?????????" : "????? ????????"}
+              aria-label={wishlisted ? "הסר ממועדפים" : "הוסף למועדפים"}
             >
               <PawPrint className="w-4 h-4" />
             </button>
@@ -103,7 +103,7 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
                 className={`p-2 rounded-full transition-colors shrink-0 ${
                   wishlisted ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted"
                 }`}
-                aria-label={wishlisted ? "???? ?????????" : "????? ????????"}
+                aria-label={wishlisted ? "הסר ממועדפים" : "הוסף למועדפים"}
               >
                 <PawPrint className="w-4 h-4" />
               </button>
@@ -113,7 +113,7 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
           {matchScore !== undefined && (
             <div className="mb-3 bg-accent/10 rounded-lg p-2.5 border border-accent/20">
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-display font-semibold text-foreground">????? ???? ???</span>
+                <span className="text-xs font-display font-semibold text-foreground">התאמה לכלב שלך</span>
                 <span className="text-sm font-bold text-accent">{matchScore}%</span>
               </div>
               <div className="w-full bg-muted rounded-full h-1.5 mb-2">
@@ -152,24 +152,24 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
           <div className="space-y-2 text-sm text-muted-foreground mt-auto">
             {provider.firstMeetingPrice && (
               <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-xs">
-                <span className="font-medium text-foreground">????? ??????</span>
+                <span className="font-medium text-foreground">פגישת היכרות</span>
                 <span className="font-display font-semibold text-accent">{provider.firstMeetingPrice}</span>
               </div>
             )}
             {provider.priceRangeLabel && (
               <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 py-2 text-xs">
-                <span>???? ??????</span>
+                <span>טווח מחירים</span>
                 <span className="font-medium text-foreground">{provider.priceRangeLabel}</span>
               </div>
             )}
             <div className="flex items-center gap-2">
               <MapPin className="w-4 h-4 text-accent shrink-0" />
-              <span>{provider.city}{provider.region ? ` � ${provider.region}` : ""}</span>
+              <span>{provider.city}{provider.region ? ` · ${provider.region}` : ""}</span>
             </div>
             {provider.whatsapp && (
               <div className="flex items-center gap-2">
                 <MessageCircle className="w-4 h-4 text-accent shrink-0" />
-                <span>WhatsApp ????</span>
+                <span>WhatsApp זמין</span>
               </div>
             )}
           </div>

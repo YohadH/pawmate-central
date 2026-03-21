@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowRight,
@@ -125,10 +125,10 @@ const ProviderPage = () => {
       <Layout>
         <div className="section-padding">
           <div className="container-main py-20 text-center">
-            <h1 className="mb-4 font-display text-3xl font-bold text-foreground">??? ?? ????</h1>
-            <p className="mb-6 text-muted-foreground">???? ?????? ??????? ?? ????.</p>
+            <h1 className="mb-4 font-display text-3xl font-bold text-foreground">העסק לא נמצא</h1>
+            <p className="mb-6 text-muted-foreground">נותן השירות שביקשת לא קיים.</p>
             <Link to="/services">
-              <Button variant="cta">???? ?????? ????????</Button>
+              <Button variant="cta">חזרה למדריך השירותים</Button>
             </Link>
           </div>
         </div>
@@ -147,7 +147,7 @@ const ProviderPage = () => {
           <ScrollReveal>
             <Link to="/services" className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
               <ArrowRight className="h-4 w-4" />
-              ???? ?????? ????????
+              חזרה לכל נותני השירות
             </Link>
           </ScrollReveal>
 
@@ -165,7 +165,7 @@ const ProviderPage = () => {
                       {provider.isFeatured && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-cta px-2.5 py-1 text-xs font-bold text-cta-foreground">
                           <Sparkles className="h-3 w-3" />
-                          ?????
+                          מומלץ
                         </span>
                       )}
                     </div>
@@ -175,7 +175,7 @@ const ProviderPage = () => {
                       {category && <span className="rounded-full bg-accent/15 px-3 py-1 text-accent-foreground">{category.name}</span>}
                       <span className="inline-flex items-center gap-1.5">
                         <MapPin className="h-4 w-4 text-accent" />
-                        {provider.city}{provider.region ? ` � ${provider.region}` : ""}
+                        {provider.city}{provider.region ? ` · ${provider.region}` : ""}
                       </span>
                     </div>
                   </div>
@@ -213,23 +213,23 @@ const ProviderPage = () => {
 
                 <div className="space-y-6">
                   <div>
-                    <h2 className="mb-2 font-display text-xl font-semibold text-foreground">??? ?? ????</h2>
+                    <h2 className="mb-2 font-display text-xl font-semibold text-foreground">על בית העסק</h2>
                     <p className="leading-relaxed text-muted-foreground">{provider.fullDescription}</p>
                   </div>
 
                   {(provider.firstMeetingPrice || provider.priceRangeLabel || (provider.pricingOptions || []).length > 0) && (
                     <div>
-                      <h2 className="mb-3 font-display text-xl font-semibold text-foreground">??????</h2>
+                      <h2 className="mb-3 font-display text-xl font-semibold text-foreground">תמחור</h2>
                       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         {provider.firstMeetingPrice && (
                           <div className="rounded-xl border border-border bg-card p-4">
-                            <p className="text-xs text-muted-foreground">????? ??????</p>
+                            <p className="text-xs text-muted-foreground">פגישת היכרות</p>
                             <p className="mt-1 font-display text-lg font-semibold text-foreground">{provider.firstMeetingPrice}</p>
                           </div>
                         )}
                         {provider.priceRangeLabel && (
                           <div className="rounded-xl border border-border bg-card p-4">
-                            <p className="text-xs text-muted-foreground">???? ??????</p>
+                            <p className="text-xs text-muted-foreground">טווח מחירים</p>
                             <p className="mt-1 font-display text-lg font-semibold text-foreground">{provider.priceRangeLabel}</p>
                           </div>
                         )}
@@ -254,7 +254,7 @@ const ProviderPage = () => {
 
                   {providerTags.length > 0 && (
                     <div>
-                      <h2 className="mb-3 font-display text-xl font-semibold text-foreground">????? ??????</h2>
+                      <h2 className="mb-3 font-display text-xl font-semibold text-foreground">כל התגיות</h2>
                       <div className="flex flex-wrap gap-2">
                         {providerTags.map((tag) => (
                           <span key={tag.id} className="rounded-full bg-secondary/30 px-3 py-1 text-sm text-foreground">
@@ -267,7 +267,7 @@ const ProviderPage = () => {
 
                   {(provider.serviceTypes || []).length > 0 && (
                     <div>
-                      <h2 className="mb-3 font-display text-xl font-semibold text-foreground">??????? ??????</h2>
+                      <h2 className="mb-3 font-display text-xl font-semibold text-foreground">שירותים נוספים</h2>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {(provider.serviceTypes || []).map((service, index) => (
                           <div key={`${service}-${index}`} className="rounded-xl border border-border bg-card p-4 text-sm text-foreground">
@@ -280,7 +280,7 @@ const ProviderPage = () => {
 
                   {embeddedVideos.length > 0 && (
                     <div>
-                      <h2 className="mb-3 font-display text-xl font-semibold text-foreground">???????</h2>
+                      <h2 className="mb-3 font-display text-xl font-semibold text-foreground">סרטונים</h2>
                       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                         {embeddedVideos.map((video, index) => (
                           <div key={`${video.url}-${index}`} className="overflow-hidden rounded-2xl border border-border bg-card">
@@ -312,8 +312,8 @@ const ProviderPage = () => {
                   )}
 
                   <div>
-                    <h3 className="font-display text-lg font-semibold text-foreground">????? ???</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">??? ????? ???? ????? ???, ?????? ????? ??? ????????.</p>
+                    <h3 className="font-display text-lg font-semibold text-foreground">יצירת קשר</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">לחצו כדי לקבל פרטים על השירות, מחיר ותיאום ישירות מול הספק.</p>
                   </div>
 
                   <button
@@ -322,7 +322,7 @@ const ProviderPage = () => {
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-medium text-primary-foreground transition-opacity hover:opacity-90"
                   >
                     <Phone className="h-5 w-5" />
-                    {phoneRevealed ? provider.phone : "??? ???? ?????"}
+                    {phoneRevealed ? provider.phone : "הצג מספר טלפון"}
                   </button>
 
                   {provider.whatsapp && (
@@ -334,23 +334,23 @@ const ProviderPage = () => {
                       className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 font-medium text-white transition-colors hover:bg-green-700"
                     >
                       <MessageCircle className="h-5 w-5" />
-                      ????? ????? WhatsApp
+                      שליחת הודעת WhatsApp
                     </a>
                   )}
 
                   {hasAnalytics && (
                     <div className="space-y-3 border-t border-border pt-4">
-                      <h4 className="text-sm font-medium text-muted-foreground">????? ?????</h4>
+                      <h4 className="text-sm font-medium text-muted-foreground">נתוני פרופיל</h4>
                       <div className="grid grid-cols-3 gap-2 text-center text-xs">
                         <div className="rounded-lg bg-card p-3">
                           <Eye className="mx-auto mb-1 h-4 w-4 text-accent" />
                           <p className="font-semibold text-foreground">{stats.views}</p>
-                          <p className="text-muted-foreground">?????</p>
+                          <p className="text-muted-foreground">צפיות</p>
                         </div>
                         <div className="rounded-lg bg-card p-3">
                           <Phone className="mx-auto mb-1 h-4 w-4 text-accent" />
                           <p className="font-semibold text-foreground">{stats.phoneClicks}</p>
-                          <p className="text-muted-foreground">?????</p>
+                          <p className="text-muted-foreground">שיחות</p>
                         </div>
                         <div className="rounded-lg bg-card p-3">
                           <MousePointer className="mx-auto mb-1 h-4 w-4 text-accent" />
@@ -371,8 +371,8 @@ const ProviderPage = () => {
         <section className="section-padding">
           <div className="container-main">
             <ScrollReveal>
-              <h2 className="mb-2 font-display text-2xl font-bold text-foreground">??????? ?{provider.city}</h2>
-              <p className="mb-6 text-sm text-muted-foreground">????? ????? ?????? ????? ????</p>
+              <h2 className="mb-2 font-display text-2xl font-bold text-foreground">מומלצים ב{provider.city}</h2>
+              <p className="mb-6 text-sm text-muted-foreground">נותני שירות נוספים שפועלים באותו אזור</p>
               <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                 {recommended.map((candidate) => (
                   <ProviderCard key={candidate.id} provider={candidate} tags={allTags} categories={allCategories} />
@@ -387,7 +387,7 @@ const ProviderPage = () => {
         <section className="section-padding">
           <div className="container-main">
             <ScrollReveal>
-              <h2 className="mb-6 font-display text-2xl font-bold text-foreground">????? ????? ?????</h2>
+              <h2 className="mb-6 font-display text-2xl font-bold text-foreground">עוד נותני שירות</h2>
               <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                 {related.map((candidate) => (
                   <ProviderCard key={candidate.id} provider={candidate} tags={allTags} categories={allCategories} />
@@ -403,16 +403,16 @@ const ProviderPage = () => {
           <div className="w-full max-w-sm rounded-2xl border border-border bg-background p-5 shadow-2xl">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h3 className="font-display text-lg font-semibold text-foreground">????? ????? ??????</h3>
-                <p className="mt-1 text-sm text-muted-foreground">??? ???? ???? ????? ?? ??????</p>
+                <h3 className="font-display text-lg font-semibold text-foreground">קבלת פרטי התקשרות</h3>
+                <p className="mt-1 text-sm text-muted-foreground">אני רוצה לקבל פרטים על השירות</p>
               </div>
               <button type="button" onClick={() => setShowPhoneConfirm(false)} className="rounded-full p-1 text-muted-foreground hover:bg-muted">
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="flex gap-2">
-              <Button variant="cta" className="flex-1" onClick={handlePhoneReveal}>??? ????</Button>
-              <Button variant="outline" className="flex-1" onClick={() => setShowPhoneConfirm(false)}>?????</Button>
+              <Button variant="cta" className="flex-1" onClick={handlePhoneReveal}>הצג מספר</Button>
+              <Button variant="outline" className="flex-1" onClick={() => setShowPhoneConfirm(false)}>ביטול</Button>
             </div>
           </div>
         </div>
@@ -421,7 +421,7 @@ const ProviderPage = () => {
       <div className="fixed bottom-0 left-0 right-0 z-40 flex gap-2 border-t border-border bg-card p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden">
         <button type="button" onClick={() => setShowPhoneConfirm(true)} className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary py-3 font-medium text-primary-foreground">
           <Phone className="h-5 w-5" />
-          {phoneRevealed ? provider.phone : "??? ?????"}
+          {phoneRevealed ? provider.phone : "הצג מספר"}
         </button>
         {provider.whatsapp && (
           <a

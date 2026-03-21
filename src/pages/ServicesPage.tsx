@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Filter, Loader2, MapPin, Search, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
@@ -345,24 +345,24 @@ const ServicesPage = () => {
                   ref={searchInputRef}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="????? ??? ??, ????? ?? ????..."
+                  placeholder="חיפוש לפי שם, מקצוע או אזור..."
                   className="w-full rounded-xl border border-border bg-background py-4 pl-4 pr-10 text-base text-foreground outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
 
               <div className="mb-5 flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" onClick={focusProfessionalSearch}>????? ??? ????? ??????</Button>
-                <Button variant="outline" size="sm" onClick={activateDogMatch}>?? ????? ???? ???</Button>
-                <Button variant="outline" size="sm" onClick={activateGeneralSearch}>????? ????</Button>
+                <Button variant="outline" size="sm" onClick={focusProfessionalSearch}>למצוא איש מקצוע ספציפי</Button>
+                <Button variant="outline" size="sm" onClick={activateDogMatch}>מי מתאים לכלב שלי</Button>
+                <Button variant="outline" size="sm" onClick={activateGeneralSearch}>חיפוש כללי</Button>
               </div>
 
               {categoryShortcuts.length > 0 && (
                 <div className="mb-6">
                   <div className="mb-3 flex items-center justify-between">
-                    <p className="text-sm font-display font-medium text-foreground">?????? ????????</p>
+                    <p className="text-sm font-display font-medium text-foreground">קיצורי קטגוריות</p>
                     {selectedCategory && (
                       <button type="button" onClick={() => setSelectedCategory("")} className="text-xs text-muted-foreground hover:text-foreground">
-                        ????? ?????
+                        ניקוי בחירה
                       </button>
                     )}
                   </div>

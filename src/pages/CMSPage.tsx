@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useCMS } from "@/contexts/CMSContext";
 import { useNavigate } from "react-router-dom";
 import Layout from "@/components/Layout";
@@ -371,7 +371,7 @@ export const ProductsTab = () => {
             <div><label className={labelCls}>קטגוריה</label><input value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} className={inputCls} /></div>
                         <div className="sm:col-span-2">
               <ImageUploadField
-                label="URL ?????"
+                label="תמונת מוצר"
                 value={draft.image}
                 folder="products"
                 onChange={(image) => setDraft({ ...draft, image })}
@@ -471,7 +471,7 @@ export const BlogTab = () => {
 
   const save = async () => {
     if (!draft.title || !draft.slug) {
-      toast.error("????? ?-slug ????");
+      toast.error("יש להזין גם slug וגם כותרת");
       return;
     }
 
@@ -490,13 +490,13 @@ export const BlogTab = () => {
 
     setArticles(await getArticles());
     cancel();
-    toast.success("???? ????!");
+    toast.success("הכתבה נשמרה!");
   };
 
   const remove = async (slug: string) => {
     await deleteArticle(slug);
     setArticles(await getArticles());
-    toast.success("???? ????");
+    toast.success("הכתבה נמחקה");
   };
 
   const toggleHomepage = async (slug: string) => {
@@ -506,19 +506,19 @@ export const BlogTab = () => {
 
     setHomepageSlugs(next);
     await setContent("homepage_article_slugs", next);
-    toast.success("?????!");
+    toast.success("עודכן!");
   };
 
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="font-display text-lg font-semibold text-foreground">?????? ({articles.length})</h3>
-        <Button variant="primary" size="sm" onClick={startNew}><Plus className="w-4 h-4" />???? ???</Button>
+        <h3 className="font-display text-lg font-semibold text-foreground">כתבות ({articles.length})</h3>
+        <Button variant="primary" size="sm" onClick={startNew}><Plus className="w-4 h-4" />כתבה חדשה</Button>
       </div>
 
       <div className="mb-4 rounded-xl border border-border bg-card p-4">
-        <h4 className="mb-2 text-sm font-semibold text-foreground">?????? ??? ????</h4>
-        <p className="mb-3 text-xs text-muted-foreground">???? ???? ?????? ????? ??????? ????? ??? ????. ?? ?? ?????, ????? 3 ????????.</p>
+        <h4 className="mb-2 text-sm font-semibold text-foreground">כתבות בדף הבית</h4>
+        <p className="mb-3 text-xs text-muted-foreground">בחרו אילו כתבות יופיעו בקרוסלת הבלוג בעמוד הבית. אם לא תבחרו, יוצגו 3 הכתבות הראשונות.</p>
         <div className="space-y-1.5">
           {articles.map((article) => (
             <label key={article.slug} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-background p-2.5 transition-colors hover:bg-muted/50">
@@ -537,17 +537,17 @@ export const BlogTab = () => {
 
       {editing && (
         <div className="mb-4 space-y-4 rounded-xl border-2 border-accent bg-card p-5">
-          <h4 className="font-display font-semibold text-foreground">{isNew ? "???? ???" : "????? ????"}</h4>
+          <h4 className="font-display font-semibold text-foreground">{isNew ? "כתבה חדשה" : "עריכת כתבה"}</h4>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div><label className={labelCls}>?????</label><input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>כותרת</label><input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} className={inputCls} /></div>
             <div><label className={labelCls}>Slug</label><input value={draft.slug} onChange={(event) => setDraft({ ...draft, slug: event.target.value })} className={inputCls} dir="ltr" /></div>
-            <div><label className={labelCls}>????</label><input value={draft.author} onChange={(event) => setDraft({ ...draft, author: event.target.value })} className={inputCls} /></div>
-            <div><label className={labelCls}>?????'? ????</label><input value={draft.authorEmoji} onChange={(event) => setDraft({ ...draft, authorEmoji: event.target.value })} className={inputCls} /></div>
-            <div><label className={labelCls}>??? ?????</label><input value={draft.readTime} onChange={(event) => setDraft({ ...draft, readTime: event.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>מחבר</label><input value={draft.author} onChange={(event) => setDraft({ ...draft, author: event.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>אימוג'י מחבר</label><input value={draft.authorEmoji} onChange={(event) => setDraft({ ...draft, authorEmoji: event.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>זמן קריאה</label><input value={draft.readTime} onChange={(event) => setDraft({ ...draft, readTime: event.target.value })} className={inputCls} /></div>
             <div>
               <ImageUploadField
-                label="????? ????"
+                label="תמונת כתבה"
                 value={draft.image || ""}
                 folder="blog"
                 onChange={(image) => setDraft({ ...draft, image })}
@@ -556,16 +556,16 @@ export const BlogTab = () => {
           </div>
 
           <div>
-            <label className={labelCls}>?????</label>
+            <label className={labelCls}>תקציר</label>
             <textarea value={draft.excerpt} onChange={(event) => setDraft({ ...draft, excerpt: event.target.value })} className={`${inputCls} min-h-[60px]`} />
           </div>
 
           <div>
-            <label className={labelCls}>???? ?????</label>
+            <label className={labelCls}>תוכן הכתבה</label>
             <RichTextEditor
               value={draft.contentHtml || ""}
               onChange={(contentHtml) => setDraft({ ...draft, contentHtml })}
-              placeholder="???? ??? ?? ???? ?????. ???? ?????? ???????, ?????, ?? ????? ?????? ?????."
+              placeholder="כתבו כאן את תוכן הכתבה. אפשר להוסיף כותרות, רשימות, קווים מפרידים והדגשות."
             />
           </div>
 
@@ -577,10 +577,10 @@ export const BlogTab = () => {
                 onChange={(event) => setDraft({ ...draft, checklistEnabled: event.target.checked })}
                 className="h-4 w-4"
               />
-              ???? ????? ????? ?'?????
+              להציג כפתור הורדת צ'קליסט
             </label>
             <div>
-              <label className={labelCls}>???? ??????</label>
+              <label className={labelCls}>טקסט הכפתור</label>
               <input
                 value={draft.checklistLabel || ""}
                 onChange={(event) => setDraft({ ...draft, checklistLabel: event.target.value })}
@@ -590,7 +590,7 @@ export const BlogTab = () => {
             </div>
             <div className="sm:col-span-2">
               <ImageUploadField
-                label="???? / ????? ?'?????"
+                label="קובץ / תמונת צ'קליסט"
                 value={draft.checklistFileUrl || ""}
                 folder="blog/checklists"
                 onChange={(checklistFileUrl) => setDraft({ ...draft, checklistFileUrl })}
@@ -599,8 +599,8 @@ export const BlogTab = () => {
           </div>
 
           <div className="flex gap-2">
-            <Button variant="primary" onClick={save}><Save className="w-4 h-4" />?????</Button>
-            <Button variant="soft" onClick={cancel}><X className="w-4 h-4" />?????</Button>
+            <Button variant="primary" onClick={save}><Save className="w-4 h-4" />שמירה</Button>
+            <Button variant="soft" onClick={cancel}><X className="w-4 h-4" />ביטול</Button>
           </div>
         </div>
       )}

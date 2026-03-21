@@ -9,12 +9,12 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { getNavSettings, type NavSettings } from "@/lib/componentStyles";
 
 const defaultNavItems = [
-  { label: "????", path: "/" },
-  { label: "????", path: "/shop" },
-  { label: "????", path: "/blog" },
-  { label: "???????", path: "/services" },
-  { label: "?????", path: "/about" },
-  { label: "??? ???", path: "/contact" },
+  { label: "ראשי", path: "/" },
+  { label: "חנות", path: "/shop" },
+  { label: "בלוג", path: "/blog" },
+  { label: "שירותים", path: "/services" },
+  { label: "אודות", path: "/about" },
+  { label: "צור קשר", path: "/contact" },
 ];
 
 const Navbar = () => {
