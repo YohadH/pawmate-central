@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Layout from "@/components/Layout";
 import ScrollReveal from "@/components/ScrollReveal";
 import { Button } from "@/components/ui/button";
@@ -37,10 +37,15 @@ const statusLabels: Record<string, { label: string; icon: typeof Clock; color: s
   delivered: { label: "נמסר", icon: CheckCircle2, color: "text-green-600" },
 };
 
-const UserProfilePage = () => {
+interface UserProfilePageProps {
+  initialTab?: "profile" | "dogs" | "orders" | "wishlist";
+}
+
+const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
-  const { wishlist } = useWishlist();
+  const { wishlist, toggleWishlist } = useWishlist();
   const { getContent } = useCMS();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -50,7 +55,15 @@ const UserProfilePage = () => {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [editingProfile, setEditingProfile] = useState(false);
   const [draft, setDraft] = useState({ name: "", email: "", phone: "", city: "" });
-  const [activeTab, setActiveTab] = useState<"profile" | "dogs" | "orders" | "wishlist">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "dogs" | "orders" | "wishlist">(initialTab);
+
+  useEffect(() => {
+    if (location.pathname === "/favorites") {
+      setActiveTab("wishlist");
+      return;
+    }
+    setActiveTab(initialTab);
+  }, [initialTab, location.pathname]);
 
   useEffect(() => {
     if (!user) { navigate("/login", { replace: true }); return; }
@@ -314,8 +327,8 @@ const UserProfilePage = () => {
                       {wishlistedProviders.map((provider) => {
                         const category = categories.find((c) => c.id === provider.categoryId);
                         return (
-                          <Link key={provider.id} to={`/services/${provider.slug}`} className="block">
-                            <div className="bg-card rounded-xl border border-border p-5 hover:shadow-md transition-shadow">
+                          <div key={provider.id} className="bg-card rounded-xl border border-border p-5">
+                            <Link to={`/services/${provider.slug}`} className="block hover:opacity-90 transition-opacity">
                               <div className="flex items-start gap-3">
                                 {provider.coverImage && (
                                   <img
@@ -336,8 +349,19 @@ const UserProfilePage = () => {
                                   <p className="text-xs text-muted-foreground mt-1">📍 {provider.city}</p>
                                 </div>
                               </div>
+                            </Link>
+                            <div className="mt-3 flex justify-end">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="gap-1.5"
+                                onClick={() => toggleWishlist(provider.id)}
+                              >
+                                <Heart className="w-4 h-4" />
+                                הסרה מהמועדפים
+                              </Button>
                             </div>
-                          </Link>
+                          </div>
                         );
                       })}
                     </div>

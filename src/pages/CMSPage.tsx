@@ -14,6 +14,7 @@ import TagsAdmin from "@/components/admin/TagsAdmin";
 import CategoriesAdmin from "@/components/admin/CategoriesAdmin";
 import ReviewsAdmin from "@/components/admin/ReviewsAdmin";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
+import RichTextEditor from "@/components/admin/RichTextEditor";
 import {
   getProducts, addProduct, updateProduct, deleteProduct,
   getArticles, addArticle, updateArticle, deleteArticle,
@@ -409,7 +410,29 @@ export const ProductsTab = () => {
 // ══════════════════════════════════════════════
 // BLOG TAB
 // ══════════════════════════════════════════════
-const emptyArticle: BlogArticle = { image: "", title: "", excerpt: "", slug: "", readTime: "", author: "", authorEmoji: "", content: [] };
+const emptyArticle: BlogArticle = {
+  image: "",
+  title: "",
+  excerpt: "",
+  slug: "",
+  readTime: "",
+  author: "",
+  authorEmoji: "",
+  content: [],
+  contentHtml: "",
+  checklistEnabled: false,
+  checklistLabel: "הורדת צ'קליסט",
+  checklistFileUrl: "",
+};
+
+const htmlToContentBlocks = (html: string): string[] =>
+  html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li|h1|h2|h3|h4|h5|h6)>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .split("\n")
+    .map((item) => item.trim())
+    .filter(Boolean);
 
 export const BlogTab = () => {
   const [articles, setArticles] = useState<BlogArticle[]>([]);
@@ -425,98 +448,174 @@ export const BlogTab = () => {
     setHomepageSlugs(saved);
   }, [getContent]);
 
-  const startNew = () => { setDraft({ ...emptyArticle, content: [] }); setIsNew(true); setEditing("__new__"); };
-  const startEdit = (a: BlogArticle) => { setDraft({ ...a }); setIsNew(false); setEditing(a.slug); };
-  const cancel = () => { setEditing(null); setIsNew(false); };
-
-  const save = async () => {
-    if (!draft.title || !draft.slug) { toast.error("כותרת ו-slug חובה"); return; }
-    const contentArr = typeof draft.content === "string" ? draft.content.split("\n---\n") : draft.content;
-    const data = { ...draft, content: contentArr };
-    if (isNew) await addArticle(data); else await updateArticle(editing!, data);
-    setArticles(await getArticles());
-    cancel();
-    toast.success("מאמר נשמר!");
+  const startNew = () => {
+    setDraft({ ...emptyArticle, content: [], contentHtml: "" });
+    setIsNew(true);
+    setEditing("__new__");
   };
 
-  const remove = async (slug: string) => { await deleteArticle(slug); setArticles(await getArticles()); toast.success("מאמר נמחק"); };
+  const startEdit = (article: BlogArticle) => {
+    setDraft({
+      ...emptyArticle,
+      ...article,
+      contentHtml: article.contentHtml || article.content.map((paragraph) => `<p>${paragraph}</p>`).join(""),
+    });
+    setIsNew(false);
+    setEditing(article.slug);
+  };
+
+  const cancel = () => {
+    setEditing(null);
+    setIsNew(false);
+  };
+
+  const save = async () => {
+    if (!draft.title || !draft.slug) {
+      toast.error("????? ?-slug ????");
+      return;
+    }
+
+    const contentHtml = (draft.contentHtml || "").trim();
+    const data = {
+      ...draft,
+      contentHtml,
+      content: htmlToContentBlocks(contentHtml),
+    };
+
+    if (isNew) {
+      await addArticle(data);
+    } else {
+      await updateArticle(editing!, data);
+    }
+
+    setArticles(await getArticles());
+    cancel();
+    toast.success("???? ????!");
+  };
+
+  const remove = async (slug: string) => {
+    await deleteArticle(slug);
+    setArticles(await getArticles());
+    toast.success("???? ????");
+  };
 
   const toggleHomepage = async (slug: string) => {
     const next = homepageSlugs.includes(slug)
-      ? homepageSlugs.filter((s) => s !== slug)
+      ? homepageSlugs.filter((currentSlug) => currentSlug !== slug)
       : [...homepageSlugs, slug];
+
     setHomepageSlugs(next);
     await setContent("homepage_article_slugs", next);
-    toast.success("עודכן!");
+    toast.success("?????!");
   };
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-4">
-        <h3 className="font-display font-semibold text-lg text-foreground">מאמרים ({articles.length})</h3>
-        <Button variant="cta" size="sm" onClick={startNew}><Plus className="w-4 h-4" />מאמר חדש</Button>
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="font-display text-lg font-semibold text-foreground">?????? ({articles.length})</h3>
+        <Button variant="primary" size="sm" onClick={startNew}><Plus className="w-4 h-4" />???? ???</Button>
       </div>
 
-      {/* Homepage articles selector */}
-      <div className="bg-card rounded-xl border border-border p-4 mb-4">
-        <h4 className="font-display font-semibold text-sm text-foreground mb-2">🏠 מאמרים בדף הבית</h4>
-        <p className="text-xs text-muted-foreground mb-3">סמנו אילו מאמרים יוצגו בקרוסלת הבלוג בדף הבית. אם לא נבחרו — יוצגו 3 האחרונים.</p>
+      <div className="mb-4 rounded-xl border border-border bg-card p-4">
+        <h4 className="mb-2 text-sm font-semibold text-foreground">?????? ??? ????</h4>
+        <p className="mb-3 text-xs text-muted-foreground">???? ???? ?????? ????? ??????? ????? ??? ????. ?? ?? ?????, ????? 3 ????????.</p>
         <div className="space-y-1.5">
-          {articles.map((a) => (
-            <label key={a.slug} className="flex items-center gap-3 bg-background rounded-lg p-2.5 border border-border cursor-pointer hover:bg-muted/50 transition-colors">
+          {articles.map((article) => (
+            <label key={article.slug} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-background p-2.5 transition-colors hover:bg-muted/50">
               <input
                 type="checkbox"
-                checked={homepageSlugs.includes(a.slug)}
-                onChange={() => toggleHomepage(a.slug)}
-                className="w-4 h-4 rounded accent-primary"
+                checked={homepageSlugs.includes(article.slug)}
+                onChange={() => toggleHomepage(article.slug)}
+                className="h-4 w-4 rounded accent-primary"
               />
-              <span className="text-sm font-medium text-foreground">{a.title}</span>
-              <span className="text-xs text-muted-foreground">{a.author} {a.authorEmoji}</span>
+              <span className="text-sm font-medium text-foreground">{article.title}</span>
+              <span className="text-xs text-muted-foreground">{article.author} {article.authorEmoji}</span>
             </label>
           ))}
         </div>
       </div>
 
       {editing && (
-        <div className="bg-card rounded-xl border-2 border-accent p-5 mb-4 space-y-3">
-          <h4 className="font-display font-semibold text-foreground">{isNew ? "מאמר חדש" : "עריכת מאמר"}</h4>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div><label className={labelCls}>כותרת</label><input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} className={inputCls} /></div>
-            <div><label className={labelCls}>Slug</label><input value={draft.slug} onChange={(e) => setDraft({ ...draft, slug: e.target.value })} className={inputCls} dir="ltr" /></div>
-            <div><label className={labelCls}>מחבר</label><input value={draft.author} onChange={(e) => setDraft({ ...draft, author: e.target.value })} className={inputCls} /></div>
-            <div><label className={labelCls}>אמוג׳י מחבר</label><input value={draft.authorEmoji} onChange={(e) => setDraft({ ...draft, authorEmoji: e.target.value })} className={inputCls} /></div>
-            <div><label className={labelCls}>זמן קריאה</label><input value={draft.readTime} onChange={(e) => setDraft({ ...draft, readTime: e.target.value })} className={inputCls} /></div>
-                        <div>
+        <div className="mb-4 space-y-4 rounded-xl border-2 border-accent bg-card p-5">
+          <h4 className="font-display font-semibold text-foreground">{isNew ? "???? ???" : "????? ????"}</h4>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div><label className={labelCls}>?????</label><input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>Slug</label><input value={draft.slug} onChange={(event) => setDraft({ ...draft, slug: event.target.value })} className={inputCls} dir="ltr" /></div>
+            <div><label className={labelCls}>????</label><input value={draft.author} onChange={(event) => setDraft({ ...draft, author: event.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>?????'? ????</label><input value={draft.authorEmoji} onChange={(event) => setDraft({ ...draft, authorEmoji: event.target.value })} className={inputCls} /></div>
+            <div><label className={labelCls}>??? ?????</label><input value={draft.readTime} onChange={(event) => setDraft({ ...draft, readTime: event.target.value })} className={inputCls} /></div>
+            <div>
               <ImageUploadField
-                label="URL ?????"
-                value={draft.image}
+                label="????? ????"
+                value={draft.image || ""}
                 folder="blog"
                 onChange={(image) => setDraft({ ...draft, image })}
               />
             </div>
           </div>
-          <div><label className={labelCls}>תקציר</label><textarea value={draft.excerpt} onChange={(e) => setDraft({ ...draft, excerpt: e.target.value })} className={`${inputCls} min-h-[60px]`} /></div>
+
           <div>
-            <label className={labelCls}>תוכן (הפרידו פסקאות עם ---)</label>
-            <textarea value={Array.isArray(draft.content) ? draft.content.join("\n---\n") : draft.content} onChange={(e) => setDraft({ ...draft, content: e.target.value })} className={`${inputCls} min-h-[200px] font-mono text-xs`} dir="rtl" />
+            <label className={labelCls}>?????</label>
+            <textarea value={draft.excerpt} onChange={(event) => setDraft({ ...draft, excerpt: event.target.value })} className={`${inputCls} min-h-[60px]`} />
           </div>
+
+          <div>
+            <label className={labelCls}>???? ?????</label>
+            <RichTextEditor
+              value={draft.contentHtml || ""}
+              onChange={(contentHtml) => setDraft({ ...draft, contentHtml })}
+              placeholder="???? ??? ?? ???? ?????. ???? ?????? ???????, ?????, ?? ????? ?????? ?????."
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="flex items-center gap-3 rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground">
+              <input
+                type="checkbox"
+                checked={Boolean(draft.checklistEnabled)}
+                onChange={(event) => setDraft({ ...draft, checklistEnabled: event.target.checked })}
+                className="h-4 w-4"
+              />
+              ???? ????? ????? ?'?????
+            </label>
+            <div>
+              <label className={labelCls}>???? ??????</label>
+              <input
+                value={draft.checklistLabel || ""}
+                onChange={(event) => setDraft({ ...draft, checklistLabel: event.target.value })}
+                className={inputCls}
+                disabled={!draft.checklistEnabled}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <ImageUploadField
+                label="???? / ????? ?'?????"
+                value={draft.checklistFileUrl || ""}
+                folder="blog/checklists"
+                onChange={(checklistFileUrl) => setDraft({ ...draft, checklistFileUrl })}
+              />
+            </div>
+          </div>
+
           <div className="flex gap-2">
-            <Button variant="cta" onClick={save}><Save className="w-4 h-4" />שמירה</Button>
-            <Button variant="outline" onClick={cancel}><X className="w-4 h-4" />ביטול</Button>
+            <Button variant="primary" onClick={save}><Save className="w-4 h-4" />?????</Button>
+            <Button variant="soft" onClick={cancel}><X className="w-4 h-4" />?????</Button>
           </div>
         </div>
       )}
+
       <div className="space-y-2">
-        {articles.map((a) => (
-          <div key={a.slug} className="bg-card rounded-lg border border-border p-3 flex items-center gap-3">
-            <img src={a.image} alt={a.title} className="h-12 w-16 rounded-lg object-cover border border-border flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
-            <div className="flex-1 min-w-0">
-              <p className="font-display font-medium text-foreground text-sm truncate">{a.title}</p>
-              <p className="text-xs text-muted-foreground">{a.author} {a.authorEmoji} · {a.readTime}</p>
+        {articles.map((article) => (
+          <div key={article.slug} className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
+            <img src={article.image} alt={article.title} className="h-12 w-16 rounded-lg border border-border object-cover" onError={(event) => { (event.target as HTMLImageElement).src = "/placeholder.svg"; }} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-display text-sm font-medium text-foreground">{article.title}</p>
+              <p className="text-xs text-muted-foreground">{article.author} {article.authorEmoji} ? {article.readTime}</p>
             </div>
-            <div className="flex gap-1 flex-shrink-0">
-              <Button variant="ghost" size="sm" onClick={() => startEdit(a)}><Pencil className="w-3.5 h-3.5" /></Button>
-              <Button variant="ghost" size="sm" onClick={() => remove(a.slug)}><Trash2 className="w-3.5 h-3.5 text-destructive" /></Button>
+            <div className="flex flex-shrink-0 gap-1">
+              <Button variant="ghost" size="sm" onClick={() => startEdit(article)}><Pencil className="w-3.5 h-3.5" /></Button>
+              <Button variant="ghost" size="sm" onClick={() => remove(article.slug)}><Trash2 className="w-3.5 h-3.5 text-destructive" /></Button>
             </div>
           </div>
         ))}
@@ -721,5 +820,6 @@ export const ShopifyTab = () => {
 };
 
 export default CMSPage;
+
 
 

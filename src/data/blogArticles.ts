@@ -11,6 +11,10 @@ export interface BlogArticle {
   author: string;
   authorEmoji: string;
   content: string[];
+  contentHtml?: string;
+  checklistEnabled?: boolean;
+  checklistLabel?: string;
+  checklistFileUrl?: string;
 }
 
 export const articles: BlogArticle[] = [

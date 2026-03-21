@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Filter, Loader2, MapPin, Search, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
@@ -96,6 +96,7 @@ const ServicesPage = () => {
   const [resolvedLocation, setResolvedLocation] = useState<{ city: string; region: string } | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsEnabled, setGpsEnabled] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const pageSections = normalizeServicesSections(
     getContent(SERVICES_PAGE_SECTIONS_KEY, null),
@@ -237,6 +238,19 @@ const ServicesPage = () => {
     [currentCategory?.searchMode],
   );
 
+  const categoryShortcuts = useMemo(
+    () =>
+      uniqueCategories.map((category) => {
+        const categoryProvider = uniqueProviders.find((provider) => provider.categoryId === category.id && (provider.coverImage || provider.businessLogo));
+        return {
+          id: category.id,
+          name: category.name,
+          image: categoryProvider?.businessLogo || categoryProvider?.coverImage || servicesHero,
+        };
+      }),
+    [servicesHero, uniqueCategories, uniqueProviders],
+  );
+
   useEffect(() => {
     if (!gpsEnabled || !resolvedLocation) return;
     const nextLocation = currentCategory?.searchMode === "region"
@@ -271,6 +285,31 @@ const ServicesPage = () => {
 
   const hasFilters = Boolean(selectedCategory || selectedLocation || selectedTag || searchQuery);
 
+  const focusProfessionalSearch = () => {
+    searchInputRef.current?.focus();
+  };
+
+  const activateDogMatch = () => {
+    if (!isAuthenticated || dogProfiles.length === 0) {
+      toast.info("כדי להתאים שירותים לפי הכלב שלך, כדאי קודם ליצור פרופיל כלב.");
+      return;
+    }
+
+    setSelectedDogId("all");
+    setSelectedCategory("");
+    setSelectedTag("");
+    setSelectedLocation("");
+    setSearchQuery("");
+  };
+
+  const activateGeneralSearch = () => {
+    setSelectedDogId("all");
+    setSelectedCategory("");
+    setSelectedTag("");
+    setSelectedLocation("");
+    setSearchQuery("");
+  };
+
   return (
     <Layout>
       <PageZoneRenderer pageId="services" zone="before" />
@@ -303,12 +342,45 @@ const ServicesPage = () => {
               <div className="relative mb-4">
                 <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
+                  ref={searchInputRef}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="חיפוש לפי שם, מקצוע או אזור..."
-                  className="w-full rounded-lg border border-border bg-background py-2.5 pl-4 pr-10 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring"
+                  placeholder="????? ??? ??, ????? ?? ????..."
+                  className="w-full rounded-xl border border-border bg-background py-4 pl-4 pr-10 text-base text-foreground outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
+
+              <div className="mb-5 flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={focusProfessionalSearch}>????? ??? ????? ??????</Button>
+                <Button variant="outline" size="sm" onClick={activateDogMatch}>?? ????? ???? ???</Button>
+                <Button variant="outline" size="sm" onClick={activateGeneralSearch}>????? ????</Button>
+              </div>
+
+              {categoryShortcuts.length > 0 && (
+                <div className="mb-6">
+                  <div className="mb-3 flex items-center justify-between">
+                    <p className="text-sm font-display font-medium text-foreground">?????? ????????</p>
+                    {selectedCategory && (
+                      <button type="button" onClick={() => setSelectedCategory("")} className="text-xs text-muted-foreground hover:text-foreground">
+                        ????? ?????
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+                    {categoryShortcuts.map((shortcut) => (
+                      <button
+                        key={shortcut.id}
+                        type="button"
+                        onClick={() => setSelectedCategory(shortcut.id)}
+                        className={`overflow-hidden rounded-2xl border text-center transition-all ${selectedCategory === shortcut.id ? "border-accent ring-2 ring-accent/20" : "border-border hover:shadow-md"}`}
+                      >
+                        <img src={shortcut.image} alt={shortcut.name} className="h-20 w-full object-cover" />
+                        <div className="bg-background px-2 py-2 text-xs font-medium text-foreground">{shortcut.name}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
@@ -465,3 +537,4 @@ const ServicesPage = () => {
 };
 
 export default ServicesPage;
+

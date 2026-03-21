@@ -79,6 +79,10 @@ function mapArticleRow(row: {
   author: string;
   author_emoji: string;
   content: string[];
+  content_html?: string | null;
+  checklist_enabled?: boolean;
+  checklist_label?: string | null;
+  checklist_file_url?: string | null;
 }): BlogArticle {
   return {
     image: resolveAssetUrl(row.image),
@@ -89,6 +93,10 @@ function mapArticleRow(row: {
     author: row.author,
     authorEmoji: row.author_emoji,
     content: row.content ?? [],
+    contentHtml: row.content_html ?? undefined,
+    checklistEnabled: row.checklist_enabled ?? false,
+    checklistLabel: row.checklist_label ?? undefined,
+    checklistFileUrl: row.checklist_file_url ?? undefined,
   };
 }
 
@@ -223,6 +231,10 @@ export async function saveArticles(articles: BlogArticle[]): Promise<void> {
       author: article.author,
       author_emoji: article.authorEmoji,
       content: article.content,
+      content_html: article.contentHtml || null,
+      checklist_enabled: article.checklistEnabled || false,
+      checklist_label: article.checklistLabel || null,
+      checklist_file_url: article.checklistFileUrl || null,
     })),
   );
   if (error) throw error;
@@ -245,6 +257,10 @@ export async function addArticle(article: BlogArticle): Promise<void> {
     author: article.author,
     author_emoji: article.authorEmoji,
     content: article.content,
+    content_html: article.contentHtml || null,
+    checklist_enabled: article.checklistEnabled || false,
+    checklist_label: article.checklistLabel || null,
+    checklist_file_url: article.checklistFileUrl || null,
   });
   if (error) throw error;
 }
@@ -271,6 +287,10 @@ export async function updateArticle(slug: string, updates: Partial<BlogArticle>)
   if (updates.author !== undefined) payload.author = updates.author;
   if (updates.authorEmoji !== undefined) payload.author_emoji = updates.authorEmoji;
   if (updates.content !== undefined) payload.content = updates.content;
+  if (updates.contentHtml !== undefined) payload.content_html = updates.contentHtml || null;
+  if (updates.checklistEnabled !== undefined) payload.checklist_enabled = updates.checklistEnabled;
+  if (updates.checklistLabel !== undefined) payload.checklist_label = updates.checklistLabel || null;
+  if (updates.checklistFileUrl !== undefined) payload.checklist_file_url = updates.checklistFileUrl || null;
 
   const { error } = await supabase.from("blog_articles").update(payload).eq("slug", slug);
   if (error) throw error;

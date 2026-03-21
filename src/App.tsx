@@ -95,6 +95,7 @@ const AppShell = () => {
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/dog-profile" element={<DogProfilePage />} />
           <Route path="/profile" element={<UserProfilePage />} />
+          <Route path="/favorites" element={<UserProfilePage initialTab="wishlist" />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/checkout/payment" element={<PaymentPage />} />

@@ -1,102 +1,134 @@
-import { useParams, Link } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  ArrowRight,
+  BadgeCheck,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  MapPin,
+  MessageCircle,
+  MousePointer,
+  Phone,
+  Sparkles,
+  X,
+} from "lucide-react";
+
 import Layout from "@/components/Layout";
 import AppLoader from "@/components/AppLoader";
 import ScrollReveal from "@/components/ScrollReveal";
 import ProviderCard from "@/components/ProviderCard";
 import { Button } from "@/components/ui/button";
 import {
-  Phone, MapPin, MessageCircle, BadgeCheck, Star, Sparkles,
-  ArrowRight, Eye, MousePointer, ChevronLeft, ChevronRight,
-} from "lucide-react";
-import {
-  getProviderBySlug, getProviders, getCategories, getTags, getFeatures,
-  getReviewsByProvider, getProviderStats, trackEvent,
+  getCategories,
+  getProviderBySlug,
+  getProviderStats,
+  getProviders,
+  getTags,
+  trackEvent,
   providerHasFeature,
-  type MarketplaceProvider, type ServiceCategory, type ProfessionalTag,
-  type PlatformFeature, type ProviderReview,
+  type MarketplaceProvider,
+  type ProfessionalTag,
+  type ServiceCategory,
 } from "@/lib/marketplaceData";
 
 const ProviderPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const [provider, setProvider] = useState<MarketplaceProvider | null>(null);
   const [category, setCategory] = useState<ServiceCategory | null>(null);
-  const [tags, setTags] = useState<ProfessionalTag[]>([]);
   const [allTags, setAllTags] = useState<ProfessionalTag[]>([]);
   const [allCategories, setAllCategories] = useState<ServiceCategory[]>([]);
-  const [features, setFeatures] = useState<PlatformFeature[]>([]);
-  const [reviews, setReviews] = useState<ProviderReview[]>([]);
   const [stats, setStats] = useState({ views: 0, phoneClicks: 0, whatsappClicks: 0 });
   const [related, setRelated] = useState<MarketplaceProvider[]>([]);
   const [recommended, setRecommended] = useState<MarketplaceProvider[]>([]);
   const [loading, setLoading] = useState(true);
   const [galleryIdx, setGalleryIdx] = useState(0);
+  const [showPhoneConfirm, setShowPhoneConfirm] = useState(false);
+  const [phoneRevealed, setPhoneRevealed] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
-    (async () => {
+    void (async () => {
       setLoading(true);
       try {
-        const [p, cats, t, f] = await Promise.all([
-          getProviderBySlug(slug),
-          getCategories(),
-          getTags(),
-          getFeatures(),
-        ]);
-
+        const [p, cats, tags] = await Promise.all([getProviderBySlug(slug), getCategories(), getTags()]);
         if (!p) return;
 
         setProvider(p);
-        setAllCategories(cats);
-        setAllTags(t);
-        setFeatures(f);
         setCategory(cats.find((c) => c.id === p.categoryId) || null);
-        setTags(t.filter((tag) => p.tags.includes(tag.id)));
-
-        if (providerHasFeature(p, "reviews")) {
-          const r = await getReviewsByProvider(p.id);
-          setReviews(r);
-        }
+        setAllCategories(cats);
+        setAllTags(tags);
 
         if (providerHasFeature(p, "profile_analytics")) {
           try {
             await trackEvent(p.id, "view");
-            const s = await getProviderStats(p.id);
-            setStats(s);
+            setStats(await getProviderStats(p.id));
           } catch (error) {
             console.error("Analytics unavailable for provider page", error);
           }
         }
 
         const allProviders = await getProviders();
-        const rel = allProviders
-          .filter((pr) => pr.id !== p.id && pr.isPublished && pr.categoryId === p.categoryId)
-          .slice(0, 3);
-        setRelated(rel);
-
-        const rec = allProviders
-          .filter((pr) => pr.id !== p.id && pr.isPublished && pr.isRecommendedInCity && pr.city === p.city)
-          .slice(0, 3);
-        setRecommended(rec);
+        setRelated(
+          allProviders.filter((candidate) => candidate.id !== p.id && candidate.isPublished && candidate.categoryId === p.categoryId).slice(0, 3),
+        );
+        setRecommended(
+          allProviders.filter((candidate) => candidate.id !== p.id && candidate.isPublished && candidate.isRecommendedInCity && candidate.city === p.city).slice(0, 3),
+        );
       } finally {
         setLoading(false);
       }
     })();
   }, [slug]);
 
-  if (loading) {
-    return <AppLoader />;
-  }
+  const handlePhoneReveal = async () => {
+    if (!provider) return;
+    try {
+      await trackEvent(provider.id, "phone_click");
+    } catch (error) {
+      console.error("Phone analytics unavailable", error);
+    }
+    setPhoneRevealed(true);
+    setShowPhoneConfirm(false);
+  };
+
+  const handleWhatsappClick = () => {
+    if (!provider) return;
+    void trackEvent(provider.id, "whatsapp_click").catch((error) => {
+      console.error("WhatsApp analytics unavailable", error);
+    });
+  };
+
+  const allImages = useMemo(() => {
+    if (!provider) return [];
+    return [provider.businessLogo, provider.profileImage, provider.coverImage, ...(provider.galleryImages || [])].filter(Boolean) as string[];
+  }, [provider]);
+
+  const providerTags = useMemo(() => {
+    if (!provider) return [];
+    return allTags.filter((tag) => provider.tags.includes(tag.id));
+  }, [allTags, provider]);
+
+  const embeddedVideos = useMemo(() => {
+    if (!provider) return [];
+    const fromStructured = provider.embeddedVideos || [];
+    const legacy = [provider.youtubeEmbed, provider.instagramEmbed]
+      .filter(Boolean)
+      .map((url) => ({ url: url as string }));
+    return [...fromStructured, ...legacy].slice(0, 10);
+  }, [provider]);
+
+  if (loading) return <AppLoader />;
 
   if (!provider) {
     return (
       <Layout>
         <div className="section-padding">
-          <div className="container-main text-center py-20">
-            <h1 className="font-display font-bold text-3xl text-foreground mb-4">הדף לא נמצא 🐾</h1>
-            <p className="text-muted-foreground mb-6">נותן השירות שחיפשתם לא קיים.</p>
+          <div className="container-main py-20 text-center">
+            <h1 className="mb-4 font-display text-3xl font-bold text-foreground">??? ?? ????</h1>
+            <p className="mb-6 text-muted-foreground">???? ?????? ??????? ?? ????.</p>
             <Link to="/services">
-              <Button variant="cta">חזרה למדריך השירותים</Button>
+              <Button variant="cta">???? ?????? ????????</Button>
             </Link>
           </div>
         </div>
@@ -104,129 +136,226 @@ const ProviderPage = () => {
     );
   }
 
-  const hasGallery = provider.galleryImages.length > 0;
-  const hasExtendedGallery = providerHasFeature(provider, "extended_gallery") && hasGallery;
-  const hasVideo = providerHasFeature(provider, "video_embed") && (provider.instagramEmbed || provider.youtubeEmbed);
-  const hasReviews = providerHasFeature(provider, "reviews") && reviews.length > 0;
-  const hasAdditionalServices = providerHasFeature(provider, "additional_services") && provider.serviceTypes.length > 0;
+  const displayContactName = provider.contactName || [provider.firstName, provider.lastName].filter(Boolean).join(" ");
   const hasAnalytics = providerHasFeature(provider, "profile_analytics");
-
-  const handlePhoneClick = () => {
-    void trackEvent(provider.id, "phone_click").catch((error) => {
-      console.error("Phone analytics unavailable", error);
-    });
-  };
-  const handleWhatsappClick = () => {
-    void trackEvent(provider.id, "whatsapp_click").catch((error) => {
-      console.error("WhatsApp analytics unavailable", error);
-    });
-  };
-
-  const allImages = provider.coverImage ? [provider.coverImage, ...provider.galleryImages] : provider.galleryImages;
+  const selectedImage = allImages[galleryIdx] || provider.coverImage || provider.businessLogo || "/placeholder.svg";
 
   return (
     <Layout>
-      {/* Hero */}
-      <section className="overflow-x-hidden bg-card border-b border-border">
+      <section className="overflow-x-hidden border-b border-border bg-card">
         <div className="container-main section-padding">
           <ScrollReveal>
-            <Link to="/services" className="mb-6 inline-flex flex-wrap items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
-              <ArrowRight className="w-4 h-4" />
-              חזרה למדריך השירותים
+            <Link to="/services" className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
+              <ArrowRight className="h-4 w-4" />
+              ???? ?????? ????????
             </Link>
           </ScrollReveal>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
-            {/* Main Info */}
-            <div className="min-w-0 lg:col-span-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_380px] lg:gap-8">
+            <div className="min-w-0">
               <ScrollReveal>
-                <div className="mb-4 flex items-start gap-3">
+                <div className="mb-5 flex flex-wrap items-start gap-4">
+                  <div className="h-20 w-20 overflow-hidden rounded-2xl border border-border bg-muted/30">
+                    <img src={provider.businessLogo || provider.coverImage || "/placeholder.svg"} alt={provider.name} className="h-full w-full object-cover" />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <div className="mb-1 flex flex-wrap items-center gap-2">
-                      <h1 className="break-words font-display text-2xl font-bold text-foreground sm:text-3xl">{provider.name}</h1>
-                      {provider.isVerified && <BadgeCheck className="w-6 h-6 text-blue-500" />}
+                      <h1 className="break-words font-display text-3xl font-bold text-foreground sm:text-4xl">{provider.name}</h1>
+                      {provider.isVerified && <BadgeCheck className="h-6 w-6 text-primary" />}
                       {provider.isFeatured && (
-                        <span className="bg-cta text-cta-foreground text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
-                          <Sparkles className="w-3 h-3" />
-                          מומלץ
+                        <span className="inline-flex items-center gap-1 rounded-full bg-cta px-2.5 py-1 text-xs font-bold text-cta-foreground">
+                          <Sparkles className="h-3 w-3" />
+                          ?????
                         </span>
                       )}
                     </div>
-                    {category && (
-                      <span className="inline-block bg-accent/20 text-accent-foreground text-sm font-medium px-3 py-1 rounded-full">
-                        {category.name}
+                    {provider.slogan && <p className="mb-2 text-base text-accent">{provider.slogan}</p>}
+                    {displayContactName && <p className="text-sm text-muted-foreground">{displayContactName}</p>}
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                      {category && <span className="rounded-full bg-accent/15 px-3 py-1 text-accent-foreground">{category.name}</span>}
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="h-4 w-4 text-accent" />
+                        {provider.city}{provider.region ? ` � ${provider.region}` : ""}
                       </span>
-                    )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                  <span className="flex min-w-0 items-center gap-1.5 break-words">
-                    <MapPin className="w-4 h-4 text-accent" />
-                    {provider.city}{provider.region ? ` · ${provider.region}` : ""}
-                  </span>
+                <div className="mb-6 overflow-hidden rounded-3xl border border-border bg-background">
+                  <img src={selectedImage} alt={provider.name} className="h-[280px] w-full object-cover sm:h-[380px]" />
                 </div>
 
-                {/* Tags */}
-                {tags.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mb-6">
-                    {tags.map((tag) => (
-                      <span key={tag.id} className="bg-secondary/30 text-foreground text-sm px-3 py-1 rounded-full">
-                        {tag.name}
-                      </span>
-                    ))}
+                {allImages.length > 1 && (
+                  <div className="mb-8">
+                    <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setGalleryIdx((current) => (current > 0 ? current - 1 : allImages.length - 1))}>
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                      <span className="text-sm text-muted-foreground">{galleryIdx + 1} / {allImages.length}</span>
+                      <Button variant="outline" size="sm" onClick={() => setGalleryIdx((current) => (current < allImages.length - 1 ? current + 1 : 0))}>
+                        <ChevronLeft className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+                      {allImages.map((image, index) => (
+                        <button
+                          key={`${image}-${index}`}
+                          type="button"
+                          onClick={() => setGalleryIdx(index)}
+                          className={`overflow-hidden rounded-xl border-2 ${index === galleryIdx ? "border-accent" : "border-transparent"}`}
+                        >
+                          <img src={image} alt="" className="h-16 w-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
 
-                <p className="text-foreground leading-relaxed">{provider.fullDescription}</p>
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="mb-2 font-display text-xl font-semibold text-foreground">??? ?? ????</h2>
+                    <p className="leading-relaxed text-muted-foreground">{provider.fullDescription}</p>
+                  </div>
+
+                  {(provider.firstMeetingPrice || provider.priceRangeLabel || (provider.pricingOptions || []).length > 0) && (
+                    <div>
+                      <h2 className="mb-3 font-display text-xl font-semibold text-foreground">??????</h2>
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        {provider.firstMeetingPrice && (
+                          <div className="rounded-xl border border-border bg-card p-4">
+                            <p className="text-xs text-muted-foreground">????? ??????</p>
+                            <p className="mt-1 font-display text-lg font-semibold text-foreground">{provider.firstMeetingPrice}</p>
+                          </div>
+                        )}
+                        {provider.priceRangeLabel && (
+                          <div className="rounded-xl border border-border bg-card p-4">
+                            <p className="text-xs text-muted-foreground">???? ??????</p>
+                            <p className="mt-1 font-display text-lg font-semibold text-foreground">{provider.priceRangeLabel}</p>
+                          </div>
+                        )}
+                      </div>
+                      {(provider.pricingOptions || []).length > 0 && (
+                        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                          {(provider.pricingOptions || []).map((option, index) => (
+                            <div key={`${option.label}-${index}`} className="rounded-xl border border-border bg-background p-4">
+                              <div className="flex items-start justify-between gap-3">
+                                <div>
+                                  <p className="font-medium text-foreground">{option.label}</p>
+                                  {option.details && <p className="mt-1 text-sm text-muted-foreground">{option.details}</p>}
+                                </div>
+                                <span className="font-display font-semibold text-accent">{option.price}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {providerTags.length > 0 && (
+                    <div>
+                      <h2 className="mb-3 font-display text-xl font-semibold text-foreground">????? ??????</h2>
+                      <div className="flex flex-wrap gap-2">
+                        {providerTags.map((tag) => (
+                          <span key={tag.id} className="rounded-full bg-secondary/30 px-3 py-1 text-sm text-foreground">
+                            {tag.name}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {(provider.serviceTypes || []).length > 0 && (
+                    <div>
+                      <h2 className="mb-3 font-display text-xl font-semibold text-foreground">??????? ??????</h2>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {(provider.serviceTypes || []).map((service, index) => (
+                          <div key={`${service}-${index}`} className="rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+                            {service}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {embeddedVideos.length > 0 && (
+                    <div>
+                      <h2 className="mb-3 font-display text-xl font-semibold text-foreground">???????</h2>
+                      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                        {embeddedVideos.map((video, index) => (
+                          <div key={`${video.url}-${index}`} className="overflow-hidden rounded-2xl border border-border bg-card">
+                            <div className="aspect-video">
+                              <iframe
+                                src={video.url}
+                                title={video.title || `${provider.name} video ${index + 1}`}
+                                className="h-full w-full"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </ScrollReveal>
             </div>
 
-            {/* Contact Card */}
-            <div className="min-w-0 lg:col-span-1">
-              <ScrollReveal delay={0.1}>
-                <div className="space-y-4 rounded-xl border border-border bg-background p-5 lg:sticky lg:top-20 lg:p-6">
-                  <h3 className="font-display font-semibold text-foreground text-lg">יצירת קשר</h3>
-                  <a
-                    href={`tel:${provider.phone}`}
-                    onClick={handlePhoneClick}
-                    className="flex w-full items-center justify-center gap-2 break-all rounded-lg bg-primary py-3 font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            <div className="min-w-0">
+              <ScrollReveal delay={0.05}>
+                <div className="space-y-4 rounded-2xl border border-border bg-background p-5 lg:sticky lg:top-24">
+                  {provider.profileImage && (
+                    <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                      <img src={provider.profileImage} alt={displayContactName || provider.name} className="h-56 w-full object-cover" />
+                    </div>
+                  )}
+
+                  <div>
+                    <h3 className="font-display text-lg font-semibold text-foreground">????? ???</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">??? ????? ???? ????? ???, ?????? ????? ??? ????????.</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPhoneConfirm(true)}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-medium text-primary-foreground transition-opacity hover:opacity-90"
                   >
-                    <Phone className="w-5 h-5" />
-                    {provider.phone}
-                  </a>
+                    <Phone className="h-5 w-5" />
+                    {phoneRevealed ? provider.phone : "??? ???? ?????"}
+                  </button>
+
                   {provider.whatsapp && (
                     <a
                       href={`https://wa.me/${provider.whatsapp}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={handleWhatsappClick}
-                      className="flex items-center justify-center gap-2 w-full bg-green-600 text-white rounded-lg py-3 font-medium hover:bg-green-700 transition-colors"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 font-medium text-white transition-colors hover:bg-green-700"
                     >
-                      <MessageCircle className="w-5 h-5" />
-                      שלחו הודעת WhatsApp
+                      <MessageCircle className="h-5 w-5" />
+                      ????? ????? WhatsApp
                     </a>
                   )}
 
-                  {/* Analytics (if enabled) */}
                   {hasAnalytics && (
-                    <div className="pt-4 border-t border-border space-y-2">
-                      <h4 className="text-sm font-medium text-muted-foreground">📊 סטטיסטיקות</h4>
-                      <div className="grid grid-cols-3 gap-2 text-center">
-                        <div className="bg-card rounded-lg p-2">
-                          <Eye className="w-4 h-4 text-accent mx-auto mb-1" />
-                          <p className="font-bold text-foreground text-sm">{stats.views}</p>
-                          <p className="text-xs text-muted-foreground">צפיות</p>
+                    <div className="space-y-3 border-t border-border pt-4">
+                      <h4 className="text-sm font-medium text-muted-foreground">????? ?????</h4>
+                      <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                        <div className="rounded-lg bg-card p-3">
+                          <Eye className="mx-auto mb-1 h-4 w-4 text-accent" />
+                          <p className="font-semibold text-foreground">{stats.views}</p>
+                          <p className="text-muted-foreground">?????</p>
                         </div>
-                        <div className="bg-card rounded-lg p-2">
-                          <Phone className="w-4 h-4 text-accent mx-auto mb-1" />
-                          <p className="font-bold text-foreground text-sm">{stats.phoneClicks}</p>
-                          <p className="text-xs text-muted-foreground">שיחות</p>
+                        <div className="rounded-lg bg-card p-3">
+                          <Phone className="mx-auto mb-1 h-4 w-4 text-accent" />
+                          <p className="font-semibold text-foreground">{stats.phoneClicks}</p>
+                          <p className="text-muted-foreground">?????</p>
                         </div>
-                        <div className="bg-card rounded-lg p-2">
-                          <MessageCircle className="w-4 h-4 text-green-600 mx-auto mb-1" />
-                          <p className="font-bold text-foreground text-sm">{stats.whatsappClicks}</p>
-                          <p className="text-xs text-muted-foreground">WhatsApp</p>
+                        <div className="rounded-lg bg-card p-3">
+                          <MousePointer className="mx-auto mb-1 h-4 w-4 text-accent" />
+                          <p className="font-semibold text-foreground">{stats.whatsappClicks}</p>
+                          <p className="text-muted-foreground">WhatsApp</p>
                         </div>
                       </div>
                     </div>
@@ -238,168 +367,15 @@ const ProviderPage = () => {
         </div>
       </section>
 
-      {/* Gallery */}
-      {allImages.length > 0 && (
-        <section className="section-padding">
-          <div className="container-main">
-            <ScrollReveal>
-              <h2 className="font-display font-bold text-2xl text-foreground mb-6">📸 גלריה</h2>
-              <div className="relative">
-                <div className="overflow-hidden rounded-xl">
-                  <img
-                    src={allImages[galleryIdx]}
-                    alt={`${provider.name} - תמונה ${galleryIdx + 1}`}
-                    className="w-full h-64 sm:h-96 object-cover"
-                    onError={(e) => { (e.target as HTMLImageElement).src = "/placeholder.svg"; }}
-                  />
-                </div>
-                {allImages.length > 1 && (
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setGalleryIdx((i) => (i > 0 ? i - 1 : allImages.length - 1))}
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                    <span className="text-sm text-muted-foreground self-center">
-                      {galleryIdx + 1} / {allImages.length}
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setGalleryIdx((i) => (i < allImages.length - 1 ? i + 1 : 0))}
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </Button>
-                  </div>
-                )}
-              </div>
-              {hasExtendedGallery && provider.galleryImages.length > 1 && (
-                <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
-                  {allImages.map((img, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setGalleryIdx(idx)}
-                      className={`rounded-lg overflow-hidden border-2 transition-all ${
-                        idx === galleryIdx ? "border-accent" : "border-transparent"
-                      }`}
-                    >
-                      <img
-                        src={img}
-                        alt=""
-                        className="w-full h-16 object-cover"
-                        onError={(e) => { (e.target as HTMLImageElement).src = "/placeholder.svg"; }}
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </ScrollReveal>
-          </div>
-        </section>
-      )}
-
-      {/* Additional Services */}
-      {hasAdditionalServices && (
-        <section className="section-padding bg-card/50">
-          <div className="container-main">
-            <ScrollReveal>
-              <h2 className="font-display font-bold text-2xl text-foreground mb-6">🛠️ שירותים</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {provider.serviceTypes.map((service, idx) => (
-                  <div
-                    key={idx}
-                    className="bg-card rounded-xl border border-border p-4 text-center"
-                  >
-                    <p className="font-display font-medium text-foreground">{service}</p>
-                  </div>
-                ))}
-              </div>
-            </ScrollReveal>
-          </div>
-        </section>
-      )}
-
-      {/* Video Embed */}
-      {hasVideo && (
-        <section className="section-padding">
-          <div className="container-main">
-            <ScrollReveal>
-              <h2 className="font-display font-bold text-2xl text-foreground mb-6">🎥 סרטון</h2>
-              {provider.youtubeEmbed && (
-                <div className="rounded-xl overflow-hidden aspect-video">
-                  <iframe
-                    src={provider.youtubeEmbed}
-                    className="w-full h-full"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    title="YouTube video"
-                  />
-                </div>
-              )}
-              {provider.instagramEmbed && !provider.youtubeEmbed && (
-                <div className="rounded-xl overflow-hidden bg-card border border-border p-4 text-center">
-                  <p className="text-muted-foreground text-sm mb-2">סרטון Instagram</p>
-                  <a
-                    href={provider.instagramEmbed}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-accent hover:underline font-medium"
-                  >
-                    צפו בסרטון באינסטגרם →
-                  </a>
-                </div>
-              )}
-            </ScrollReveal>
-          </div>
-        </section>
-      )}
-
-      {/* Reviews */}
-      {hasReviews && (
-        <section className="section-padding bg-card/50">
-          <div className="container-main">
-            <ScrollReveal>
-              <h2 className="font-display font-bold text-2xl text-foreground mb-6">⭐ ביקורות</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {reviews.map((review) => (
-                  <div key={review.id} className="bg-card rounded-xl border border-border p-5">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="flex">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star
-                            key={i}
-                            className={`w-4 h-4 ${
-                              i < review.rating ? "text-cta fill-cta" : "text-muted-foreground"
-                            }`}
-                          />
-                        ))}
-                      </div>
-                      <span className="text-xs text-muted-foreground">{review.date}</span>
-                    </div>
-                    <p className="text-foreground text-sm leading-relaxed mb-2">{review.text}</p>
-                    <p className="text-sm font-medium text-muted-foreground">— {review.reviewerName}</p>
-                  </div>
-                ))}
-              </div>
-            </ScrollReveal>
-          </div>
-        </section>
-      )}
-
-      {/* Recommended in your city */}
       {recommended.length > 0 && (
         <section className="section-padding">
           <div className="container-main">
             <ScrollReveal>
-              <h2 className="font-display font-bold text-2xl text-foreground mb-2">
-                🏙️ מומלצים ב{provider.city}
-              </h2>
-              <p className="text-muted-foreground text-sm mb-6">נותני שירות נוספים מומלצים באזורך</p>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {recommended.map((rec) => (
-                  <ProviderCard key={rec.id} provider={rec} tags={allTags} categories={allCategories} />
+              <h2 className="mb-2 font-display text-2xl font-bold text-foreground">??????? ?{provider.city}</h2>
+              <p className="mb-6 text-sm text-muted-foreground">????? ????? ?????? ????? ????</p>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                {recommended.map((candidate) => (
+                  <ProviderCard key={candidate.id} provider={candidate} tags={allTags} categories={allCategories} />
                 ))}
               </div>
             </ScrollReveal>
@@ -407,15 +383,14 @@ const ProviderPage = () => {
         </section>
       )}
 
-      {/* Related providers */}
       {related.length > 0 && recommended.length === 0 && (
         <section className="section-padding">
           <div className="container-main">
             <ScrollReveal>
-              <h2 className="font-display font-bold text-2xl text-foreground mb-6">🐾 נותני שירות דומים</h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {related.map((rel) => (
-                  <ProviderCard key={rel.id} provider={rel} tags={allTags} categories={allCategories} />
+              <h2 className="mb-6 font-display text-2xl font-bold text-foreground">????? ????? ?????</h2>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                {related.map((candidate) => (
+                  <ProviderCard key={candidate.id} provider={candidate} tags={allTags} categories={allCategories} />
                 ))}
               </div>
             </ScrollReveal>
@@ -423,31 +398,44 @@ const ProviderPage = () => {
         </section>
       )}
 
-      {/* Mobile sticky CTA */}
+      {showPhoneConfirm && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-background p-5 shadow-2xl">
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-display text-lg font-semibold text-foreground">????? ????? ??????</h3>
+                <p className="mt-1 text-sm text-muted-foreground">??? ???? ???? ????? ?? ??????</p>
+              </div>
+              <button type="button" onClick={() => setShowPhoneConfirm(false)} className="rounded-full p-1 text-muted-foreground hover:bg-muted">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="cta" className="flex-1" onClick={handlePhoneReveal}>??? ????</Button>
+              <Button variant="outline" className="flex-1" onClick={() => setShowPhoneConfirm(false)}>?????</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="fixed bottom-0 left-0 right-0 z-40 flex gap-2 border-t border-border bg-card p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden">
-        <a
-          href={`tel:${provider.phone}`}
-          onClick={handlePhoneClick}
-          className="flex-1 flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-lg py-3 font-medium"
-        >
-          <Phone className="w-5 h-5" />
-          התקשרו
-        </a>
+        <button type="button" onClick={() => setShowPhoneConfirm(true)} className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary py-3 font-medium text-primary-foreground">
+          <Phone className="h-5 w-5" />
+          {phoneRevealed ? provider.phone : "??? ?????"}
+        </button>
         {provider.whatsapp && (
           <a
             href={`https://wa.me/${provider.whatsapp}`}
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleWhatsappClick}
-            className="flex-1 flex items-center justify-center gap-2 bg-green-600 text-white rounded-lg py-3 font-medium"
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-green-600 py-3 font-medium text-white"
           >
-            <MessageCircle className="w-5 h-5" />
+            <MessageCircle className="h-5 w-5" />
             WhatsApp
           </a>
         )}
       </div>
-
-      {/* Spacer for mobile CTA */}
       <div className="h-24 lg:hidden" />
     </Layout>
   );

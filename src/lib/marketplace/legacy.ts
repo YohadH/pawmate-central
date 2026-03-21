@@ -67,10 +67,28 @@ export interface ProviderFeatureAssignment {
   value?: any;
 }
 
+export interface ProviderPricingOption {
+  label: string;
+  price: string;
+  details?: string;
+}
+
+export interface ProviderEmbeddedVideo {
+  url: string;
+  title?: string;
+  platform?: "instagram" | "youtube" | "iframe";
+}
+
 export interface MarketplaceProvider {
   id: string;
   slug: string;
   name: string;
+  businessLogo?: string;
+  profileImage?: string;
+  contactName?: string;
+  firstName?: string;
+  lastName?: string;
+  slogan?: string;
   categoryId: string;
   city: string;
   region: string;
@@ -78,11 +96,20 @@ export interface MarketplaceProvider {
   fullDescription: string;
   phone: string;
   whatsapp?: string;
+  firstMeetingPrice?: string;
+  priceRangeLabel?: string;
+  pricingOptions?: ProviderPricingOption[];
   coverImage?: string;
   galleryImages: string[];
   tags: string[];
+  clientTags?: string[];
   serviceTypes: string[];
   features: Record<string, ProviderFeatureAssignment>;
+  embeddedVideos?: ProviderEmbeddedVideo[];
+  featureAccess?: Record<string, any>;
+  planKey?: string;
+  pilotFreeUntil?: string;
+  hideAvailability?: boolean;
   isVerified: boolean;
   isFeatured: boolean;
   isRecommendedInCity: boolean;
@@ -353,6 +380,12 @@ function mapProviderRow(row: {
   id: string;
   slug: string;
   name: string;
+  business_logo: string | null;
+  profile_image: string | null;
+  contact_name: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  slogan: string | null;
   category_id: string;
   city: string;
   region: string;
@@ -360,11 +393,20 @@ function mapProviderRow(row: {
   full_description: string;
   phone: string;
   whatsapp: string | null;
+  first_meeting_price: string | null;
+  price_range_label: string | null;
+  pricing_options: unknown;
   cover_image: string | null;
   gallery_images: string[];
   tags: string[];
+  client_tags: string[];
   service_types: string[];
   features: unknown;
+  embedded_videos: unknown;
+  feature_access: unknown;
+  plan_key: string;
+  pilot_free_until: string | null;
+  hide_availability: boolean;
   is_verified: boolean;
   is_featured: boolean;
   is_recommended_in_city: boolean;
@@ -378,6 +420,12 @@ function mapProviderRow(row: {
     id: row.id,
     slug: row.slug,
     name: row.name,
+    businessLogo: row.business_logo ?? "",
+    profileImage: row.profile_image ?? "",
+    contactName: row.contact_name ?? "",
+    firstName: row.first_name ?? "",
+    lastName: row.last_name ?? "",
+    slogan: row.slogan ?? "",
     categoryId: row.category_id,
     city: row.city,
     region: row.region,
@@ -385,13 +433,28 @@ function mapProviderRow(row: {
     fullDescription: row.full_description,
     phone: row.phone,
     whatsapp: row.whatsapp ?? "",
+    firstMeetingPrice: row.first_meeting_price ?? "",
+    priceRangeLabel: row.price_range_label ?? "",
+    pricingOptions: Array.isArray(row.pricing_options)
+      ? (row.pricing_options as ProviderPricingOption[])
+      : [],
     coverImage: row.cover_image ?? "",
     galleryImages: row.gallery_images ?? [],
     tags: row.tags ?? [],
+    clientTags: row.client_tags ?? [],
     serviceTypes: row.service_types ?? [],
     features: typeof row.features === "object" && row.features !== null
       ? (row.features as Record<string, ProviderFeatureAssignment>)
       : {},
+    embeddedVideos: Array.isArray(row.embedded_videos)
+      ? (row.embedded_videos as ProviderEmbeddedVideo[])
+      : [],
+    featureAccess: typeof row.feature_access === "object" && row.feature_access !== null
+      ? (row.feature_access as Record<string, any>)
+      : {},
+    planKey: row.plan_key ?? "pilot-free",
+    pilotFreeUntil: row.pilot_free_until ?? undefined,
+    hideAvailability: row.hide_availability,
     isVerified: row.is_verified,
     isFeatured: row.is_featured,
     isRecommendedInCity: row.is_recommended_in_city,
@@ -455,6 +518,12 @@ export async function saveProviders(providers: MarketplaceProvider[]): Promise<v
       id: provider.id,
       slug: provider.slug,
       name: provider.name,
+      business_logo: provider.businessLogo || null,
+      profile_image: provider.profileImage || null,
+      contact_name: provider.contactName || null,
+      first_name: provider.firstName || null,
+      last_name: provider.lastName || null,
+      slogan: provider.slogan || null,
       category_id: provider.categoryId,
       city: provider.city,
       region: provider.region,
@@ -462,11 +531,20 @@ export async function saveProviders(providers: MarketplaceProvider[]): Promise<v
       full_description: provider.fullDescription,
       phone: provider.phone,
       whatsapp: provider.whatsapp || null,
+      first_meeting_price: provider.firstMeetingPrice || null,
+      price_range_label: provider.priceRangeLabel || null,
+      pricing_options: provider.pricingOptions || [],
       cover_image: provider.coverImage || null,
       gallery_images: provider.galleryImages,
       tags: provider.tags,
+      client_tags: provider.clientTags || [],
       service_types: provider.serviceTypes,
       features: provider.features,
+      embedded_videos: provider.embeddedVideos || [],
+      feature_access: provider.featureAccess || {},
+      plan_key: provider.planKey || "pilot-free",
+      pilot_free_until: provider.pilotFreeUntil || null,
+      hide_availability: provider.hideAvailability ?? true,
       is_verified: provider.isVerified,
       is_featured: provider.isFeatured,
       is_recommended_in_city: provider.isRecommendedInCity,
@@ -495,6 +573,12 @@ export async function addProvider(provider: Omit<MarketplaceProvider, "id" | "cr
         id,
         slug: provider.slug,
         name: provider.name,
+        business_logo: provider.businessLogo || null,
+        profile_image: provider.profileImage || null,
+        contact_name: provider.contactName || null,
+        first_name: provider.firstName || null,
+        last_name: provider.lastName || null,
+        slogan: provider.slogan || null,
         category_id: provider.categoryId,
         city: provider.city,
         region: provider.region,
@@ -502,11 +586,20 @@ export async function addProvider(provider: Omit<MarketplaceProvider, "id" | "cr
         full_description: provider.fullDescription,
         phone: provider.phone,
         whatsapp: provider.whatsapp || null,
+        first_meeting_price: provider.firstMeetingPrice || null,
+        price_range_label: provider.priceRangeLabel || null,
+        pricing_options: provider.pricingOptions || [],
         cover_image: provider.coverImage || null,
         gallery_images: provider.galleryImages,
         tags: provider.tags,
+        client_tags: provider.clientTags || [],
         service_types: provider.serviceTypes,
         features: provider.features,
+        embedded_videos: provider.embeddedVideos || [],
+        feature_access: provider.featureAccess || {},
+        plan_key: provider.planKey || "pilot-free",
+        pilot_free_until: provider.pilotFreeUntil || null,
+        hide_availability: provider.hideAvailability ?? true,
         is_verified: provider.isVerified,
         is_featured: provider.isFeatured,
         is_recommended_in_city: provider.isRecommendedInCity,
@@ -540,6 +633,12 @@ export async function updateProvider(id: string, updates: Partial<MarketplacePro
     };
     if (updates.slug !== undefined) payload.slug = updates.slug;
     if (updates.name !== undefined) payload.name = updates.name;
+    if (updates.businessLogo !== undefined) payload.business_logo = updates.businessLogo || null;
+    if (updates.profileImage !== undefined) payload.profile_image = updates.profileImage || null;
+    if (updates.contactName !== undefined) payload.contact_name = updates.contactName || null;
+    if (updates.firstName !== undefined) payload.first_name = updates.firstName || null;
+    if (updates.lastName !== undefined) payload.last_name = updates.lastName || null;
+    if (updates.slogan !== undefined) payload.slogan = updates.slogan || null;
     if (updates.categoryId !== undefined) payload.category_id = updates.categoryId;
     if (updates.city !== undefined) payload.city = updates.city;
     if (updates.region !== undefined) payload.region = updates.region;
@@ -547,11 +646,20 @@ export async function updateProvider(id: string, updates: Partial<MarketplacePro
     if (updates.fullDescription !== undefined) payload.full_description = updates.fullDescription;
     if (updates.phone !== undefined) payload.phone = updates.phone;
     if (updates.whatsapp !== undefined) payload.whatsapp = updates.whatsapp || null;
+    if (updates.firstMeetingPrice !== undefined) payload.first_meeting_price = updates.firstMeetingPrice || null;
+    if (updates.priceRangeLabel !== undefined) payload.price_range_label = updates.priceRangeLabel || null;
+    if (updates.pricingOptions !== undefined) payload.pricing_options = updates.pricingOptions;
     if (updates.coverImage !== undefined) payload.cover_image = updates.coverImage || null;
     if (updates.galleryImages !== undefined) payload.gallery_images = updates.galleryImages;
     if (updates.tags !== undefined) payload.tags = updates.tags;
+    if (updates.clientTags !== undefined) payload.client_tags = updates.clientTags;
     if (updates.serviceTypes !== undefined) payload.service_types = updates.serviceTypes;
     if (updates.features !== undefined) payload.features = updates.features;
+    if (updates.embeddedVideos !== undefined) payload.embedded_videos = updates.embeddedVideos;
+    if (updates.featureAccess !== undefined) payload.feature_access = updates.featureAccess;
+    if (updates.planKey !== undefined) payload.plan_key = updates.planKey;
+    if (updates.pilotFreeUntil !== undefined) payload.pilot_free_until = updates.pilotFreeUntil || null;
+    if (updates.hideAvailability !== undefined) payload.hide_availability = updates.hideAvailability;
     if (updates.isVerified !== undefined) payload.is_verified = updates.isVerified;
     if (updates.isFeatured !== undefined) payload.is_featured = updates.isFeatured;
     if (updates.isRecommendedInCity !== undefined) payload.is_recommended_in_city = updates.isRecommendedInCity;

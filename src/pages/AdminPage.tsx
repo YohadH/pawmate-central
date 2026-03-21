@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Save, Layout as LayoutIcon, Navigation, FootprintsIcon, Settings, ShoppingBag, FileText, Users, Image as ImageIcon, Palette, Tag, FolderOpen, Star } from "lucide-react";
+import { Save, Layout as LayoutIcon, Navigation, FootprintsIcon, Settings, ShoppingBag, FileText, Users, Image as ImageIcon, Palette, Tag, FolderOpen, Mail, CreditCard } from "lucide-react";
 
 import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
@@ -12,8 +12,9 @@ import ProvidersAdmin from "@/components/admin/ProvidersAdmin";
 import FeaturesAdmin from "@/components/admin/FeaturesAdmin";
 import TagsAdmin from "@/components/admin/TagsAdmin";
 import CategoriesAdmin from "@/components/admin/CategoriesAdmin";
-import ReviewsAdmin from "@/components/admin/ReviewsAdmin";
 import UniversalBlocksAdmin from "@/components/admin/UniversalBlocksAdmin";
+import SubscriptionPlansAdmin from "@/components/admin/SubscriptionPlansAdmin";
+import ContactSubmissionsAdmin from "@/components/admin/ContactSubmissionsAdmin";
 import { useCMS } from "@/contexts/CMSContext";
 import { ContentTab, ProductsTab, BlogTab, ImagesTab, StylingTab } from "./CMSPage";
 import {
@@ -411,10 +412,11 @@ const AdminPage = () => {
               <TabsTrigger value="products" className="gap-1.5"><ShoppingBag className="w-4 h-4" />מוצרים</TabsTrigger>
               <TabsTrigger value="blog" className="gap-1.5"><FileText className="w-4 h-4" />בלוג</TabsTrigger>
               <TabsTrigger value="providers" className="gap-1.5"><Users className="w-4 h-4" />נותני שירות</TabsTrigger>
+              <TabsTrigger value="plans" className="gap-1.5"><CreditCard className="w-4 h-4" />מנויים</TabsTrigger>
+              <TabsTrigger value="submissions" className="gap-1.5"><Mail className="w-4 h-4" />פניות</TabsTrigger>
               <TabsTrigger value="features" className="gap-1.5"><Settings className="w-4 h-4" />תכונות</TabsTrigger>
               <TabsTrigger value="categories" className="gap-1.5"><FolderOpen className="w-4 h-4" />קטגוריות</TabsTrigger>
               <TabsTrigger value="tags" className="gap-1.5"><Tag className="w-4 h-4" />תגיות</TabsTrigger>
-              <TabsTrigger value="reviews" className="gap-1.5"><Star className="w-4 h-4" />ביקורות</TabsTrigger>
               <TabsTrigger value="images" className="gap-1.5"><ImageIcon className="w-4 h-4" />תמונות</TabsTrigger>
               <TabsTrigger value="styling" className="gap-1.5"><Palette className="w-4 h-4" />עיצוב רכיבים</TabsTrigger>
             </TabsList>
@@ -428,10 +430,11 @@ const AdminPage = () => {
             <TabsContent value="products"><ProductsTab /></TabsContent>
             <TabsContent value="blog"><BlogTab /></TabsContent>
             <TabsContent value="providers"><ProvidersAdmin /></TabsContent>
+            <TabsContent value="plans"><SubscriptionPlansAdmin /></TabsContent>
+            <TabsContent value="submissions"><ContactSubmissionsAdmin /></TabsContent>
             <TabsContent value="features"><FeaturesAdmin /></TabsContent>
             <TabsContent value="categories"><CategoriesAdmin /></TabsContent>
             <TabsContent value="tags"><TagsAdmin /></TabsContent>
-            <TabsContent value="reviews"><ReviewsAdmin /></TabsContent>
             <TabsContent value="images"><ImagesTab /></TabsContent>
             <TabsContent value="styling"><StylingTab /></TabsContent>
           </Tabs>
@@ -442,3 +445,4 @@ const AdminPage = () => {
 };
 
 export default AdminPage;
+

@@ -4,6 +4,7 @@ import Layout from "@/components/Layout";
 import SEOHead from "@/components/SEOHead";
 import BlogCard from "@/components/BlogCard";
 import ScrollReveal from "@/components/ScrollReveal";
+import { Button } from "@/components/ui/button";
 import { getArticles } from "@/lib/cmsData";
 import type { BlogArticle } from "@/data/blogArticles";
 import { ArrowRight } from "lucide-react";
@@ -79,7 +80,12 @@ const BlogArticlePage = () => {
         <div className="container-main max-w-3xl">
           <ScrollReveal>
             <article className="space-y-6">
-              {article.content.map((block, i) => {
+              {article.contentHtml ? (
+                <div
+                  className="prose prose-neutral max-w-none leading-relaxed text-foreground prose-headings:font-display prose-headings:text-foreground prose-p:text-muted-foreground prose-li:text-muted-foreground prose-strong:text-foreground prose-a:text-accent"
+                  dangerouslySetInnerHTML={{ __html: article.contentHtml }}
+                />
+              ) : article.content.map((block, i) => {
                 if (block.startsWith("## ")) {
                   const [heading, ...rest] = block.split("\n");
                   return (
@@ -97,6 +103,17 @@ const BlogArticlePage = () => {
                 }
                 return <p key={i} className="text-muted-foreground leading-relaxed text-lg">{block}</p>;
               })}
+
+              {article.checklistEnabled && article.checklistFileUrl && (
+                <div className="rounded-2xl border border-accent/20 bg-accent/10 p-5">
+                  <p className="mb-3 font-display text-lg font-semibold text-foreground">רוצים לקחת את זה איתכם?</p>
+                  <Button asChild variant="cta">
+                    <a href={article.checklistFileUrl} download target="_blank" rel="noreferrer">
+                      {article.checklistLabel || "הורדת צ'קליסט"}
+                    </a>
+                  </Button>
+                </div>
+              )}
             </article>
           </ScrollReveal>
         </div>

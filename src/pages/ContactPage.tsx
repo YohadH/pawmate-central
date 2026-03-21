@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import Layout from "@/components/Layout";
@@ -8,45 +8,102 @@ import { GenericBlocksRenderer } from "@/components/page-builder/GenericBlocksRe
 import { PageZoneRenderer } from "@/components/page-builder/PageZoneRenderer";
 import { Button } from "@/components/ui/button";
 import { useCMS } from "@/contexts/CMSContext";
+import { submitContactSubmission } from "@/lib/contactSubmissions";
 import { CONTACT_PAGE_SECTIONS_KEY, getDefaultContactSections, normalizeContactSections } from "@/lib/marketingPageSections";
 import { fullPageContentKey, normalizeGenericBlocks } from "@/lib/universalBlocks";
 
+const baseInputClass = "w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring";
+const typeOptions = [
+  { value: "provider", label: "???? ?????" },
+  { value: "advertiser", label: "?????" },
+  { value: "customer", label: "???/? ???" },
+  { value: "other", label: "???" },
+] as const;
+
 const ContactPage = () => {
   const { getContent } = useCMS();
+  const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
-    name: "",
-    business: "",
+    contactType: "provider" as "provider" | "advertiser" | "customer" | "other",
+    fullName: "",
+    businessName: "",
     phone: "",
     email: "",
-    serviceType: "",
+    providerType: "",
+    area: "",
+    advertiserBudget: "",
+    dogName: "",
+    dogNeeds: "",
     message: "",
+    website: "",
+    audience: "",
   });
 
   const sections = normalizeContactSections(getContent(CONTACT_PAGE_SECTIONS_KEY, null), {
-    title: getContent("contact_title", "צור קשר"),
-    subtitle: getContent("contact_subtitle", "רוצים להצטרף למדריך השירותים? מלאו את הטופס ונחזור אליכם!"),
-    buttonText: getContent("contact_button_text", "שלחו הודעה"),
+    title: getContent("contact_title", "??? ???"),
+    subtitle: getContent("contact_subtitle", "????? ?????? ?????? ????????? ???? ?? ????? ?????? ?????!"),
+    buttonText: getContent("contact_button_text", "???? ?????"),
   });
   const universalBlocks = normalizeGenericBlocks(getContent(fullPageContentKey("contact"), null));
 
   const formSection = sections.find((section) => section.type === "form" && section.enabled) || getDefaultContactSections()[1];
+  const selectedType = useMemo(() => typeOptions.find((option) => option.value === form.contactType), [form.contactType]);
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    toast.success("ההודעה נשלחה בהצלחה! נחזור אליכם בהקדם");
-    setForm({ name: "", business: "", phone: "", email: "", serviceType: "", message: "" });
+    setSubmitting(true);
+    try {
+      await submitContactSubmission({
+        contactType: form.contactType,
+        fullName: form.fullName,
+        businessName: form.businessName,
+        email: form.email,
+        phone: form.phone,
+        area: form.area,
+        providerType: form.providerType,
+        advertiserBudget: form.advertiserBudget,
+        dogName: form.dogName,
+        dogNeeds: form.dogNeeds,
+        message: form.message,
+        extraDetails: {
+          website: form.website,
+          audience: form.audience,
+        },
+      });
+      toast.success("?????? ????? ??????. ????? ????? ?????.");
+      setForm({
+        contactType: "provider",
+        fullName: "",
+        businessName: "",
+        phone: "",
+        email: "",
+        providerType: "",
+        area: "",
+        advertiserBudget: "",
+        dogName: "",
+        dogNeeds: "",
+        message: "",
+        website: "",
+        audience: "",
+      });
+    } catch (error) {
+      console.error(error);
+      toast.error("?? ?????? ????? ?? ?????. ??? ???.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <Layout>
-      <SEOHead title="צור קשר" description="צרו קשר עם PAWMATE - נשמח לשמוע מכם ולעזור בכל שאלה." canonical="/contact" />
+      <SEOHead title="??? ???" description="??? ??? ?? PAWMATE - ???? ????? ??? ?????? ??? ????." canonical="/contact" />
       {universalBlocks.length > 0 ? (
         <GenericBlocksRenderer blocks={universalBlocks} />
       ) : (
         <>
           <PageZoneRenderer pageId="contact" zone="before" />
           <section className="section-padding">
-            <div className="container-main max-w-2xl">
+            <div className="container-main max-w-3xl">
               {sections.filter((section) => section.enabled && section.type === "hero").map((section) => (
                 <ScrollReveal key={section.id}>
                   <div className="mb-10 text-center">
@@ -63,45 +120,88 @@ const ContactPage = () => {
                     <p className="text-sm text-muted-foreground">{formSection.props.subtitle}</p>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1.5 block text-sm font-display font-medium text-foreground">שם מלא</label>
-                      <input type="text" required maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring" />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-sm font-display font-medium text-foreground">עסק / חברה</label>
-                      <input type="text" maxLength={100} value={form.business} onChange={(e) => setForm({ ...form, business: e.target.value })} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring" />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1.5 block text-sm font-display font-medium text-foreground">טלפון</label>
-                      <input type="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring" />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-sm font-display font-medium text-foreground">אימייל</label>
-                      <input type="email" required maxLength={255} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring" />
-                    </div>
-                  </div>
-
                   <div>
-                    <label className="mb-1.5 block text-sm font-display font-medium text-foreground">סוג שירות</label>
-                    <select value={form.serviceType} onChange={(e) => setForm({ ...form, serviceType: e.target.value })} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring">
-                      <option value="">בחרו סוג</option>
-                      <option value="service-provider">נותן שירות - רוצה להצטרף למדריך</option>
-                      <option value="advertiser">מפרסם - רוצה לפרסם באתר</option>
-                      <option value="other">אחר</option>
+                    <label className="mb-1.5 block text-sm font-display font-medium text-foreground">??? ???? ????</label>
+                    <select value={form.contactType} onChange={(e) => setForm({ ...form, contactType: e.target.value as typeof form.contactType })} className={baseInputClass}>
+                      {typeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                     </select>
                   </div>
 
-                  <div>
-                    <label className="mb-1.5 block text-sm font-display font-medium text-foreground">הודעה</label>
-                    <textarea required maxLength={1000} rows={4} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="w-full resize-none rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring" />
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-sm font-display font-medium text-foreground">?? ???</label>
+                      <input required maxLength={100} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className={baseInputClass} />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-sm font-display font-medium text-foreground">??????</label>
+                      <input required type="email" maxLength={255} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={baseInputClass} />
+                    </div>
                   </div>
 
-                  <Button type="submit" variant="cta" size="lg" className="w-full">
-                    {formSection.props.buttonText}
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-sm font-display font-medium text-foreground">?????</label>
+                      <input required type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={baseInputClass} />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-sm font-display font-medium text-foreground">???? / ?????</label>
+                      <input value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} className={baseInputClass} />
+                    </div>
+                  </div>
+
+                  {(form.contactType === "provider" || form.contactType === "advertiser") && (
+                    <div>
+                      <label className="mb-1.5 block text-sm font-display font-medium text-foreground">??? / ????</label>
+                      <input value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} className={baseInputClass} />
+                    </div>
+                  )}
+
+                  {form.contactType === "provider" && (
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1.5 block text-sm font-display font-medium text-foreground">??? ???? ?????</label>
+                        <input value={form.providerType} onChange={(e) => setForm({ ...form, providerType: e.target.value })} className={baseInputClass} placeholder="???? / ?????? / ??????..." />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-sm font-display font-medium text-foreground">??? / ????????</label>
+                        <input value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} className={baseInputClass} dir="ltr" />
+                      </div>
+                    </div>
+                  )}
+
+                  {form.contactType === "advertiser" && (
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1.5 block text-sm font-display font-medium text-foreground">????? ????? ?????</label>
+                        <input value={form.advertiserBudget} onChange={(e) => setForm({ ...form, advertiserBudget: e.target.value })} className={baseInputClass} placeholder="????: 1,500-3,000 ?" />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-sm font-display font-medium text-foreground">??? ???</label>
+                        <input value={form.audience} onChange={(e) => setForm({ ...form, audience: e.target.value })} className={baseInputClass} placeholder="???? ?????, ????????..." />
+                      </div>
+                    </div>
+                  )}
+
+                  {form.contactType === "customer" && (
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1.5 block text-sm font-display font-medium text-foreground">?? ????</label>
+                        <input value={form.dogName} onChange={(e) => setForm({ ...form, dogName: e.target.value })} className={baseInputClass} />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-sm font-display font-medium text-foreground">?? ??? ???????</label>
+                        <input value={form.dogNeeds} onChange={(e) => setForm({ ...form, dogNeeds: e.target.value })} className={baseInputClass} placeholder="????? / ???? / ??????..." />
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="mb-1.5 block text-sm font-display font-medium text-foreground">????? ?????? ?{selectedType?.label || "?????"}</label>
+                    <textarea required maxLength={1500} rows={5} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="w-full resize-none rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring" />
+                  </div>
+
+                  <Button type="submit" variant="cta" size="lg" className="w-full" disabled={submitting}>
+                    {submitting ? "????..." : formSection.props.buttonText}
                   </Button>
                 </form>
               </ScrollReveal>
