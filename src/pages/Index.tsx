@@ -28,18 +28,18 @@ const Index = () => {
     heroSubtitle: getContent("hero_subtitle", "בשבילם, בשבילכם, במקום אחד."),
     heroDescription: getContent(
       "hero_description",
-      "הבית של כל מה שבעלי כלבים צריכים — מוצרים, שירותים, ידע וקהילה.",
+      "הבית של כל מה שבעלי כלבים צריכים - מוצרים, שירותים, ידע וקהילה.",
     ),
     heroCta: getContent("hero_cta", "לגלות את העולם הכלבי"),
     heroImage: getContent("hero_image", heroImg),
     blogTitle: getContent("blog_section_title", "הבלוג של סאמר"),
     blogSubtitle: getContent("blog_section_subtitle", "טיפים, סיפורים ועצות מהכלבה הכי חכמה בשכונה"),
     shopTitle: getContent("shop_section_title", "החנות שלנו"),
-    shopSubtitle: getContent("shop_section_subtitle", "מוצרים נבחרים שכל כלב (ובעליו) יאהבו"),
+    shopSubtitle: getContent("shop_section_subtitle", "מוצרים נבחרים שכל כלב ובעלים יאהבו"),
     servicesTitle: getContent("services_title", "מחפשים איש מקצוע?"),
     servicesSubtitle: getContent(
       "services_subtitle",
-      "מאלפים, וטרינרים, פנסיונים, מטפחים ועוד — הכל במקום אחד",
+      "מאלפים, וטרינרים, פנסיונים, מטפחים ועוד - הכל במקום אחד",
     ),
     communityTitle: getContent("community_title", "נבחנו כבר מעל 500 כלבים ומצאו חבר לחיים"),
     communitySubtitle: getContent(
@@ -61,12 +61,36 @@ const Index = () => {
     });
   }, []);
 
+  const homepageJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "PAWMATE",
+    url: "https://pawmate.co.il/",
+    inLanguage: "he-IL",
+    description: "מוצרים, שירותים, ידע וקהילה לבעלי כלבים בישראל.",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: "https://pawmate.co.il/services",
+      "query-input": "required name=search_term_string",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "PAWMATE",
+      url: "https://pawmate.co.il/",
+      logo: {
+        "@type": "ImageObject",
+        url: "https://pawmate.co.il/og-image.svg",
+      },
+    },
+  };
+
   return (
     <Layout>
       <SEOHead
         title="דף הבית"
-        description="PAWMATE — בשבילם, בשבילכם, במקום אחד. מוצרים, שירותים, ידע וקהילה לבעלי כלבים בישראל."
+        description="PAWMATE - בשבילם, בשבילכם, במקום אחד. מוצרים, שירותים, ידע וקהילה לבעלי כלבים בישראל."
         canonical="/"
+        jsonLd={homepageJsonLd}
       />
       {universalBlocks.length > 0 ? (
         <GenericBlocksRenderer blocks={universalBlocks} />
