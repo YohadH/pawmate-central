@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Code2, Columns2, Image as ImageIcon, Mail, MousePointer2, Newspaper, Package2, PanelTop, Pilcrow, Sparkles, Type } from "lucide-react";
+import { Code2, Columns2, Image as ImageIcon, Mail, MousePointer2, Newspaper, Package2, PanelTop, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -132,10 +132,10 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                 : "justify-start";
           const contentClass =
             block.props.textPosition === "center"
-              ? "mx-auto text-center items-center"
+              ? "mx-auto w-full max-w-lg text-center items-center"
               : block.props.textPosition === "right"
-                ? "ml-auto text-right items-end"
-                : "text-left items-start";
+                ? "ml-auto w-full max-w-lg text-right items-end"
+                : "mr-auto w-full max-w-lg text-left items-start";
 
           return (
             <section key={block.id} className="relative overflow-hidden">
@@ -158,7 +158,7 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                 }`} />
               </div>
               <div className={`relative container-main section-padding flex items-center ${heightClass} ${positionClass}`}>
-                <div className={`flex max-w-lg flex-col text-primary-foreground ${contentClass}`}>
+                <div className={`flex flex-col text-primary-foreground ${contentClass}`}>
                   <BuilderBadge visible={block.ui.showBlockLabel} icon={<Sparkles className="h-4 w-4" />} label="Hero Banner" />
                   <h1 className="mb-4 font-display text-4xl font-extrabold leading-tight drop-shadow-lg sm:text-5xl lg:text-6xl">
                     {block.props.title}
@@ -189,10 +189,7 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
         if (block.type === "headline") {
           return (
             <section key={block.id} className={`container-main flex flex-col ${alignClass(block.props.align)} py-6`}>
-              <div className="flex items-center gap-2 text-accent">
-                <Type className="h-4 w-4" />
-                <h2 className="font-display text-3xl font-bold text-foreground sm:text-4xl">{block.props.text}</h2>
-              </div>
+              <h2 className="font-display text-3xl font-bold text-foreground sm:text-4xl">{block.props.text}</h2>
             </section>
           );
         }
@@ -208,10 +205,7 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
         if (block.type === "rich_text") {
           return (
             <section key={block.id} className={`container-main flex flex-col ${alignClass(block.props.align)} py-4`}>
-              <div className="flex items-center gap-2 text-accent">
-                <Pilcrow className="h-4 w-4" />
-                <p className="max-w-3xl whitespace-pre-wrap leading-relaxed text-muted-foreground">{block.props.text}</p>
-              </div>
+              <p className="max-w-3xl whitespace-pre-wrap leading-relaxed text-muted-foreground">{block.props.text}</p>
             </section>
           );
         }

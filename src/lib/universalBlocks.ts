@@ -270,7 +270,7 @@ export const genericBlockRegistry: Record<GenericBlockType, GenericBlockDefiniti
 };
 
 const defaultBlockUi: GenericBlockUi = {
-  showBlockLabel: true,
+  showBlockLabel: false,
   borderRadius: "2xl",
   heightPreset: "auto",
 };
