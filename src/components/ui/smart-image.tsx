@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -6,7 +6,9 @@ interface SmartImageProps {
   src: string;
   alt: string;
   wrapperClassName?: string;
+  wrapperStyle?: CSSProperties;
   imageClassName?: string;
+  imageStyle?: CSSProperties;
   fallbackClassName?: string;
   loading?: "lazy" | "eager";
 }
@@ -15,7 +17,9 @@ export function SmartImage({
   src,
   alt,
   wrapperClassName,
+  wrapperStyle,
   imageClassName,
+  imageStyle,
   fallbackClassName,
   loading = "lazy",
 }: SmartImageProps) {
@@ -56,7 +60,7 @@ export function SmartImage({
   }, [src]);
 
   return (
-    <div className={cn("relative overflow-hidden bg-muted/40", wrapperClassName)}>
+    <div className={cn("relative overflow-hidden bg-muted/40", wrapperClassName)} style={wrapperStyle}>
       <div
         className={cn(
           "absolute inset-0 bg-gradient-to-r from-muted/70 via-background to-muted/70 transition-opacity duration-300",
@@ -72,6 +76,7 @@ export function SmartImage({
           loading={loading}
           onLoad={() => setStatus("loaded")}
           onError={() => setStatus("error")}
+          style={imageStyle}
           className={cn(
             "h-full w-full object-cover transition-opacity duration-500",
             status === "loaded" ? "opacity-100" : "opacity-0",

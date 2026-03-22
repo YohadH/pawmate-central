@@ -6,6 +6,7 @@ export type GenericBlockType =
   | "image"
   | "button"
   | "featured_articles"
+  | "featured_products_cards"
   | "split_layout"
   | "icon_cards"
   | "contact_form"
@@ -18,6 +19,24 @@ export interface GenericBlockUi {
   showBlockLabel: boolean;
   borderRadius: "none" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
   heightPreset: "auto" | "sm" | "md" | "lg" | "xl" | "full";
+  padding: "0" | "sm" | "md" | "lg" | "xl";
+  align: "left" | "center" | "right";
+  generalHeight: number;
+  imageHeight: number;
+  marginTop: number;
+  marginRight: number;
+  marginBottom: number;
+  marginLeft: number;
+  textColor: string;
+  backgroundColor: string;
+  titleTextMobile: number;
+  titleTextDesktop: number;
+  subtitleTextMobile: number;
+  subtitleTextDesktop: number;
+  bodyTextMobile: number;
+  bodyTextDesktop: number;
+  buttonTextMobile: number;
+  buttonTextDesktop: number;
 }
 
 interface GenericBlockBase<TType extends GenericBlockType, TProps> {
@@ -36,6 +55,9 @@ export type HeroBannerBlock = GenericBlockBase<"hero_banner", {
   imageAlt: string;
   heightPreset: "small" | "medium" | "full";
   textPosition: "left" | "center" | "right";
+  imageFocusX: "left" | "center" | "right";
+  imageFocusY: "top" | "center" | "bottom";
+  desktopTextSize: "sm" | "md" | "lg" | "xl";
   buttonText: string;
   buttonLink: string;
 }>;
@@ -72,6 +94,14 @@ export type FeaturedArticlesBlock = GenericBlockBase<"featured_articles", {
   title: string;
   subtitle: string;
   articleSlugs: string[];
+  buttonText: string;
+  buttonLink: string;
+}>;
+
+export type FeaturedProductsCardsBlock = GenericBlockBase<"featured_products_cards", {
+  title: string;
+  subtitle: string;
+  productSlugs: string[];
   buttonText: string;
   buttonLink: string;
 }>;
@@ -132,6 +162,7 @@ export type GenericBlock =
   | ImageBlock
   | ButtonBlock
   | FeaturedArticlesBlock
+  | FeaturedProductsCardsBlock
   | SplitLayoutBlock
   | IconCardsBlock
   | ContactFormBlock
@@ -218,6 +249,13 @@ export const genericBlockRegistry: Record<GenericBlockType, GenericBlockDefiniti
     icon: "newspaper",
     description: "Blog/article spotlight section using selected articles from your content library.",
   },
+  featured_products_cards: {
+    internalId: "featured_products_cards",
+    displayName: "Featured Products Cards",
+    category: "Content",
+    icon: "package",
+    description: "Selected shop products shown as a static card grid.",
+  },
   split_layout: {
     internalId: "split_layout",
     displayName: "Split Layout",
@@ -241,10 +279,10 @@ export const genericBlockRegistry: Record<GenericBlockType, GenericBlockDefiniti
   },
   custom_product_ads: {
     internalId: "custom_product_ads",
-    displayName: "Custom Product Ads",
-    category: "Actions",
+    displayName: "Featured Products Carousel",
+    category: "Content",
     icon: "package",
-    description: "Internal ad section for selected shop products with full control over titles and CTA.",
+    description: "Selected shop products shown in a carousel with navigation controls.",
   },
   embed_code: {
     internalId: "embed_code",
@@ -273,6 +311,24 @@ const defaultBlockUi: GenericBlockUi = {
   showBlockLabel: false,
   borderRadius: "2xl",
   heightPreset: "auto",
+  padding: "0",
+  align: "center",
+  generalHeight: 0,
+  imageHeight: 0,
+  marginTop: 0,
+  marginRight: 0,
+  marginBottom: 0,
+  marginLeft: 0,
+  textColor: "",
+  backgroundColor: "",
+  titleTextMobile: 32,
+  titleTextDesktop: 48,
+  subtitleTextMobile: 20,
+  subtitleTextDesktop: 28,
+  bodyTextMobile: 16,
+  bodyTextDesktop: 20,
+  buttonTextMobile: 14,
+  buttonTextDesktop: 16,
 };
 
 function generateId(type: string): string {
@@ -307,6 +363,9 @@ export function createGenericBlock(type: GenericBlockType): GenericBlock {
         imageAlt: "Hero image",
         heightPreset: "medium",
         textPosition: "left",
+        imageFocusX: "center",
+        imageFocusY: "center",
+        desktopTextSize: "lg",
         buttonText: "לגלות את העולם הכלבי",
         buttonLink: "/shop",
       });
@@ -327,6 +386,14 @@ export function createGenericBlock(type: GenericBlockType): GenericBlock {
         articleSlugs: [],
         buttonText: "Read the blog",
         buttonLink: "/blog",
+      });
+    case "featured_products_cards":
+      return createBaseBlock(type, {
+        title: "Featured products",
+        subtitle: "Show selected products in a clean card grid.",
+        productSlugs: [],
+        buttonText: "Shop now",
+        buttonLink: "/shop",
       });
     case "split_layout":
       return createBaseBlock(type, {

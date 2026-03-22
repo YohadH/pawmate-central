@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import { GripVertical, Plus, Save, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, GripVertical, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
@@ -39,22 +40,36 @@ const labelCls = "mb-1 block text-xs font-display font-medium text-foreground";
 const cardCls = "rounded-xl border border-border bg-card p-5";
 
 const borderRadiusOptions = [
-  { value: "none", label: "ללא" },
-  { value: "sm", label: "קטן" },
-  { value: "md", label: "בינוני" },
-  { value: "lg", label: "גדול" },
+  { value: "none", label: "None" },
+  { value: "sm", label: "Small" },
+  { value: "md", label: "Medium" },
+  { value: "lg", label: "Large" },
   { value: "xl", label: "XL" },
   { value: "2xl", label: "2XL" },
   { value: "3xl", label: "3XL" },
 ] as const;
 
 const heightOptions = [
-  { value: "auto", label: "אוטומטי" },
-  { value: "sm", label: "נמוך" },
-  { value: "md", label: "בינוני" },
-  { value: "lg", label: "גבוה" },
-  { value: "xl", label: "גבוה מאוד" },
-  { value: "full", label: "מסך מלא" },
+  { value: "auto", label: "Auto" },
+  { value: "sm", label: "Small" },
+  { value: "md", label: "Medium" },
+  { value: "lg", label: "Large" },
+  { value: "xl", label: "Extra Large" },
+  { value: "full", label: "Full Screen" },
+] as const;
+
+const paddingOptions = [
+  { value: "0", label: "0" },
+  { value: "sm", label: "S" },
+  { value: "md", label: "M" },
+  { value: "lg", label: "L" },
+  { value: "xl", label: "XL" },
+] as const;
+
+const alignOptions = [
+  { value: "center", label: "Center" },
+  { value: "left", label: "Left" },
+  { value: "right", label: "Right" },
 ] as const;
 
 function moveByDrag<T extends { id: string }>(items: T[], draggedId: string, targetId: string) {
@@ -67,6 +82,66 @@ function moveByDrag<T extends { id: string }>(items: T[], draggedId: string, tar
   return copy;
 }
 
+function moveByOffset<T>(items: T[], index: number, offset: -1 | 1) {
+  const nextIndex = index + offset;
+  if (index < 0 || nextIndex < 0 || nextIndex >= items.length) return items;
+  const copy = [...items];
+  const [moved] = copy.splice(index, 1);
+  copy.splice(nextIndex, 0, moved);
+  return copy;
+}
+
+function NumberField({
+  label,
+  value,
+  onChange,
+  min = 0,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+}) {
+  return (
+    <div>
+      <label className={labelCls}>{label}</label>
+      <input
+        type="number"
+        min={min}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value) || 0)}
+        className={inputCls}
+      />
+    </div>
+  );
+}
+
+function SettingsSection({
+  value,
+  title,
+  description,
+  children,
+}: {
+  value: string;
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <AccordionItem value={value} className="rounded-xl border border-border bg-card px-4">
+      <AccordionTrigger className="py-4 text-left hover:no-underline">
+        <div className="space-y-1">
+          <p className="font-display text-sm font-semibold text-foreground">{title}</p>
+          <p className="text-xs text-muted-foreground">{description}</p>
+        </div>
+      </AccordionTrigger>
+      <AccordionContent className="pb-4">
+        <div className="space-y-4">{children}</div>
+      </AccordionContent>
+    </AccordionItem>
+  );
+}
+
 function BlockEditor({
   block,
   products,
@@ -74,6 +149,10 @@ function BlockEditor({
   onChange,
   onRemove,
   onToggle,
+  onMoveUp,
+  onMoveDown,
+  canMoveUp,
+  canMoveDown,
   onDragStart,
   onDrop,
 }: {
@@ -83,6 +162,10 @@ function BlockEditor({
   onChange: (next: GenericBlock) => void;
   onRemove: () => void;
   onToggle: (enabled: boolean) => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
   onDragStart: () => void;
   onDrop: () => void;
 }) {
@@ -99,6 +182,12 @@ function BlockEditor({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="icon" onClick={onMoveUp} disabled={!canMoveUp} aria-label="Move block up">
+            <ArrowUp className="h-4 w-4" />
+          </Button>
+          <Button variant="outline" size="icon" onClick={onMoveDown} disabled={!canMoveDown} aria-label="Move block down">
+            <ArrowDown className="h-4 w-4" />
+          </Button>
           <label className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm">
             <Switch checked={block.enabled} onCheckedChange={onToggle} />
             {block.enabled ? "Visible" : "Hidden"}
@@ -109,40 +198,125 @@ function BlockEditor({
         </div>
       </div>
 
-      <div className="mb-4 grid gap-4 rounded-xl border border-border bg-background p-4 sm:grid-cols-3">
-        <label className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm">
-          <Switch
-            checked={block.ui.showBlockLabel}
-            onCheckedChange={(showBlockLabel) => onChange({ ...block, ui: { ...block.ui, showBlockLabel } })}
-          />
-          הצג תגית רכיב
-        </label>
+      <div className="mb-4 rounded-xl border border-border bg-background p-4">
+        <Accordion type="multiple" defaultValue={["layout", "spacing", "typography", "colors"]} className="space-y-3">
+          <SettingsSection value="layout" title="Layout" description="Structure, shape, alignment, and block-level sizing.">
+            <div className="grid gap-4 sm:grid-cols-4">
+              <label className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm">
+                <Switch
+                  checked={block.ui.showBlockLabel}
+                  onCheckedChange={(showBlockLabel) => onChange({ ...block, ui: { ...block.ui, showBlockLabel } })}
+                />
+                Show Block Label
+              </label>
 
-        <div>
-          <label className={labelCls}>רדיוס פינות</label>
-          <select
-            value={block.ui.borderRadius}
-            onChange={(event) => onChange({ ...block, ui: { ...block.ui, borderRadius: event.target.value as GenericBlock["ui"]["borderRadius"] } })}
-            className={inputCls}
-          >
-            {borderRadiusOptions.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </div>
+              <div>
+                <label className={labelCls}>Corner Radius</label>
+                <select
+                  value={block.ui.borderRadius}
+                  onChange={(event) => onChange({ ...block, ui: { ...block.ui, borderRadius: event.target.value as GenericBlock["ui"]["borderRadius"] } })}
+                  className={inputCls}
+                >
+                  {borderRadiusOptions.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </div>
 
-        <div>
-          <label className={labelCls}>גובה רכיב</label>
-          <select
-            value={block.ui.heightPreset}
-            onChange={(event) => onChange({ ...block, ui: { ...block.ui, heightPreset: event.target.value as GenericBlock["ui"]["heightPreset"] } })}
-            className={inputCls}
-          >
-            {heightOptions.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </div>
+              <div>
+                <label className={labelCls}>Block Height Preset</label>
+                <select
+                  value={block.ui.heightPreset}
+                  onChange={(event) => onChange({ ...block, ui: { ...block.ui, heightPreset: event.target.value as GenericBlock["ui"]["heightPreset"] } })}
+                  className={inputCls}
+                >
+                  {heightOptions.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className={labelCls}>Align</label>
+                <select
+                  value={block.ui.align}
+                  onChange={(event) => onChange({ ...block, ui: { ...block.ui, align: event.target.value as GenericBlock["ui"]["align"] } })}
+                  className={inputCls}
+                >
+                  {alignOptions.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className={labelCls}>Padding</label>
+                <select
+                  value={block.ui.padding}
+                  onChange={(event) => onChange({ ...block, ui: { ...block.ui, padding: event.target.value as GenericBlock["ui"]["padding"] } })}
+                  className={inputCls}
+                >
+                  {paddingOptions.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <NumberField label="General Height" value={block.ui.generalHeight} onChange={(generalHeight) => onChange({ ...block, ui: { ...block.ui, generalHeight } })} />
+              <NumberField label="Image Height" value={block.ui.imageHeight} onChange={(imageHeight) => onChange({ ...block, ui: { ...block.ui, imageHeight } })} />
+            </div>
+          </SettingsSection>
+
+          <SettingsSection value="spacing" title="Spacing" description="Outer margins for pushing the block away from nearby content.">
+            <div className="grid gap-4 sm:grid-cols-4">
+              <NumberField label="Margin Top" value={block.ui.marginTop} onChange={(marginTop) => onChange({ ...block, ui: { ...block.ui, marginTop } })} />
+              <NumberField label="Margin Right" value={block.ui.marginRight} onChange={(marginRight) => onChange({ ...block, ui: { ...block.ui, marginRight } })} />
+              <NumberField label="Margin Bottom" value={block.ui.marginBottom} onChange={(marginBottom) => onChange({ ...block, ui: { ...block.ui, marginBottom } })} />
+              <NumberField label="Margin Left" value={block.ui.marginLeft} onChange={(marginLeft) => onChange({ ...block, ui: { ...block.ui, marginLeft } })} />
+            </div>
+          </SettingsSection>
+
+          <SettingsSection value="typography" title="Typography" description="Responsive text sizes for titles, supporting copy, body text, and buttons.">
+            <div className="grid gap-4 sm:grid-cols-4">
+              <NumberField label="Title Mobile" value={block.ui.titleTextMobile} onChange={(titleTextMobile) => onChange({ ...block, ui: { ...block.ui, titleTextMobile } })} />
+              <NumberField label="Title Desktop" value={block.ui.titleTextDesktop} onChange={(titleTextDesktop) => onChange({ ...block, ui: { ...block.ui, titleTextDesktop } })} />
+              <NumberField label="Subtitle Mobile" value={block.ui.subtitleTextMobile} onChange={(subtitleTextMobile) => onChange({ ...block, ui: { ...block.ui, subtitleTextMobile } })} />
+              <NumberField label="Subtitle Desktop" value={block.ui.subtitleTextDesktop} onChange={(subtitleTextDesktop) => onChange({ ...block, ui: { ...block.ui, subtitleTextDesktop } })} />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-4">
+              <NumberField label="Body Mobile" value={block.ui.bodyTextMobile} onChange={(bodyTextMobile) => onChange({ ...block, ui: { ...block.ui, bodyTextMobile } })} />
+              <NumberField label="Body Desktop" value={block.ui.bodyTextDesktop} onChange={(bodyTextDesktop) => onChange({ ...block, ui: { ...block.ui, bodyTextDesktop } })} />
+              <NumberField label="Button Mobile" value={block.ui.buttonTextMobile} onChange={(buttonTextMobile) => onChange({ ...block, ui: { ...block.ui, buttonTextMobile } })} />
+              <NumberField label="Button Desktop" value={block.ui.buttonTextDesktop} onChange={(buttonTextDesktop) => onChange({ ...block, ui: { ...block.ui, buttonTextDesktop } })} />
+            </div>
+          </SettingsSection>
+
+          <SettingsSection value="colors" title="Colors" description="Override the block text color and surface background when needed.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className={labelCls}>Text Color</label>
+                <input
+                  value={block.ui.textColor}
+                  onChange={(event) => onChange({ ...block, ui: { ...block.ui, textColor: event.target.value } })}
+                  className={inputCls}
+                  placeholder="e.g. #2f241f or hsl(var(--primary))"
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Background Color</label>
+                <input
+                  value={block.ui.backgroundColor}
+                  onChange={(event) => onChange({ ...block, ui: { ...block.ui, backgroundColor: event.target.value } })}
+                  className={inputCls}
+                  placeholder="e.g. #fffaf4 or transparent"
+                />
+              </div>
+            </div>
+          </SettingsSection>
+        </Accordion>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -181,6 +355,43 @@ function BlockEditor({
                 <option value="left">Left</option>
                 <option value="center">Center</option>
                 <option value="right">Right</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>Desktop Text Size</label>
+              <select
+                value={block.props.desktopTextSize}
+                onChange={(event) => onChange({ ...block, props: { ...block.props, desktopTextSize: event.target.value as "sm" | "md" | "lg" | "xl" } })}
+                className={inputCls}
+              >
+                <option value="sm">Small</option>
+                <option value="md">Medium</option>
+                <option value="lg">Large</option>
+                <option value="xl">XL</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>Image Focus X</label>
+              <select
+                value={block.props.imageFocusX}
+                onChange={(event) => onChange({ ...block, props: { ...block.props, imageFocusX: event.target.value as "left" | "center" | "right" } })}
+                className={inputCls}
+              >
+                <option value="left">Left</option>
+                <option value="center">Center</option>
+                <option value="right">Right</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>Image Focus Y</label>
+              <select
+                value={block.props.imageFocusY}
+                onChange={(event) => onChange({ ...block, props: { ...block.props, imageFocusY: event.target.value as "top" | "center" | "bottom" } })}
+                className={inputCls}
+              >
+                <option value="top">Top</option>
+                <option value="center">Center</option>
+                <option value="bottom">Bottom</option>
               </select>
             </div>
             <div>
@@ -426,7 +637,7 @@ function BlockEditor({
           </>
         )}
 
-        {block.type === "custom_product_ads" && (
+        {(block.type === "custom_product_ads" || block.type === "featured_products_cards") && (
           <>
             <div className="sm:col-span-2">
               <label className={labelCls}>Title</label>
@@ -716,6 +927,10 @@ export default function UniversalBlocksAdmin() {
             onChange={(next) => setPageBlocks((current) => ({ ...current, [currentZoneKey]: current[currentZoneKey].map((item) => item.id === block.id ? next : item) }))}
             onRemove={() => setPageBlocks((current) => ({ ...current, [currentZoneKey]: current[currentZoneKey].filter((item) => item.id !== block.id) }))}
             onToggle={(enabled) => setPageBlocks((current) => ({ ...current, [currentZoneKey]: current[currentZoneKey].map((item) => item.id === block.id ? { ...item, enabled } : item) }))}
+            onMoveUp={() => setPageBlocks((current) => ({ ...current, [currentZoneKey]: moveByOffset(current[currentZoneKey], current[currentZoneKey].findIndex((item) => item.id === block.id), -1) }))}
+            onMoveDown={() => setPageBlocks((current) => ({ ...current, [currentZoneKey]: moveByOffset(current[currentZoneKey], current[currentZoneKey].findIndex((item) => item.id === block.id), 1) }))}
+            canMoveUp={currentBlocks[0]?.id !== block.id}
+            canMoveDown={currentBlocks[currentBlocks.length - 1]?.id !== block.id}
             onDragStart={() => setDraggedBlockId(block.id)}
             onDrop={() => {
               if (!draggedBlockId) return;
@@ -789,6 +1004,10 @@ export default function UniversalBlocksAdmin() {
                   onChange={(next) => void updateCustomPage(editingCustomPage.id, (page) => ({ ...page, blocks: page.blocks.map((item) => item.id === block.id ? next : item) }))}
                   onRemove={() => void updateCustomPage(editingCustomPage.id, (page) => ({ ...page, blocks: page.blocks.filter((item) => item.id !== block.id) }))}
                   onToggle={(enabled) => void updateCustomPage(editingCustomPage.id, (page) => ({ ...page, blocks: page.blocks.map((item) => item.id === block.id ? { ...item, enabled } : item) }))}
+                  onMoveUp={() => void updateCustomPage(editingCustomPage.id, (page) => ({ ...page, blocks: moveByOffset(page.blocks, page.blocks.findIndex((item) => item.id === block.id), -1) }))}
+                  onMoveDown={() => void updateCustomPage(editingCustomPage.id, (page) => ({ ...page, blocks: moveByOffset(page.blocks, page.blocks.findIndex((item) => item.id === block.id), 1) }))}
+                  canMoveUp={editingCustomPage.blocks[0]?.id !== block.id}
+                  canMoveDown={editingCustomPage.blocks[editingCustomPage.blocks.length - 1]?.id !== block.id}
                   onDragStart={() => setDraggedBlockId(block.id)}
                   onDrop={() => {
                     if (!draggedBlockId) return;
@@ -806,3 +1025,4 @@ export default function UniversalBlocksAdmin() {
     </div>
   );
 }
+

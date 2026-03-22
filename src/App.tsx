@@ -16,6 +16,7 @@ import EditorToolbar from "@/components/EditorToolbar";
 import { applyColorOverrides } from "./lib/componentStyles";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCMS } from "@/contexts/CMSContext";
+import { trackSiteSession } from "@/lib/siteSessionAnalytics";
 
 const Index = lazy(() => import("./pages/Index.tsx"));
 const ShopPage = lazy(() => import("./pages/ShopPage.tsx"));
@@ -68,6 +69,17 @@ const RouteTransitionLoader = () => {
   return visible ? <AppLoader /> : null;
 };
 
+const SiteSessionTracker = () => {
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.pathname.startsWith("/admin")) return;
+    void trackSiteSession();
+  }, [location.pathname]);
+
+  return null;
+};
+
 const AppShell = () => {
   const auth = useAuth();
   const cms = useCMS();
@@ -79,6 +91,7 @@ const AppShell = () => {
   return (
     <BrowserRouter>
       <RouteTransitionLoader />
+      <SiteSessionTracker />
       <CartDrawer />
       <GDPRBanner />
       <EditorToolbar />

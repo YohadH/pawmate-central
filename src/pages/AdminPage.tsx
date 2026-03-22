@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
+  Activity,
   CreditCard,
   FileText,
   FolderOpen,
@@ -28,6 +29,7 @@ import CategoriesAdmin from "@/components/admin/CategoriesAdmin";
 import UniversalBlocksAdmin from "@/components/admin/UniversalBlocksAdmin";
 import SubscriptionPlansAdmin from "@/components/admin/SubscriptionPlansAdmin";
 import ContactSubmissionsAdmin from "@/components/admin/ContactSubmissionsAdmin";
+import SiteLogsAdmin from "@/components/admin/SiteLogsAdmin";
 import { useCMS } from "@/contexts/CMSContext";
 import { ContentTab, ProductsTab, BlogTab, ImagesTab } from "./CMSPage";
 import { clearStoredLogs, downloadStoredLogs, getStoredLogs, logger } from "@/lib/logger";
@@ -629,6 +631,7 @@ const AdminPage = () => {
               <TabsTrigger value="categories" className="gap-1.5"><FolderOpen className="h-4 w-4" />קטגוריות</TabsTrigger>
               <TabsTrigger value="tags" className="gap-1.5"><Tag className="h-4 w-4" />תגיות</TabsTrigger>
               <TabsTrigger value="images" className="gap-1.5"><ImageIcon className="h-4 w-4" />תמונות</TabsTrigger>
+              <TabsTrigger value="logs" className="gap-1.5"><Activity className="h-4 w-4" />Logs</TabsTrigger>
             </TabsList>
 
             <TabsContent value="universal"><UniversalBlocksAdmin /></TabsContent>
@@ -642,6 +645,7 @@ const AdminPage = () => {
             <TabsContent value="providers"><ProvidersAdmin /></TabsContent>
             <TabsContent value="plans"><SubscriptionPlansAdmin /></TabsContent>
             <TabsContent value="submissions"><ContactSubmissionsAdmin /></TabsContent>
+            <TabsContent value="logs"><SiteLogsAdmin /></TabsContent>
             <TabsContent value="features"><FeaturesAdmin /></TabsContent>
             <TabsContent value="categories"><CategoriesAdmin /></TabsContent>
             <TabsContent value="tags"><TagsAdmin /></TabsContent>

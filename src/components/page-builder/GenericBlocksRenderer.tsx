@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { Code2, Columns2, Image as ImageIcon, Mail, MousePointer2, Newspaper, Package2, PanelTop, Sparkles } from "lucide-react";
+import useEmblaCarousel from "embla-carousel-react";
+import { Code2, Columns2, Image as ImageIcon, Mail, MousePointer2, Newspaper, Package2, PanelTop, PawPrint, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,42 @@ function alignClass(align: "left" | "center" | "right"): string {
   if (align === "left") return "text-left items-start";
   if (align === "right") return "text-right items-end";
   return "text-center items-center";
+}
+
+function responsiveFontSizeStyle(mobile: number, desktop: number): CSSProperties {
+  return {
+    fontSize: `clamp(${mobile}px, calc(${mobile}px + (${desktop} - ${mobile}) * ((100vw - 390px) / 1050)), ${desktop}px)`,
+  };
+}
+
+function blockSectionStyle(ui: GenericBlock["ui"]): CSSProperties {
+  return {
+    marginTop: ui.marginTop || undefined,
+    marginRight: ui.marginRight || undefined,
+    marginBottom: ui.marginBottom || undefined,
+    marginLeft: ui.marginLeft || undefined,
+  };
+}
+
+function blockSurfaceStyle(ui: GenericBlock["ui"]): CSSProperties {
+  return {
+    color: ui.textColor || undefined,
+    backgroundColor: ui.backgroundColor || undefined,
+    minHeight: ui.generalHeight > 0 ? `${ui.generalHeight}px` : undefined,
+  };
+}
+
+function blockImageStyle(ui: GenericBlock["ui"]): CSSProperties {
+  return {
+    minHeight: ui.imageHeight > 0 ? `${ui.imageHeight}px` : undefined,
+    height: ui.imageHeight > 0 ? `${ui.imageHeight}px` : undefined,
+  };
+}
+
+function textBlockClass(align: "left" | "center" | "right"): string {
+  if (align === "left") return "mr-auto text-left";
+  if (align === "right") return "ml-auto text-right";
+  return "mx-auto text-center";
 }
 
 function radiusClass(radius: GenericBlock["ui"]["borderRadius"]): string {
@@ -52,6 +89,84 @@ function blockHeightClass(height: GenericBlock["ui"]["heightPreset"], fallback: 
       return "min-h-screen";
     default:
       return fallback;
+  }
+}
+
+function blockPaddingClass(padding: GenericBlock["ui"]["padding"]): string {
+  switch (padding) {
+    case "sm":
+      return "p-3 sm:p-4";
+    case "md":
+      return "p-5 sm:p-6";
+    case "lg":
+      return "p-6 sm:p-8";
+    case "xl":
+      return "p-8 sm:p-10";
+    default:
+      return "p-0";
+  }
+}
+
+function heroPositionClass(position: "left" | "center" | "right"): string {
+  if (position === "center") return "justify-center";
+  if (position === "right") return "justify-end";
+  return "justify-start";
+}
+
+function heroContentClass(position: "left" | "center" | "right"): string {
+  if (position === "center") return "w-full max-w-lg text-center items-center";
+  if (position === "right") return "w-[18rem] max-w-full sm:w-full sm:max-w-lg text-right items-end";
+  return "w-[18rem] max-w-full sm:w-full sm:max-w-lg text-left items-start";
+}
+
+function heroTextAlignClass(position: "left" | "center" | "right"): string {
+  if (position === "center") return "text-center";
+  if (position === "right") return "text-right";
+  return "text-left";
+}
+
+function heroImagePosition(x: "left" | "center" | "right", y: "top" | "center" | "bottom"): string {
+  const xPos = x === "left" ? "left" : x === "right" ? "right" : "center";
+  const yPos = y === "top" ? "top" : y === "bottom" ? "bottom" : "center";
+  return `${xPos} ${yPos}`;
+}
+
+function heroTitleSizeClass(size: "sm" | "md" | "lg" | "xl"): string {
+  switch (size) {
+    case "sm":
+      return "text-4xl sm:text-5xl lg:text-6xl";
+    case "md":
+      return "text-4xl sm:text-5xl lg:text-7xl";
+    case "xl":
+      return "text-4xl sm:text-6xl lg:text-7xl xl:text-8xl";
+    default:
+      return "text-4xl sm:text-5xl lg:text-6xl xl:text-7xl";
+  }
+}
+
+function heroSubtitleSizeClass(size: "sm" | "md" | "lg" | "xl"): string {
+  switch (size) {
+    case "sm":
+      return "text-lg sm:text-xl lg:text-2xl";
+    case "md":
+      return "text-xl sm:text-2xl lg:text-3xl";
+    case "xl":
+      return "text-xl sm:text-2xl lg:text-3xl xl:text-4xl";
+    default:
+      return "text-xl sm:text-2xl lg:text-[2rem]";
+  }
+}
+
+function heroDescriptionSizeClass(size: "sm" | "md" | "lg" | "xl"): string {
+  switch (size) {
+    case "sm":
+      return "text-base sm:text-lg lg:text-xl";
+    case "md":
+      return "text-base sm:text-lg lg:text-[1.35rem]";
+    case "xl":
+      return "text-base sm:text-xl lg:text-[1.45rem] xl:text-2xl";
+    default:
+      return "text-base sm:text-lg lg:text-xl xl:text-[1.35rem]";
   }
 }
 
@@ -95,6 +210,82 @@ function EmbedCodePreview({ code }: { code: string }) {
   return <div ref={containerRef} className="w-full overflow-x-auto" />;
 }
 
+function PawCarousel({
+  items,
+  renderItem,
+  slideClassName,
+  arrowSize = "md",
+}: {
+  items: readonly string[] | readonly number[] | readonly Product[] | readonly BlogArticle[];
+  renderItem: (index: number) => React.ReactNode;
+  slideClassName: string;
+  arrowSize?: "sm" | "md";
+}) {
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, direction: "rtl", align: "start" });
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
+
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    setCanScrollPrev(emblaApi.canScrollPrev());
+    setCanScrollNext(emblaApi.canScrollNext());
+  }, [emblaApi]);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    onSelect();
+    emblaApi.on("select", onSelect);
+    emblaApi.on("reInit", onSelect);
+    return () => {
+      emblaApi.off("select", onSelect);
+      emblaApi.off("reInit", onSelect);
+    };
+  }, [emblaApi, onSelect]);
+
+  if (items.length === 0) return null;
+  if (items.length === 1) {
+    return <div className="mx-auto max-w-md">{renderItem(0)}</div>;
+  }
+
+  const buttonClassName =
+    arrowSize === "sm"
+      ? "h-10 w-10"
+      : "h-11 w-11";
+  const pawClassName = arrowSize === "sm" ? "h-4 w-4" : "h-5 w-5";
+
+  return (
+    <div className="relative">
+      <div className="overflow-hidden px-10 sm:px-12 md:px-0" ref={emblaRef}>
+        <div className="-ml-4 flex">
+          {items.map((_, index) => (
+            <div key={index} className={`min-w-0 pl-4 ${slideClassName}`}>
+              {renderItem(index)}
+            </div>
+          ))}
+        </div>
+      </div>
+      <button
+        onClick={() => emblaApi?.scrollNext()}
+        disabled={!canScrollPrev}
+        className={`absolute left-0 top-1/2 z-10 flex -translate-y-1/2 items-center justify-center rounded-full transition-all hover:-translate-y-1/2 disabled:cursor-not-allowed disabled:opacity-35 ${buttonClassName}`}
+        style={{ color: "hsl(var(--primary))" }}
+        aria-label="Previous slide"
+      >
+        <PawPrint className={`${pawClassName} -scale-x-100 -rotate-[30deg]`} />
+      </button>
+      <button
+        onClick={() => emblaApi?.scrollPrev()}
+        disabled={!canScrollNext}
+        className={`absolute right-0 top-1/2 z-10 flex -translate-y-1/2 items-center justify-center rounded-full transition-all hover:-translate-y-1/2 disabled:cursor-not-allowed disabled:opacity-35 ${buttonClassName}`}
+        style={{ color: "hsl(var(--primary))" }}
+        aria-label="Next slide"
+      >
+        <PawPrint className={`${pawClassName} rotate-[30deg]`} />
+      </button>
+    </div>
+  );
+}
+
 export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [articles, setArticles] = useState<BlogArticle[]>([]);
@@ -116,6 +307,11 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
     <>
       {blocks.filter((block) => block.enabled).map((block) => {
         const blockRadius = radiusClass(block.ui.borderRadius);
+        const blockPadding = blockPaddingClass(block.ui.padding);
+        const sharedAlign = block.ui.align;
+        const sectionStyle = blockSectionStyle(block.ui);
+        const surfaceStyle = blockSurfaceStyle(block.ui);
+        const imageStyle = blockImageStyle(block.ui);
 
         if (block.type === "hero_banner") {
           const heightClass =
@@ -124,27 +320,19 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
               : block.props.heightPreset === "full"
                 ? "min-h-[100vh]"
                 : "min-h-[70vh]";
-          const positionClass =
-            block.props.textPosition === "center"
-              ? "justify-center"
-              : block.props.textPosition === "right"
-                ? "justify-end"
-                : "justify-start";
-          const contentClass =
-            block.props.textPosition === "center"
-              ? "mx-auto w-full max-w-lg text-center items-center"
-              : block.props.textPosition === "right"
-                ? "ml-auto w-full max-w-lg text-right items-end"
-                : "mr-auto w-full max-w-lg text-left items-start";
+          const positionClass = heroPositionClass(block.props.textPosition);
+          const contentClass = heroContentClass(block.props.textPosition);
 
           return (
-            <section key={block.id} className="relative overflow-hidden">
+            <section key={block.id} className="relative overflow-hidden" style={sectionStyle}>
               <div className="absolute inset-0">
                 {block.props.imageUrl ? (
                   <SmartImage
                     src={block.props.imageUrl}
                     alt={block.props.imageAlt || block.props.title}
                     wrapperClassName="h-full w-full"
+                    wrapperStyle={imageStyle}
+                    imageStyle={{ objectPosition: heroImagePosition(block.props.imageFocusX, block.props.imageFocusY) }}
                   />
                 ) : (
                   <div className="h-full w-full bg-gradient-to-br from-accent/40 via-accent/20 to-foreground/20" />
@@ -157,24 +345,36 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                       : "bg-gradient-to-l from-foreground/70 via-foreground/45 to-transparent"
                 }`} />
               </div>
-              <div className={`relative container-main section-padding flex items-center ${heightClass} ${positionClass}`}>
-                <div className={`flex flex-col text-primary-foreground ${contentClass}`}>
+              <div
+                className={`relative container-main section-padding flex items-center ${positionClass} ${heightClass}`}
+                style={{ direction: "ltr" }}
+              >
+                <div className={`flex flex-col text-primary-foreground ${contentClass} ${blockPadding}`} style={surfaceStyle}>
                   <BuilderBadge visible={block.ui.showBlockLabel} icon={<Sparkles className="h-4 w-4" />} label="Hero Banner" />
-                  <h1 className="mb-4 font-display text-4xl font-extrabold leading-tight drop-shadow-lg sm:text-5xl lg:text-6xl">
+                  <h1
+                    dir="ltr"
+                    className={`mb-4 w-full font-display font-extrabold leading-tight drop-shadow-lg ${heroTitleSizeClass(block.props.desktopTextSize)} ${heroTextAlignClass(sharedAlign)}`}
+                    style={responsiveFontSizeStyle(block.ui.titleTextMobile, block.ui.titleTextDesktop)}
+                  >
                     {block.props.title}
                   </h1>
-                  <p className="mb-2 font-display text-xl font-medium drop-shadow-md sm:text-2xl">
+                  <p
+                    dir="rtl"
+                    className={`mb-2 w-full font-display font-medium drop-shadow-md ${heroSubtitleSizeClass(block.props.desktopTextSize)} ${heroTextAlignClass(sharedAlign)}`}
+                    style={responsiveFontSizeStyle(block.ui.subtitleTextMobile, block.ui.subtitleTextDesktop)}
+                  >
                     {block.props.subtitle}
                   </p>
                   <p
-                    className="mb-8 whitespace-pre-wrap text-base leading-relaxed opacity-90 sm:text-lg"
-                    style={{ direction: "rtl" }}
+                    dir="rtl"
+                    className={`mb-8 w-full whitespace-pre-wrap leading-relaxed opacity-90 ${heroDescriptionSizeClass(block.props.desktopTextSize)} ${heroTextAlignClass(sharedAlign)}`}
+                    style={responsiveFontSizeStyle(block.ui.bodyTextMobile, block.ui.bodyTextDesktop)}
                   >
                     {block.props.description}
                   </p>
                   {block.props.buttonText ? (
                     <Button variant="cta" size="lg" asChild>
-                      <Link to={block.props.buttonLink || "/"}>
+                      <Link to={block.props.buttonLink || "/"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
                         <MousePointer2 className="h-4 w-4" />
                         {block.props.buttonText}
                       </Link>
@@ -188,24 +388,30 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
 
         if (block.type === "headline") {
           return (
-            <section key={block.id} className={`container-main flex flex-col ${alignClass(block.props.align)} py-6`}>
-              <h2 className="font-display text-3xl font-bold text-foreground sm:text-4xl">{block.props.text}</h2>
+            <section key={block.id} className={`container-main flex flex-col ${alignClass(sharedAlign)} py-6`} style={sectionStyle}>
+              <div className={`w-full max-w-4xl ${blockPadding} ${textBlockClass(sharedAlign)}`} style={surfaceStyle}>
+                <h2 className="font-display font-bold text-foreground" style={responsiveFontSizeStyle(block.ui.titleTextMobile, block.ui.titleTextDesktop)}>{block.props.text}</h2>
+              </div>
             </section>
           );
         }
 
         if (block.type === "subheadline") {
           return (
-            <section key={block.id} className={`container-main flex flex-col ${alignClass(block.props.align)} py-4`}>
-              <p className="max-w-3xl font-display text-lg font-medium text-muted-foreground">{block.props.text}</p>
+            <section key={block.id} className={`container-main flex flex-col ${alignClass(sharedAlign)} py-4`} style={sectionStyle}>
+              <div className={`w-full max-w-4xl ${blockPadding} ${textBlockClass(sharedAlign)}`} style={surfaceStyle}>
+                <p className="font-display font-medium leading-relaxed text-muted-foreground" style={responsiveFontSizeStyle(block.ui.subtitleTextMobile, block.ui.subtitleTextDesktop)}>{block.props.text}</p>
+              </div>
             </section>
           );
         }
 
         if (block.type === "rich_text") {
           return (
-            <section key={block.id} className={`container-main flex flex-col ${alignClass(block.props.align)} py-4`}>
-              <p className="max-w-3xl whitespace-pre-wrap leading-relaxed text-muted-foreground">{block.props.text}</p>
+            <section key={block.id} className={`container-main flex flex-col ${alignClass(sharedAlign)} py-4`} style={sectionStyle}>
+              <div className={`w-full max-w-4xl ${blockPadding} ${textBlockClass(sharedAlign)}`} style={surfaceStyle}>
+                <p className="whitespace-pre-wrap leading-relaxed text-muted-foreground" style={responsiveFontSizeStyle(block.ui.bodyTextMobile, block.ui.bodyTextDesktop)}>{block.props.text}</p>
+              </div>
             </section>
           );
         }
@@ -214,13 +420,14 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
           const imageHeightClass = blockHeightClass(block.ui.heightPreset, "min-h-[320px]");
 
           return (
-            <section key={block.id} className="container-main py-6">
-              <div className={`overflow-hidden border border-border bg-card shadow-sm ${blockRadius}`}>
+            <section key={block.id} className="container-main py-6" style={sectionStyle}>
+              <div className={`overflow-hidden border border-border bg-card shadow-sm ${blockRadius}`} style={surfaceStyle}>
                 {block.props.imageUrl ? (
                   <SmartImage
                     src={block.props.imageUrl}
                     alt={block.props.alt || "Builder image"}
                     wrapperClassName={`w-full ${imageHeightClass}`}
+                    wrapperStyle={imageStyle}
                   />
                 ) : (
                   <div className={`flex items-center justify-center gap-2 bg-muted/40 text-muted-foreground ${imageHeightClass}`}>
@@ -229,20 +436,22 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                   </div>
                 )}
               </div>
-              {block.props.caption ? <p className="mt-3 text-center text-sm text-muted-foreground">{block.props.caption}</p> : null}
+              {block.props.caption ? <p className={`mt-3 ${heroTextAlignClass(sharedAlign)} text-muted-foreground`} style={responsiveFontSizeStyle(block.ui.bodyTextMobile, block.ui.bodyTextDesktop)}>{block.props.caption}</p> : null}
             </section>
           );
         }
 
         if (block.type === "button") {
           return (
-            <section key={block.id} className={`container-main flex flex-col ${alignClass(block.props.align)} py-4`}>
-              <Button variant={block.props.variant} asChild>
-                <Link to={block.props.href || "/"}>
-                  <MousePointer2 className="h-4 w-4" />
-                  {block.props.text}
-                </Link>
-              </Button>
+            <section key={block.id} className={`container-main flex flex-col ${alignClass(sharedAlign)} py-4`} style={sectionStyle}>
+              <div className={blockPadding} style={surfaceStyle}>
+                <Button variant={block.props.variant} asChild>
+                  <Link to={block.props.href || "/"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
+                    <MousePointer2 className="h-4 w-4" />
+                    {block.props.text}
+                  </Link>
+                </Button>
+              </div>
             </section>
           );
         }
@@ -255,24 +464,27 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
           if (selectedArticles.length === 0) return null;
 
           return (
-            <section key={block.id} className="container-main py-8">
-              <div className={`border border-border bg-card p-6 shadow-sm sm:p-8 ${blockRadius}`}>
-                <div className="mb-6 text-center">
-                  <div className="mx-auto">
+            <section key={block.id} className="container-main py-8" style={sectionStyle}>
+              <div className={blockPadding} style={surfaceStyle}>
+                <div className={`mb-6 ${textBlockClass(sharedAlign)}`}>
+                  <div className={sharedAlign === "center" ? "mx-auto" : sharedAlign === "right" ? "ml-auto" : "mr-auto"}>
                     <BuilderBadge visible={block.ui.showBlockLabel} icon={<Newspaper className="h-4 w-4" />} label="Featured Articles" />
                   </div>
-                  <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{block.props.title}</h2>
-                  <p className="mx-auto mt-2 max-w-2xl text-muted-foreground">{block.props.subtitle}</p>
+                  <h2 className="font-display font-bold text-foreground" style={responsiveFontSizeStyle(block.ui.titleTextMobile, block.ui.titleTextDesktop)}>{block.props.title}</h2>
+                  <p className={`mt-2 max-w-2xl text-muted-foreground ${sharedAlign === "center" ? "mx-auto" : sharedAlign === "right" ? "ml-auto" : "mr-auto"}`} style={responsiveFontSizeStyle(block.ui.subtitleTextMobile, block.ui.subtitleTextDesktop)}>{block.props.subtitle}</p>
                 </div>
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-                  {selectedArticles.map((article) => (
-                    <BlogCard key={`${block.id}-${article.slug}`} {...article} />
-                  ))}
-                </div>
+                <PawCarousel
+                  items={selectedArticles}
+                  slideClassName="flex-[0_0_88%] sm:flex-[0_0_78%] md:flex-[0_0_52%] xl:flex-[0_0_36%] 2xl:flex-[0_0_34%]"
+                  arrowSize="sm"
+                  renderItem={(index) => (
+                    <BlogCard {...selectedArticles[index]} />
+                  )}
+                />
                 {block.props.buttonText ? (
-                  <div className="mt-6 flex justify-center">
+                  <div className={`mb-4 mt-6 flex ${sharedAlign === "center" ? "justify-center" : sharedAlign === "right" ? "justify-end" : "justify-start"}`}>
                     <Button variant="outline" asChild>
-                      <Link to={block.props.buttonLink || "/blog"}>
+                      <Link to={block.props.buttonLink || "/blog"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
                         <MousePointer2 className="h-4 w-4" />
                         {block.props.buttonText}
                       </Link>
@@ -287,12 +499,13 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
         if (block.type === "split_layout") {
           const splitHeightClass = blockHeightClass(block.ui.heightPreset, "min-h-[360px]");
           const imageMarkup = (
-            <div className={`overflow-hidden border border-border bg-card shadow-sm ${blockRadius}`}>
+            <div className={`overflow-hidden border border-border bg-card shadow-sm ${blockRadius}`} style={surfaceStyle}>
               {block.props.imageUrl ? (
                 <SmartImage
                   src={block.props.imageUrl}
                   alt={block.props.imageAlt || block.props.title}
                   wrapperClassName={`h-full w-full ${splitHeightClass}`}
+                  wrapperStyle={imageStyle}
                 />
               ) : (
                 <div className={`flex items-center justify-center gap-2 bg-muted/40 text-muted-foreground ${splitHeightClass}`}>
@@ -304,14 +517,14 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
           );
 
           const contentMarkup = (
-            <div className={`flex h-full flex-col justify-center overflow-hidden border border-border bg-card p-6 shadow-sm sm:p-8 ${blockRadius} ${splitHeightClass}`}>
+            <div className={`flex h-full flex-col justify-center overflow-hidden border border-border bg-card shadow-sm ${blockRadius} ${splitHeightClass} ${blockPadding} ${heroTextAlignClass(sharedAlign)}`} style={surfaceStyle}>
               <BuilderBadge visible={block.ui.showBlockLabel} icon={<Columns2 className="h-4 w-4" />} label="Split Layout" />
-              <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{block.props.title}</h2>
-              <p className="mt-3 whitespace-pre-wrap leading-relaxed text-muted-foreground">{block.props.text}</p>
+              <h2 className={`font-display font-bold text-foreground ${heroTextAlignClass(sharedAlign)}`} style={responsiveFontSizeStyle(block.ui.titleTextMobile, block.ui.titleTextDesktop)}>{block.props.title}</h2>
+              <p className={`mt-3 whitespace-pre-wrap leading-relaxed text-muted-foreground ${heroTextAlignClass(sharedAlign)}`} style={responsiveFontSizeStyle(block.ui.bodyTextMobile, block.ui.bodyTextDesktop)}>{block.props.text}</p>
               {block.props.buttonText ? (
-                <div className="mt-6">
+                <div className={`mt-6 flex ${sharedAlign === "center" ? "justify-center" : sharedAlign === "right" ? "justify-end" : "justify-start"}`}>
                   <Button variant="cta" asChild>
-                    <Link to={block.props.buttonLink || "/"}>
+                    <Link to={block.props.buttonLink || "/"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
                       <MousePointer2 className="h-4 w-4" />
                       {block.props.buttonText}
                     </Link>
@@ -322,7 +535,7 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
           );
 
           return (
-            <section key={block.id} className="container-main py-8">
+            <section key={block.id} className="container-main py-8" style={sectionStyle}>
               <div className="grid items-stretch gap-6 lg:grid-cols-2">
                 {block.props.imageSide === "right" ? (
                   <>
@@ -342,17 +555,17 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
 
         if (block.type === "icon_cards") {
           return (
-            <section key={block.id} className="container-main py-8">
-              <div className="text-center">
-                <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{block.props.title}</h2>
-                {block.props.subtitle ? <p className="mx-auto mt-2 max-w-2xl text-muted-foreground">{block.props.subtitle}</p> : null}
+            <section key={block.id} className="container-main py-8" style={sectionStyle}>
+              <div className={textBlockClass(sharedAlign)} style={surfaceStyle}>
+                <h2 className="font-display font-bold text-foreground" style={responsiveFontSizeStyle(block.ui.titleTextMobile, block.ui.titleTextDesktop)}>{block.props.title}</h2>
+                {block.props.subtitle ? <p className={`mt-2 max-w-2xl text-muted-foreground ${sharedAlign === "center" ? "mx-auto" : sharedAlign === "right" ? "ml-auto" : "mr-auto"}`} style={responsiveFontSizeStyle(block.ui.subtitleTextMobile, block.ui.subtitleTextDesktop)}>{block.props.subtitle}</p> : null}
               </div>
               <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {block.props.cards.map((card, index) => (
-                  <div key={`${block.id}-${card.title}-${index}`} className={`border border-border bg-card p-6 text-center shadow-sm ${blockRadius}`}>
+                  <div key={`${block.id}-${card.title}-${index}`} className={`border border-border bg-card shadow-sm ${blockRadius} ${blockPadding} ${heroTextAlignClass(sharedAlign)}`} style={surfaceStyle}>
                     <div className="mb-3 text-4xl">{card.emoji}</div>
-                    <h3 className="font-display text-lg font-semibold text-foreground">{card.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{card.text}</p>
+                    <h3 className="font-display font-semibold text-foreground" style={responsiveFontSizeStyle(block.ui.titleTextMobile, block.ui.titleTextDesktop)}>{card.title}</h3>
+                    <p className="mt-2 leading-relaxed text-muted-foreground" style={responsiveFontSizeStyle(block.ui.bodyTextMobile, block.ui.bodyTextDesktop)}>{card.text}</p>
                   </div>
                 ))}
               </div>
@@ -362,14 +575,14 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
 
         if (block.type === "contact_form") {
           return (
-            <section key={block.id} className="container-main py-8">
-              <div className={`mx-auto max-w-2xl border border-border bg-card p-6 shadow-sm sm:p-8 ${blockRadius}`}>
-                <div className="mb-6 text-center">
-                  <div className="mx-auto">
+            <section key={block.id} className="container-main py-8" style={sectionStyle}>
+              <div className={`mx-auto max-w-2xl border border-border bg-card shadow-sm ${blockRadius} ${blockPadding}`} style={surfaceStyle}>
+                <div className={`mb-6 ${textBlockClass(sharedAlign)}`}>
+                  <div className={sharedAlign === "center" ? "mx-auto" : sharedAlign === "right" ? "ml-auto" : "mr-auto"}>
                     <BuilderBadge visible={block.ui.showBlockLabel} icon={<Mail className="h-4 w-4" />} label="Contact Form" />
                   </div>
-                  <h2 className="font-display text-2xl font-bold text-foreground">{block.props.title}</h2>
-                  <p className="mt-2 text-sm text-muted-foreground">{block.props.subtitle}</p>
+                  <h2 className="font-display font-bold text-foreground" style={responsiveFontSizeStyle(block.ui.titleTextMobile, block.ui.titleTextDesktop)}>{block.props.title}</h2>
+                  <p className="mt-2 text-sm text-muted-foreground" style={responsiveFontSizeStyle(block.ui.subtitleTextMobile, block.ui.subtitleTextDesktop)}>{block.props.subtitle}</p>
                 </div>
                 <form
                   className="space-y-5"
@@ -394,7 +607,7 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                     <option value="other">אחר</option>
                   </select>
                   <textarea className="min-h-[140px] w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none" placeholder="הודעה" required value={contactForm.message} onChange={(event) => setContactForm((current) => ({ ...current, message: event.target.value }))} />
-                  <Button type="submit" variant="cta" className="w-full">
+                  <Button type="submit" variant="cta" className="w-full" style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
                     {block.props.buttonText}
                   </Button>
                 </form>
@@ -409,14 +622,63 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
             : products.slice(0, 3);
 
           return (
-            <section key={block.id} className="container-main py-8">
-              <div className={`border border-accent/20 bg-gradient-to-br from-card via-secondary/20 to-card p-6 shadow-sm sm:p-8 ${blockRadius}`}>
-                <div className="mb-6 flex flex-col gap-3 text-center">
-                  <div className="mx-auto">
-                    <BuilderBadge visible={block.ui.showBlockLabel} icon={<Package2 className="h-4 w-4" />} label="Custom Product Ads" />
+            <section key={block.id} className="container-main py-8" style={sectionStyle}>
+              <div className={blockPadding} style={surfaceStyle}>
+                <div className={`mb-6 flex flex-col gap-3 ${textBlockClass(sharedAlign)}`}>
+                  <div className={sharedAlign === "center" ? "mx-auto" : sharedAlign === "right" ? "ml-auto" : "mr-auto"}>
+                    <BuilderBadge visible={block.ui.showBlockLabel} icon={<Package2 className="h-4 w-4" />} label="Featured Products Carousel" />
                   </div>
-                  <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{block.props.title}</h2>
-                  <p className="mx-auto max-w-2xl text-muted-foreground">{block.props.subtitle}</p>
+                  <h2 className="font-display font-bold text-foreground" style={responsiveFontSizeStyle(block.ui.titleTextMobile, block.ui.titleTextDesktop)}>{block.props.title}</h2>
+                  <p className={`max-w-2xl text-muted-foreground ${sharedAlign === "center" ? "mx-auto" : sharedAlign === "right" ? "ml-auto" : "mr-auto"}`} style={responsiveFontSizeStyle(block.ui.subtitleTextMobile, block.ui.subtitleTextDesktop)}>{block.props.subtitle}</p>
+                </div>
+
+                <PawCarousel
+                  items={selectedProducts}
+                  slideClassName="flex-[0_0_88%] sm:flex-[0_0_78%] md:flex-[0_0_52%] xl:flex-[0_0_36%] 2xl:flex-[0_0_34%]"
+                  arrowSize="md"
+                  renderItem={(index) => {
+                    const product = selectedProducts[index];
+                    return (
+                      <ProductCard
+                        image={product.image}
+                        title={product.title}
+                        description={product.description}
+                        price={product.price}
+                        slug={product.slug}
+                      />
+                    );
+                  }}
+                />
+
+                {block.props.buttonText ? (
+                  <div className={`mb-4 mt-6 flex ${sharedAlign === "center" ? "justify-center" : sharedAlign === "right" ? "justify-end" : "justify-start"}`}>
+                    <Button variant="cta" asChild>
+                      <Link to={block.props.buttonLink || "/shop"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
+                        <MousePointer2 className="h-4 w-4" />
+                        {block.props.buttonText}
+                      </Link>
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            </section>
+          );
+        }
+
+        if (block.type === "featured_products_cards") {
+          const selectedProducts = block.props.productSlugs.length > 0
+            ? products.filter((product) => block.props.productSlugs.includes(product.slug))
+            : products.slice(0, 3);
+
+          return (
+            <section key={block.id} className="container-main py-8" style={sectionStyle}>
+              <div className={blockPadding} style={surfaceStyle}>
+                <div className={`mb-6 flex flex-col gap-3 ${textBlockClass(sharedAlign)}`}>
+                  <div className={sharedAlign === "center" ? "mx-auto" : sharedAlign === "right" ? "ml-auto" : "mr-auto"}>
+                    <BuilderBadge visible={block.ui.showBlockLabel} icon={<Package2 className="h-4 w-4" />} label="Featured Products Cards" />
+                  </div>
+                  <h2 className="font-display font-bold text-foreground" style={responsiveFontSizeStyle(block.ui.titleTextMobile, block.ui.titleTextDesktop)}>{block.props.title}</h2>
+                  <p className={`max-w-2xl text-muted-foreground ${sharedAlign === "center" ? "mx-auto" : sharedAlign === "right" ? "ml-auto" : "mr-auto"}`} style={responsiveFontSizeStyle(block.ui.subtitleTextMobile, block.ui.subtitleTextDesktop)}>{block.props.subtitle}</p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -433,9 +695,9 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                 </div>
 
                 {block.props.buttonText ? (
-                  <div className="mt-6 flex justify-center">
+                  <div className={`mb-4 mt-6 flex ${sharedAlign === "center" ? "justify-center" : sharedAlign === "right" ? "justify-end" : "justify-start"}`}>
                     <Button variant="cta" asChild>
-                      <Link to={block.props.buttonLink || "/shop"}>
+                      <Link to={block.props.buttonLink || "/shop"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
                         <MousePointer2 className="h-4 w-4" />
                         {block.props.buttonText}
                       </Link>
@@ -449,15 +711,15 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
 
         if (block.type === "embed_code") {
           return (
-            <section key={block.id} className="container-main py-8">
-              <div className={`border border-border bg-card p-6 shadow-sm ${blockRadius}`}>
+            <section key={block.id} className="container-main py-8" style={sectionStyle}>
+              <div className={`border border-border bg-card shadow-sm ${blockRadius} ${blockPadding}`} style={surfaceStyle}>
                 <div className="mb-4 flex items-start gap-3">
                   <div className="rounded-full bg-accent/10 p-2 text-accent">
                     <PanelTop className="h-4 w-4" />
                   </div>
                   <div>
-                    <h2 className="font-display text-xl font-semibold text-foreground">{block.props.title}</h2>
-                    {block.props.description ? <p className="text-sm text-muted-foreground">{block.props.description}</p> : null}
+                    <h2 className="font-display font-semibold text-foreground" style={responsiveFontSizeStyle(block.ui.titleTextMobile, block.ui.titleTextDesktop)}>{block.props.title}</h2>
+                    {block.props.description ? <p className="text-sm text-muted-foreground" style={responsiveFontSizeStyle(block.ui.bodyTextMobile, block.ui.bodyTextDesktop)}>{block.props.description}</p> : null}
                   </div>
                 </div>
                 <EmbedCodePreview code={block.props.embedCode} />
@@ -472,8 +734,8 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
         }
 
         return (
-          <section key={block.id} className="container-main py-2">
-            <div className="rounded-xl border border-dashed border-border bg-card/50 p-4">
+          <section key={block.id} className="container-main py-2" style={sectionStyle}>
+            <div className={`rounded-xl border border-dashed border-border bg-card/50 ${blockPadding}`} style={surfaceStyle}>
               <div className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground">
                 <Code2 className="h-4 w-4" />
                 Custom CSS
