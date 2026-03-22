@@ -41,13 +41,13 @@ function radiusClass(radius: GenericBlock["ui"]["borderRadius"]): string {
 function blockHeightClass(height: GenericBlock["ui"]["heightPreset"], fallback: string): string {
   switch (height) {
     case "sm":
-      return "min-h-[220px]";
+      return "h-[220px]";
     case "md":
-      return "min-h-[320px]";
+      return "h-[320px]";
     case "lg":
-      return "min-h-[420px]";
+      return "h-[420px]";
     case "xl":
-      return "min-h-[520px]";
+      return "h-[520px]";
     case "full":
       return "min-h-screen";
     default:
@@ -134,7 +134,7 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
             block.props.textPosition === "center"
               ? "mx-auto text-center items-center"
               : block.props.textPosition === "right"
-                ? "mr-auto text-right items-end"
+                ? "ml-auto text-right items-end"
                 : "text-left items-start";
 
           return (
@@ -310,7 +310,7 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
           );
 
           const contentMarkup = (
-            <div className={`flex h-full flex-col justify-center border border-border bg-card p-6 shadow-sm sm:p-8 ${blockRadius} ${splitHeightClass}`}>
+            <div className={`flex h-full flex-col justify-center overflow-hidden border border-border bg-card p-6 shadow-sm sm:p-8 ${blockRadius} ${splitHeightClass}`}>
               <BuilderBadge visible={block.ui.showBlockLabel} icon={<Columns2 className="h-4 w-4" />} label="Split Layout" />
               <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{block.props.title}</h2>
               <p className="mt-3 whitespace-pre-wrap leading-relaxed text-muted-foreground">{block.props.text}</p>
