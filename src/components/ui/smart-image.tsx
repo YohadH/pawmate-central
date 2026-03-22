@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+
 import { cn } from "@/lib/utils";
 
 interface SmartImageProps {
@@ -7,6 +8,7 @@ interface SmartImageProps {
   wrapperClassName?: string;
   imageClassName?: string;
   fallbackClassName?: string;
+  loading?: "lazy" | "eager";
 }
 
 export function SmartImage({
@@ -15,11 +17,42 @@ export function SmartImage({
   wrapperClassName,
   imageClassName,
   fallbackClassName,
+  loading = "lazy",
 }: SmartImageProps) {
-  const [loaded, setLoaded] = useState(false);
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
 
   useEffect(() => {
-    setLoaded(false);
+    if (!src) {
+      setStatus("error");
+      return;
+    }
+
+    let cancelled = false;
+    const image = new Image();
+
+    image.onload = () => {
+      if (!cancelled) {
+        setStatus("loaded");
+      }
+    };
+
+    image.onerror = () => {
+      if (!cancelled) {
+        setStatus("error");
+      }
+    };
+
+    image.src = src;
+
+    if (image.complete) {
+      setStatus("loaded");
+    } else {
+      setStatus("loading");
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, [src]);
 
   return (
@@ -27,22 +60,25 @@ export function SmartImage({
       <div
         className={cn(
           "absolute inset-0 bg-gradient-to-r from-muted/70 via-background to-muted/70 transition-opacity duration-300",
-          loaded ? "opacity-0" : "animate-pulse opacity-100",
+          status === "loading" ? "animate-pulse opacity-100" : "opacity-0",
           fallbackClassName,
         )}
       />
-      <img
-        src={src}
-        alt={alt}
-        loading="lazy"
-        onLoad={() => setLoaded(true)}
-        onError={() => setLoaded(true)}
-        className={cn(
-          "h-full w-full object-cover transition-opacity duration-500",
-          loaded ? "opacity-100" : "opacity-0",
-          imageClassName,
-        )}
-      />
+
+      {src ? (
+        <img
+          src={src}
+          alt={alt}
+          loading={loading}
+          onLoad={() => setStatus("loaded")}
+          onError={() => setStatus("error")}
+          className={cn(
+            "h-full w-full object-cover transition-opacity duration-500",
+            status === "loaded" ? "opacity-100" : "opacity-0",
+            imageClassName,
+          )}
+        />
+      ) : null}
     </div>
   );
 }
