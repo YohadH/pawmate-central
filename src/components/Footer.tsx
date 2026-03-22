@@ -1,6 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+
 import defaultLogo from "@/assets/pawmate-logo.png";
-import { useState, useEffect } from "react";
 import { getFooterSettings, getNavSettings, type FooterSettings } from "@/lib/componentStyles";
 
 const defaultQuickLinks = [
@@ -15,10 +16,10 @@ const defaultInfoLinks = [
 ];
 
 const defaultComingSoon = [
-  "🐾 גני כלבים לפי אזור",
-  "📅 לוח אירועים קהילתי",
-  "⭐ דירוגים וביקורות",
-  "🎓 קורסים אונליין",
+  "גני כלבים לפי אזור",
+  "לוח אירועים קהילתי",
+  "כלי התאמה לבעלי כלבים",
+  "תוכן והדרכות נוספות",
 ];
 
 const Footer = () => {
@@ -39,61 +40,54 @@ const Footer = () => {
   const infoLinks = footer.infoLinks?.length ? footer.infoLinks : defaultInfoLinks;
   const comingSoon = footer.comingSoon?.length ? footer.comingSoon : defaultComingSoon;
   const tagline = footer.tagline || "בשבילם, בשבילכם, במקום אחד.";
-  const copyright = footer.copyrightText || "© 2026 PAWMATE. כל הזכויות שמורות. 🐶";
+  const copyright = footer.copyrightText || "© 2026 PAWMATE. כל הזכויות שמורות.";
   const displayBrand = footer.brandName || brandName;
 
-  const footerStyle: React.CSSProperties = {};
-  if (footer.bgColor) footerStyle.backgroundColor = footer.bgColor;
-  if (footer.textColor) footerStyle.color = footer.textColor;
-
-  const textOpacity80 = footer.textColor
-    ? { color: footer.textColor, opacity: 0.8 }
-    : {};
-  const textOpacity60 = footer.textColor
-    ? { color: footer.textColor, opacity: 0.6 }
-    : {};
-
   return (
-    <footer className={footer.bgColor ? "" : "bg-primary text-primary-foreground"} style={footerStyle}>
+    <footer className="mt-16 border-t border-border bg-card text-foreground">
       <div className="container-main section-padding">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <img src={logoUrl || defaultLogo} alt={displayBrand} className="h-8 w-8 brightness-200 object-contain" />
-              <span className="font-display font-bold text-lg">{displayBrand}</span>
+            <div className="mb-4 flex items-center gap-2">
+              <img src={logoUrl || defaultLogo} alt={displayBrand} className="h-10 w-10 object-contain" />
+              <span className="font-display text-lg font-bold">{displayBrand}</span>
             </div>
-            <p className="text-sm leading-relaxed" style={textOpacity80}>{tagline}</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{tagline}</p>
           </div>
 
           <div>
-            <h4 className="font-display font-semibold mb-3">ניווט מהיר</h4>
+            <h4 className="mb-3 font-display font-semibold">ניווט מהיר</h4>
             <div className="space-y-2">
-              {quickLinks.map((link, i) => (
-                <Link key={i} to={link.path} className="block text-sm hover:opacity-100 transition-colors" style={textOpacity80}>{link.label}</Link>
+              {quickLinks.map((link, index) => (
+                <Link key={`${link.path}-${index}`} to={link.path} className="block text-sm text-muted-foreground transition-colors hover:text-foreground">
+                  {link.label}
+                </Link>
               ))}
             </div>
           </div>
 
           <div>
-            <h4 className="font-display font-semibold mb-3">מידע</h4>
+            <h4 className="mb-3 font-display font-semibold">מידע</h4>
             <div className="space-y-2">
-              {infoLinks.map((link, i) => (
-                <Link key={i} to={link.path} className="block text-sm hover:opacity-100 transition-colors" style={textOpacity80}>{link.label}</Link>
+              {infoLinks.map((link, index) => (
+                <Link key={`${link.path}-${index}`} to={link.path} className="block text-sm text-muted-foreground transition-colors hover:text-foreground">
+                  {link.label}
+                </Link>
               ))}
             </div>
           </div>
 
           <div>
-            <h4 className="font-display font-semibold mb-3">בקרוב</h4>
-            <div className="space-y-2 text-sm" style={textOpacity60}>
-              {comingSoon.map((item, i) => (
-                <p key={i}>{item}</p>
+            <h4 className="mb-3 font-display font-semibold">בקרוב</h4>
+            <div className="space-y-2 text-sm text-muted-foreground">
+              {comingSoon.map((item, index) => (
+                <p key={`${item}-${index}`}>{item}</p>
               ))}
             </div>
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t text-center text-sm" style={{ borderColor: footer.textColor ? `${footer.textColor}33` : undefined, ...(textOpacity60) }}>
+        <div className="mt-10 border-t border-border pt-6 text-center text-sm text-muted-foreground">
           <p>{copyright}</p>
         </div>
       </div>

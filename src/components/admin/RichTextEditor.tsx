@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Bold, List, ListOrdered, Minus, Underline } from "lucide-react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { Bold, Check, List, ListOrdered, Minus, PawPrint, Underline } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -16,8 +16,10 @@ function normalizeHtml(value: string): string {
 const toolbarActions = [
   { command: "bold", icon: Bold, label: "מודגש" },
   { command: "underline", icon: Underline, label: "קו תחתון" },
-  { command: "insertUnorderedList", icon: List, label: "רשימת בולטים" },
-  { command: "insertOrderedList", icon: ListOrdered, label: "רשימה ממוספרת" },
+  { command: "unordered", icon: List, label: "רשימת בולטים" },
+  { command: "ordered", icon: ListOrdered, label: "רשימה ממוספרת" },
+  { command: "checklist", icon: Check, label: "רשימת וי" },
+  { command: "pawlist", icon: PawPrint, label: "רשימת כפות" },
   { command: "insertHorizontalRule", icon: Minus, label: "קו מפריד" },
 ] as const;
 
@@ -37,9 +39,34 @@ const RichTextEditor = ({ value, onChange, placeholder }: RichTextEditorProps) =
     onChange(normalizeHtml(editorRef.current?.innerHTML || ""));
   };
 
+  const updateListClass = (className: string | null) => {
+    const selection = window.getSelection();
+    const anchorNode = selection?.anchorNode;
+    const target = (anchorNode instanceof HTMLElement ? anchorNode : anchorNode?.parentElement)?.closest("ul,ol");
+    if (!target) return;
+    target.classList.remove("check-list", "paw-list");
+    if (className) target.classList.add(className);
+  };
+
   const applyCommand = (command: string) => {
     editorRef.current?.focus();
-    document.execCommand(command, false);
+    document.execCommand("styleWithCSS", false, false);
+
+    if (command === "unordered") {
+      document.execCommand("insertUnorderedList", false);
+      updateListClass(null);
+    } else if (command === "ordered") {
+      document.execCommand("insertOrderedList", false);
+    } else if (command === "checklist") {
+      document.execCommand("insertUnorderedList", false);
+      updateListClass("check-list");
+    } else if (command === "pawlist") {
+      document.execCommand("insertUnorderedList", false);
+      updateListClass("paw-list");
+    } else {
+      document.execCommand(command, false);
+    }
+
     updateValue();
   };
 

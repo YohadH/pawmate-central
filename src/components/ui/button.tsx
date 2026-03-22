@@ -9,16 +9,19 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/92",
-        primary: "bg-primary text-primary-foreground hover:bg-primary/92",
+        default: "border border-[var(--button-type-1-border)] bg-[var(--button-type-1-bg)] text-[var(--button-type-1-text)] hover:bg-[var(--button-type-1-hover)]",
+        primary: "border border-[var(--button-type-1-border)] bg-[var(--button-type-1-bg)] text-[var(--button-type-1-text)] hover:bg-[var(--button-type-1-hover)]",
+        type1: "border border-[var(--button-type-1-border)] bg-[var(--button-type-1-bg)] text-[var(--button-type-1-text)] hover:bg-[var(--button-type-1-hover)]",
+        type2: "border border-[var(--button-type-2-border)] bg-[var(--button-type-2-bg)] text-[var(--button-type-2-text)] hover:bg-[var(--button-type-2-hover)]",
+        type3: "border border-[var(--button-type-3-border)] bg-[var(--button-type-3-bg)] text-[var(--button-type-3-text)] hover:bg-[var(--button-type-3-hover)]",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-input bg-background text-foreground hover:bg-muted",
-        secondary: "bg-muted text-foreground hover:bg-muted/85",
-        soft: "bg-muted text-foreground hover:bg-muted/85",
+        outline: "border border-[var(--button-type-2-border)] bg-[var(--button-type-2-bg)] text-[var(--button-type-2-text)] hover:bg-[var(--button-type-2-hover)]",
+        secondary: "border border-[var(--button-type-3-border)] bg-[var(--button-type-3-bg)] text-[var(--button-type-3-text)] hover:bg-[var(--button-type-3-hover)]",
+        soft: "border border-[var(--button-type-3-border)] bg-[var(--button-type-3-bg)] text-[var(--button-type-3-text)] hover:bg-[var(--button-type-3-hover)]",
         ghost: "bg-transparent shadow-none hover:bg-muted hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        cta: "bg-primary text-primary-foreground hover:bg-primary/92 font-display font-semibold",
-        warm: "bg-muted text-foreground hover:bg-muted/85",
+        cta: "border border-[var(--button-type-1-border)] bg-[var(--button-type-1-bg)] text-[var(--button-type-1-text)] hover:bg-[var(--button-type-1-hover)] font-display font-semibold",
+        warm: "border border-[var(--button-type-2-border)] bg-[var(--button-type-2-bg)] text-[var(--button-type-2-text)] hover:bg-[var(--button-type-2-hover)]",
       },
       size: {
         default: "h-10 px-4 py-2",

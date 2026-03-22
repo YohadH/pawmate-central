@@ -83,8 +83,8 @@ const ServicesPage = () => {
   const { isAuthenticated } = useAuth();
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("");
-  const [selectedLocation, setSelectedLocation] = useState("");
-  const [selectedTag, setSelectedTag] = useState("");
+  const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [providers, setProviders] = useState<MarketplaceProvider[]>([]);
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
@@ -256,13 +256,13 @@ const ServicesPage = () => {
     const nextLocation = currentCategory?.searchMode === "region"
       ? resolvedLocation.region || resolvedLocation.city
       : resolvedLocation.city;
-    if (nextLocation) setSelectedLocation(nextLocation);
+    if (nextLocation) setSelectedLocations([nextLocation]);
   }, [currentCategory?.searchMode, gpsEnabled, resolvedLocation]);
 
   const filtered = uniqueProviders.filter((provider) => {
     if (selectedCategory && provider.categoryId !== selectedCategory) return false;
-    if (selectedLocation && provider.city !== selectedLocation && provider.region !== selectedLocation) return false;
-    if (selectedTag && !provider.tags.includes(selectedTag)) return false;
+    if (selectedLocations.length > 0 && !selectedLocations.some((location) => provider.city === location || provider.region === location)) return false;
+    if (selectedTags.length > 0 && !selectedTags.some((tagId) => provider.tags.includes(tagId) || (provider.clientTags || []).includes(tagId))) return false;
     if (searchQuery) {
       const normalizedQuery = searchQuery.toLowerCase();
       const categoryName = uniqueCategories.find((category) => category.id === provider.categoryId)?.name || "";
@@ -283,7 +283,7 @@ const ServicesPage = () => {
       })
     : filtered;
 
-  const hasFilters = Boolean(selectedCategory || selectedLocation || selectedTag || searchQuery);
+  const hasFilters = Boolean(selectedCategory || selectedLocations.length > 0 || selectedTags.length > 0 || searchQuery);
 
   const focusProfessionalSearch = () => {
     searchInputRef.current?.focus();
@@ -297,16 +297,16 @@ const ServicesPage = () => {
 
     setSelectedDogId("all");
     setSelectedCategory("");
-    setSelectedTag("");
-    setSelectedLocation("");
+    setSelectedTags([]);
+    setSelectedLocations([]);
     setSearchQuery("");
   };
 
   const activateGeneralSearch = () => {
     setSelectedDogId("all");
     setSelectedCategory("");
-    setSelectedTag("");
-    setSelectedLocation("");
+    setSelectedTags([]);
+    setSelectedLocations([]);
     setSearchQuery("");
   };
 
@@ -374,8 +374,10 @@ const ServicesPage = () => {
                         onClick={() => setSelectedCategory(shortcut.id)}
                         className={`overflow-hidden rounded-2xl border text-center transition-all ${selectedCategory === shortcut.id ? "border-accent ring-2 ring-accent/20" : "border-border hover:shadow-md"}`}
                       >
-                        <img src={shortcut.image} alt={shortcut.name} className="h-20 w-full object-cover" />
-                        <div className="bg-background px-2 py-2 text-xs font-medium text-foreground">{shortcut.name}</div>
+                        <div className="flex flex-col items-center gap-2 p-3">
+                          <img src={shortcut.image} alt={shortcut.name} className="h-20 w-20 rounded-full object-cover" />
+                          <div className="text-xs font-medium text-foreground">{shortcut.name}</div>
+                        </div>
                       </button>
                     ))}
                   </div>
@@ -388,7 +390,7 @@ const ServicesPage = () => {
                     <Filter className="ml-1 inline h-3.5 w-3.5" />
                     מקצוע
                   </label>
-                  <select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setSelectedLocation(""); }} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring">
+                  <select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setSelectedLocations([]); }} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring">
                     <option value="">הכל</option>
                     {uniqueCategories.map((category) => (
                       <option key={`${category.id}-${category.slug}`} value={category.id}>{category.name}</option>
@@ -399,21 +401,53 @@ const ServicesPage = () => {
                   <label className="mb-2 block text-sm font-display font-medium text-foreground">
                     {currentCategory?.searchMode === "city" ? "עיר" : "אזור"}
                   </label>
-                  <select value={selectedLocation} onChange={(event) => setSelectedLocation(event.target.value)} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring">
-                    <option value="">הכל</option>
+                  <select value="" onChange={(event) => {
+                    const value = event.target.value;
+                    if (!value) return;
+                    setSelectedLocations((current) => current.includes(value) ? current : [...current, value]);
+                  }} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring">
+                    <option value="">בחרו אחד או יותר</option>
                     {locationOptions.map((location) => (
                       <option key={`location-${location}`} value={location}>{location}</option>
                     ))}
                   </select>
+                  {selectedLocations.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {selectedLocations.map((location) => (
+                        <button key={location} type="button" onClick={() => setSelectedLocations((current) => current.filter((item) => item !== location))} className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-foreground">
+                          {location}
+                          <X className="h-3 w-3" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-display font-medium text-foreground">תגית מקצועית</label>
-                  <select value={selectedTag} onChange={(event) => setSelectedTag(event.target.value)} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring">
-                    <option value="">הכל</option>
+                  <select value="" onChange={(event) => {
+                    const value = event.target.value;
+                    if (!value) return;
+                    setSelectedTags((current) => current.includes(value) ? current : [...current, value]);
+                  }} className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring">
+                    <option value="">בחרו תגיות</option>
                     {uniqueTags.map((tag) => (
                       <option key={`${tag.id}-${tag.slug}`} value={tag.id}>{tag.name}</option>
                     ))}
                   </select>
+                  {selectedTags.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {selectedTags.map((tagId) => {
+                        const tag = uniqueTags.find((item) => item.id === tagId);
+                        if (!tag) return null;
+                        return (
+                          <button key={tag.id} type="button" onClick={() => setSelectedTags((current) => current.filter((item) => item !== tag.id))} className="inline-flex items-center gap-1 rounded-full bg-secondary/40 px-3 py-1 text-xs font-medium text-foreground">
+                            {tag.name}
+                            <X className="h-3 w-3" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -438,7 +472,7 @@ const ServicesPage = () => {
                   )}
                 </div>
                 {hasFilters && (
-                  <Button variant="ghost" size="sm" onClick={() => { setSelectedCategory(""); setSelectedLocation(""); setSelectedTag(""); setSearchQuery(""); }} className="gap-1 text-muted-foreground">
+                  <Button variant="ghost" size="sm" onClick={() => { setSelectedCategory(""); setSelectedLocations([]); setSelectedTags([]); setSearchQuery(""); }} className="gap-1 text-muted-foreground">
                     <X className="h-3.5 w-3.5" />
                     נקה סינון
                   </Button>

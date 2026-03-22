@@ -50,6 +50,21 @@
     --warm-brown: 31 31% 42%;
     --sage: 39 28% 90%;
     --cream: 39 45% 96%;
+
+    --button-type-1-bg: hsl(var(--primary));
+    --button-type-1-text: hsl(var(--primary-foreground));
+    --button-type-1-border: hsl(var(--primary));
+    --button-type-1-hover: color-mix(in srgb, hsl(var(--primary)) 88%, black);
+
+    --button-type-2-bg: hsl(var(--background));
+    --button-type-2-text: hsl(var(--foreground));
+    --button-type-2-border: hsl(var(--border));
+    --button-type-2-hover: color-mix(in srgb, hsl(var(--background)) 80%, hsl(var(--muted)));
+
+    --button-type-3-bg: hsl(var(--muted));
+    --button-type-3-text: hsl(var(--foreground));
+    --button-type-3-border: hsl(var(--border));
+    --button-type-3-hover: color-mix(in srgb, hsl(var(--muted)) 86%, black);
   }
 
   .dark {
@@ -90,7 +105,7 @@
 
   body {
     @apply bg-background text-foreground font-body antialiased;
-    background-image: radial-gradient(circle at top, hsl(var(--card)), hsl(var(--background)) 40%);
+    background-image: linear-gradient(180deg, hsl(var(--background)), color-mix(in srgb, hsl(var(--background)) 88%, hsl(var(--card))) 100%);
     min-height: 100vh;
     direction: rtl;
   }
@@ -138,6 +153,42 @@
   .wysiwyg-editor ol {
     margin: 0 0 1rem;
     padding-inline-start: 1.5rem;
+  }
+
+  .article-rich-content ul.check-list,
+  .wysiwyg-editor ul.check-list,
+  .article-rich-content ul.paw-list,
+  .wysiwyg-editor ul.paw-list {
+    list-style: none;
+    padding-inline-start: 0;
+  }
+
+  .article-rich-content ul.check-list li,
+  .wysiwyg-editor ul.check-list li {
+    position: relative;
+    padding-inline-start: 1.75rem;
+  }
+
+  .article-rich-content ul.check-list li::before,
+  .wysiwyg-editor ul.check-list li::before {
+    content: "✓";
+    position: absolute;
+    inset-inline-start: 0;
+    color: hsl(var(--accent));
+    font-weight: 700;
+  }
+
+  .article-rich-content ul.paw-list li,
+  .wysiwyg-editor ul.paw-list li {
+    position: relative;
+    padding-inline-start: 1.9rem;
+  }
+
+  .article-rich-content ul.paw-list li::before,
+  .wysiwyg-editor ul.paw-list li::before {
+    content: "🐾";
+    position: absolute;
+    inset-inline-start: 0;
   }
 
   .article-rich-content li,

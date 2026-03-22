@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CircleUserRound, MapPin, MessageCircle, BadgeCheck, Sparkles, PawPrint } from "lucide-react";
+import { CircleUserRound, MapPin, BadgeCheck, Sparkles, PawPrint } from "lucide-react";
 import type { MarketplaceProvider, ProfessionalTag, ServiceCategory } from "@/lib/marketplaceData";
 import { useWishlist } from "@/contexts/WishlistContext";
 
@@ -20,7 +20,8 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
   const isFeatured = provider.isFeatured || provider.features?.highlighted_card?.enabled;
   const { isInWishlist, toggleWishlist } = useWishlist();
   const wishlisted = isInWishlist(provider.id);
-  const displayContactName = provider.contactName || [provider.firstName, provider.lastName].filter(Boolean).join(" ");
+  const showPublicContactName = provider.featureAccess?.showPublicContactName !== false;
+  const displayContactName = showPublicContactName ? (provider.contactName || [provider.firstName, provider.lastName].filter(Boolean).join(" ")) : "";
 
   const handleWishlistClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -132,7 +133,7 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
             </div>
           )}
 
-          <p className="min-h-[48px] text-muted-foreground text-sm leading-relaxed mb-3 line-clamp-2">
+          <p className="mb-3 min-h-[64px] text-sm leading-relaxed text-muted-foreground line-clamp-3">
             {provider.slogan || provider.shortDescription}
           </p>
 
@@ -156,22 +157,10 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
                 <span className="font-display font-semibold text-accent">{provider.firstMeetingPrice}</span>
               </div>
             )}
-            {provider.priceRangeLabel && (
-              <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 py-2 text-xs">
-                <span>טווח מחירים</span>
-                <span className="font-medium text-foreground">{provider.priceRangeLabel}</span>
-              </div>
-            )}
             <div className="flex items-center gap-2">
               <MapPin className="w-4 h-4 text-accent shrink-0" />
               <span>{provider.city}{provider.region ? ` · ${provider.region}` : ""}</span>
             </div>
-            {provider.whatsapp && (
-              <div className="flex items-center gap-2">
-                <MessageCircle className="w-4 h-4 text-accent shrink-0" />
-                <span>WhatsApp זמין</span>
-              </div>
-            )}
           </div>
         </div>
       </div>

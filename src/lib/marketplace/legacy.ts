@@ -59,6 +59,7 @@ export interface AnalyticsEvent {
   providerId: string;
   type: "view" | "phone_click" | "whatsapp_click";
   timestamp: string;
+  visitorKey?: string;
 }
 
 export interface ProviderFeatureAssignment {
@@ -1149,18 +1150,40 @@ export async function getAnalytics(): Promise<AnalyticsEvent[]> {
       providerId: event.provider_id,
       type: event.event_type,
       timestamp: event.created_at,
+      visitorKey: event.visitor_key,
     }));
   }
 
   return getCollection(KEYS.analytics, []);
 }
 
+const ANALYTICS_VISITOR_KEY = "pawmate_analytics_visitor_key";
+
+function getAnalyticsVisitorKey(): string {
+  if (typeof window === "undefined") return "server-render";
+
+  const existing = window.localStorage.getItem(ANALYTICS_VISITOR_KEY);
+  if (existing) return existing;
+
+  const generated = typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+  window.localStorage.setItem(ANALYTICS_VISITOR_KEY, generated);
+  return generated;
+}
+
 export async function trackEvent(providerId: string, type: AnalyticsEvent["type"]): Promise<void> {
+  const visitorKey = getAnalyticsVisitorKey();
   if (isSupabaseConfigured && supabase) {
-    const { error } = await supabase.from("analytics_events").insert({
+    const { error } = await supabase.from("analytics_events").upsert({
       id: generateId(),
       provider_id: providerId,
       event_type: type,
+      visitor_key: visitorKey,
+    }, {
+      onConflict: "provider_id,event_type,visitor_key",
+      ignoreDuplicates: true,
     });
     if (error) {
       console.error("Failed to track analytics event", error);
@@ -1175,6 +1198,7 @@ export async function trackEvent(providerId: string, type: AnalyticsEvent["type"
     providerId,
     type,
     timestamp: new Date().toISOString(),
+    visitorKey,
   });
   await saveCollection(KEYS.analytics, events);
 }

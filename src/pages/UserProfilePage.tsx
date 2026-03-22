@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
   User, Save, PawPrint, ShoppingBag, Package, Pencil, Plus,
-  Truck, Clock, CheckCircle2, Dog, Heart, LogOut,
+  Truck, Clock, CheckCircle2, Dog, LogOut,
 } from "lucide-react";
 import {
   getUserProfile, saveUserProfile, createUserProfile,
@@ -105,7 +105,7 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
   const tabs = [
     { id: "profile" as const, label: getContent("profile_tab_profile", "פרופיל"), icon: User },
     { id: "dogs" as const, label: getContent("profile_tab_dogs", "הכלבים שלי"), icon: Dog, count: dogs.length },
-    { id: "wishlist" as const, label: getContent("profile_tab_wishlist", "מועדפים"), icon: Heart, count: wishlistedProviders.length },
+    { id: "wishlist" as const, label: getContent("profile_tab_wishlist", "מועדפים"), icon: PawPrint, count: wishlistedProviders.length },
     { id: "orders" as const, label: getContent("profile_tab_orders", "הזמנות"), icon: ShoppingBag, count: orders.length },
   ];
 
@@ -314,7 +314,7 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
               <div className="space-y-4">
                 {wishlistedProviders.length === 0 ? (
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
-                    <Heart className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+                    <PawPrint className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
                     <EditableText contentKey="profile_empty_wishlist" fallback="עדיין לא שמרתם שירותים מועדפים" as="p" className="text-muted-foreground mb-4" />
                     <Button variant="cta" asChild className="gap-2">
                       <Link to="/services"><PawPrint className="w-4 h-4" />לדף השירותים</Link>
@@ -357,7 +357,7 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
                                 className="gap-1.5"
                                 onClick={() => toggleWishlist(provider.id)}
                               >
-                                <Heart className="w-4 h-4" />
+                                <PawPrint className="w-4 h-4" />
                                 הסרה מהמועדפים
                               </Button>
                             </div>

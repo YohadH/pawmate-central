@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Save, Trash2, Plus, ShoppingBag, FileText, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X, Palette, Tag, FolderOpen, Star, Settings, Dog, Navigation, FootprintsIcon } from "lucide-react";
+import { Save, Trash2, Plus, ShoppingBag, FileText, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X, Tag, FolderOpen, Star, Settings } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import ProvidersAdmin from "@/components/admin/ProvidersAdmin";
 import FeaturesAdmin from "@/components/admin/FeaturesAdmin";
@@ -21,29 +21,11 @@ import {
   getServices, addService, updateService, deleteService,
   type ServiceProvider,
 } from "@/lib/cmsData";
-import {
-  getAllComponentStyles, setComponentStyle, clearComponentStyle,
-  hexToHsl,
-  getNavSettings, setNavSettings as saveNavSettings, type NavSettings,
-  getFooterSettings, setFooterSettings as saveFooterSettings, type FooterSettings,
-  getTemplateSettings, setTemplateSettings as saveTemplateSettings, type TemplateSettings,
-  applyTemplateOverrides,
-  type ComponentStyle,
-} from "@/lib/componentStyles";
 import type { Product } from "@/data/products";
 import type { BlogArticle } from "@/data/blogArticles";
 
 const inputCls = "w-full rounded-lg border border-input bg-background p-2.5 text-sm text-foreground";
 const labelCls = "block text-xs font-display font-medium text-foreground mb-1";
-
-const defaultNavTabs = [
-  { label: "ראשי", path: "/" },
-  { label: "חנות", path: "/shop" },
-  { label: "בלוג", path: "/blog" },
-  { label: "שירותים", path: "/services" },
-  { label: "אודות", path: "/about" },
-  { label: "צור קשר", path: "/contact" },
-];
 
 // ── Content sections organized by page ──
 interface ContentSection { key: string; label: string; type: "text" | "textarea"; fallback: string; }
@@ -169,39 +151,6 @@ const contentByPage: { page: string; icon: string; sections: ContentSection[] }[
 
 const allSections = contentByPage.flatMap((p) => p.sections);
 
-// ── Styleable components definition ──
-interface StyleableComponent {
-  id: string;
-  label: string;
-  page: string;
-  hasBg: boolean;
-  hasText: boolean;
-  hasButton: boolean;
-}
-
-const styleableComponents: StyleableComponent[] = [
-  // Home
-  { id: "home_hero", label: "Hero", page: "דף הבית", hasBg: true, hasText: true, hasButton: true },
-  { id: "home_shop_section", label: "סקציית חנות", page: "דף הבית", hasBg: true, hasText: true, hasButton: true },
-  { id: "home_blog_section", label: "סקציית בלוג", page: "דף הבית", hasBg: true, hasText: true, hasButton: true },
-  { id: "home_services_section", label: "סקציית שירותים", page: "דף הבית", hasBg: true, hasText: true, hasButton: true },
-  { id: "home_community_section", label: "סקציית קהילה", page: "דף הבית", hasBg: true, hasText: true, hasButton: true },
-  // Shop
-  { id: "shop_header", label: "כותרת חנות", page: "חנות", hasBg: true, hasText: true, hasButton: false },
-  { id: "shop_product_card", label: "כרטיס מוצר", page: "חנות", hasBg: true, hasText: true, hasButton: true },
-  // Blog
-  { id: "blog_header", label: "כותרת בלוג", page: "בלוג", hasBg: true, hasText: true, hasButton: false },
-  { id: "blog_card", label: "כרטיס מאמר", page: "בלוג", hasBg: true, hasText: true, hasButton: true },
-  // Services
-  { id: "services_hero", label: "באנר שירותים", page: "שירותים", hasBg: true, hasText: true, hasButton: false },
-  { id: "services_card", label: "כרטיס שירות", page: "שירותים", hasBg: true, hasText: true, hasButton: true },
-  // About
-  { id: "about_header", label: "כותרת אודות", page: "אודות", hasBg: true, hasText: true, hasButton: false },
-  { id: "about_content", label: "תוכן אודות", page: "אודות", hasBg: true, hasText: true, hasButton: false },
-  // Contact
-  { id: "contact_section", label: "סקציית צור קשר", page: "צור קשר", hasBg: true, hasText: true, hasButton: true },
-];
-
 // ══════════════════════════════════════════════
 // CMS PAGE
 // ══════════════════════════════════════════════
@@ -243,7 +192,6 @@ const CMSPage = () => {
               <TabsTrigger value="tags" className="gap-1.5"><Tag className="w-4 h-4" />תגיות</TabsTrigger>
               <TabsTrigger value="reviews" className="gap-1.5"><Star className="w-4 h-4" />ביקורות</TabsTrigger>
               <TabsTrigger value="images" className="gap-1.5"><ImageIcon className="w-4 h-4" />תמונות</TabsTrigger>
-              <TabsTrigger value="styling" className="gap-1.5"><Palette className="w-4 h-4" />עיצוב רכיבים</TabsTrigger>
               <TabsTrigger value="shopify" className="gap-1.5"><ShoppingBag className="w-4 h-4" />Shopify</TabsTrigger>
             </TabsList>
 
@@ -256,7 +204,6 @@ const CMSPage = () => {
             <TabsContent value="tags"><TagsAdmin /></TabsContent>
             <TabsContent value="reviews"><ReviewsAdmin /></TabsContent>
             <TabsContent value="images"><ImagesTab /></TabsContent>
-            <TabsContent value="styling"><StylingTab /></TabsContent>
             <TabsContent value="shopify"><ShopifyTab /></TabsContent>
           </Tabs>
         </div>
@@ -668,121 +615,6 @@ export const ImagesTab = () => {
           </div>
         </div>
       ))}
-    </div>
-  );
-};
-
-// ══════════════════════════════════════════════
-// STYLING TAB — Per-component color overrides
-// ══════════════════════════════════════════════
-export const StylingTab = () => {
-  const [styles, setStyles] = useState<Record<string, ComponentStyle>>({});
-
-  useEffect(() => {
-    getAllComponentStyles().then(setStyles);
-  }, []);
-
-  const updateStyle = (id: string, field: keyof ComponentStyle, value: string) => {
-    setStyles((prev) => ({
-      ...prev,
-      [id]: { ...prev[id], [field]: value },
-    }));
-  };
-
-  const saveComponent = async (id: string) => {
-    await setComponentStyle(id, styles[id] || {});
-    toast.success("עיצוב רכיב נשמר!");
-  };
-
-  const resetComponent = async (id: string) => {
-    await clearComponentStyle(id);
-    setStyles((prev) => {
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-    toast.success("עיצוב רכיב אופס");
-  };
-
-  const pages = Array.from(new Set(styleableComponents.map((c) => c.page)));
-
-  return (
-    <div className="space-y-4">
-      <div>
-        <h2 className="font-display font-bold text-xl text-foreground mb-1">🎨 עיצוב רכיבים</h2>
-        <p className="text-sm text-muted-foreground">שנו צבעים לכל רכיב בנפרד — רקע, טקסט וכפתורים. כל שינוי משפיע רק על הרכיב שבחרתם.</p>
-      </div>
-
-      <Accordion type="multiple" defaultValue={[pages[0]]} className="space-y-2">
-        {pages.map((page) => (
-          <AccordionItem key={page} value={page} className="bg-card rounded-xl border border-border overflow-hidden">
-            <AccordionTrigger className="px-5 py-3 hover:no-underline">
-              <span className="font-display font-semibold text-foreground">{page}</span>
-            </AccordionTrigger>
-            <AccordionContent className="px-5 pb-4 space-y-4">
-              {styleableComponents.filter((c) => c.page === page).map((comp) => {
-                const cs = styles[comp.id] || {};
-                return (
-                  <div key={comp.id} className="bg-background rounded-xl border border-border p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-display font-medium text-foreground">{comp.label}</h4>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => resetComponent(comp.id)}><X className="w-3.5 h-3.5" />איפוס</Button>
-                        <Button variant="warm" size="sm" onClick={() => saveComponent(comp.id)}><Save className="w-3.5 h-3.5" />שמירה</Button>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      {comp.hasBg && (
-                        <div>
-                          <label className={labelCls}>צבע רקע</label>
-                          <div className="flex items-center gap-2">
-                            <input type="color" value={cs.bgColor || "#ffffff"} onChange={(e) => updateStyle(comp.id, "bgColor", e.target.value)} className="w-8 h-8 rounded border border-input cursor-pointer" />
-                            <span className="text-xs text-muted-foreground font-mono">{cs.bgColor || "—"}</span>
-                          </div>
-                        </div>
-                      )}
-                      {comp.hasText && (
-                        <div>
-                          <label className={labelCls}>צבע טקסט</label>
-                          <div className="flex items-center gap-2">
-                            <input type="color" value={cs.textColor || "#000000"} onChange={(e) => updateStyle(comp.id, "textColor", e.target.value)} className="w-8 h-8 rounded border border-input cursor-pointer" />
-                            <span className="text-xs text-muted-foreground font-mono">{cs.textColor || "—"}</span>
-                          </div>
-                        </div>
-                      )}
-                      {comp.hasButton && (
-                        <>
-                          <div>
-                            <label className={labelCls}>צבע כפתור</label>
-                            <div className="flex items-center gap-2">
-                              <input type="color" value={cs.buttonBgColor || "#8B6E4E"} onChange={(e) => updateStyle(comp.id, "buttonBgColor", e.target.value)} className="w-8 h-8 rounded border border-input cursor-pointer" />
-                              <span className="text-xs text-muted-foreground font-mono">{cs.buttonBgColor || "—"}</span>
-                            </div>
-                          </div>
-                          <div>
-                            <label className={labelCls}>טקסט כפתור</label>
-                            <div className="flex items-center gap-2">
-                              <input type="color" value={cs.buttonTextColor || "#ffffff"} onChange={(e) => updateStyle(comp.id, "buttonTextColor", e.target.value)} className="w-8 h-8 rounded border border-input cursor-pointer" />
-                              <span className="text-xs text-muted-foreground font-mono">{cs.buttonTextColor || "—"}</span>
-                            </div>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                    {/* Live preview */}
-                    <div className="rounded-lg p-3 border border-border flex items-center gap-3" style={{ backgroundColor: cs.bgColor, color: cs.textColor }}>
-                      <span className="text-sm">תצוגה מקדימה</span>
-                      {comp.hasButton && (
-                        <span className="px-3 py-1 rounded-lg text-xs font-medium" style={{ backgroundColor: cs.buttonBgColor, color: cs.buttonTextColor }}>כפתור</span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
     </div>
   );
 };

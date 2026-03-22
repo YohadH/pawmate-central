@@ -549,17 +549,20 @@ export interface Database {
           id: string;
           provider_id: string;
           event_type: "view" | "phone_click" | "whatsapp_click";
+          visitor_key: string;
           created_at: string;
         };
         Insert: {
           id?: string;
           provider_id: string;
           event_type: "view" | "phone_click" | "whatsapp_click";
+          visitor_key: string;
           created_at?: string;
         };
         Update: {
           provider_id?: string;
           event_type?: "view" | "phone_click" | "whatsapp_click";
+          visitor_key?: string;
         };
       };
       contact_submissions: {

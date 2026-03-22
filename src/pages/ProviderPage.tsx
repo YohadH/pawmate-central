@@ -101,7 +101,7 @@ const ProviderPage = () => {
 
   const allImages = useMemo(() => {
     if (!provider) return [];
-    return [provider.businessLogo, provider.profileImage, provider.coverImage, ...(provider.galleryImages || [])].filter(Boolean) as string[];
+    return [provider.coverImage, ...(provider.galleryImages || [])].filter(Boolean) as string[];
   }, [provider]);
 
   const providerTags = useMemo(() => {
@@ -136,7 +136,9 @@ const ProviderPage = () => {
     );
   }
 
-  const displayContactName = provider.contactName || [provider.firstName, provider.lastName].filter(Boolean).join(" ");
+  const showPublicContactName = provider.featureAccess?.showPublicContactName !== false;
+  const showPublicProfileImage = provider.featureAccess?.showPublicProfileImage !== false;
+  const displayContactName = showPublicContactName ? (provider.contactName || [provider.firstName, provider.lastName].filter(Boolean).join(" ")) : "";
   const hasAnalytics = providerHasFeature(provider, "profile_analytics");
   const selectedImage = allImages[galleryIdx] || provider.coverImage || provider.businessLogo || "/placeholder.svg";
 
@@ -170,7 +172,7 @@ const ProviderPage = () => {
                       )}
                     </div>
                     {provider.slogan && <p className="mb-2 text-base text-accent">{provider.slogan}</p>}
-                    {displayContactName && <p className="text-sm text-muted-foreground">{displayContactName}</p>}
+                  {displayContactName && <p className="text-sm text-muted-foreground">{displayContactName}</p>}
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                       {category && <span className="rounded-full bg-accent/15 px-3 py-1 text-accent-foreground">{category.name}</span>}
                       <span className="inline-flex items-center gap-1.5">
@@ -184,32 +186,6 @@ const ProviderPage = () => {
                 <div className="mb-6 overflow-hidden rounded-3xl border border-border bg-background">
                   <img src={selectedImage} alt={provider.name} className="h-[280px] w-full object-cover sm:h-[380px]" />
                 </div>
-
-                {allImages.length > 1 && (
-                  <div className="mb-8">
-                    <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setGalleryIdx((current) => (current > 0 ? current - 1 : allImages.length - 1))}>
-                        <ChevronRight className="h-4 w-4" />
-                      </Button>
-                      <span className="text-sm text-muted-foreground">{galleryIdx + 1} / {allImages.length}</span>
-                      <Button variant="outline" size="sm" onClick={() => setGalleryIdx((current) => (current < allImages.length - 1 ? current + 1 : 0))}>
-                        <ChevronLeft className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
-                      {allImages.map((image, index) => (
-                        <button
-                          key={`${image}-${index}`}
-                          type="button"
-                          onClick={() => setGalleryIdx(index)}
-                          className={`overflow-hidden rounded-xl border-2 ${index === galleryIdx ? "border-accent" : "border-transparent"}`}
-                        >
-                          <img src={image} alt="" className="h-16 w-full object-cover" />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
 
                 <div className="space-y-6">
                   <div>
@@ -278,6 +254,33 @@ const ProviderPage = () => {
                     </div>
                   )}
 
+                  {allImages.length > 1 && (
+                    <div>
+                      <h2 className="mb-3 font-display text-xl font-semibold text-foreground">גלריה</h2>
+                      <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+                        <Button variant="outline" size="sm" onClick={() => setGalleryIdx((current) => (current > 0 ? current - 1 : allImages.length - 1))}>
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                        <span className="text-sm text-muted-foreground">{galleryIdx + 1} / {allImages.length}</span>
+                        <Button variant="outline" size="sm" onClick={() => setGalleryIdx((current) => (current < allImages.length - 1 ? current + 1 : 0))}>
+                          <ChevronLeft className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+                        {allImages.map((image, index) => (
+                          <button
+                            key={`${image}-${index}`}
+                            type="button"
+                            onClick={() => setGalleryIdx(index)}
+                            className={`overflow-hidden rounded-2xl border-2 ${index === galleryIdx ? "border-accent" : "border-border/50"}`}
+                          >
+                            <img src={image} alt="" className="h-24 w-full object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {embeddedVideos.length > 0 && (
                     <div>
                       <h2 className="mb-3 font-display text-xl font-semibold text-foreground">סרטונים</h2>
@@ -305,9 +308,9 @@ const ProviderPage = () => {
             <div className="min-w-0">
               <ScrollReveal delay={0.05}>
                 <div className="space-y-4 rounded-2xl border border-border bg-background p-5 lg:sticky lg:top-24">
-                  {provider.profileImage && (
+                  {provider.profileImage && showPublicProfileImage && (
                     <div className="overflow-hidden rounded-2xl border border-border bg-card">
-                      <img src={provider.profileImage} alt={displayContactName || provider.name} className="h-56 w-full object-cover" />
+                      <img src={provider.profileImage} alt={displayContactName || provider.name} className="h-44 w-full object-cover" />
                     </div>
                   )}
 

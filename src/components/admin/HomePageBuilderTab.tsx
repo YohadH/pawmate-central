@@ -5,7 +5,7 @@ import {
   Eye,
   EyeOff,
   GripVertical,
-  Heart,
+  PawPrint,
   Home,
   Image as ImageIcon,
   Info,
@@ -112,7 +112,7 @@ function RegistryIconView({ icon, className = "h-4 w-4" }: { icon: RegistryIcon;
     case "image":
       return <ImageIcon className={className} />;
     case "heart":
-      return <Heart className={className} />;
+      return <PawPrint className={className} />;
     case "mail":
       return <Mail className={className} />;
     case "dog":

@@ -4,7 +4,7 @@ const STYLES_KEY = "cms_component_styles";
 const NAV_KEY = "cms_nav_settings";
 const FOOTER_KEY = "cms_footer_settings";
 const TEMPLATE_KEY = "cms_template_settings";
-const COLOR_VARS_KEY = "cms_color_overrides";
+const SITE_THEME_KEY = "cms_site_theme_settings";
 
 export interface ComponentStyle {
   bgColor?: string;
@@ -36,6 +36,23 @@ export interface FooterSettings {
 
 export interface TemplateSettings {
   bgColor?: string;
+}
+
+export interface ThemeButtonStyle {
+  bgColor?: string;
+  textColor?: string;
+  borderColor?: string;
+  hoverBgColor?: string;
+}
+
+export interface SiteThemeSettings {
+  backgroundColor?: string;
+  surfaceColor?: string;
+  textColor?: string;
+  mutedTextColor?: string;
+  buttonType1?: ThemeButtonStyle;
+  buttonType2?: ThemeButtonStyle;
+  buttonType3?: ThemeButtonStyle;
 }
 
 export async function getComponentStyle(id: string): Promise<ComponentStyle> {
@@ -81,6 +98,14 @@ export async function getTemplateSettings(): Promise<TemplateSettings> {
 
 export async function setTemplateSettings(s: TemplateSettings): Promise<void> {
   await contentStore.set(TEMPLATE_KEY, s);
+}
+
+export async function getSiteThemeSettings(): Promise<SiteThemeSettings> {
+  return (await contentStore.get<SiteThemeSettings>(SITE_THEME_KEY)) || {};
+}
+
+export async function setSiteThemeSettings(settings: SiteThemeSettings): Promise<void> {
+  await contentStore.set(SITE_THEME_KEY, settings);
 }
 
 export function hslToHex(hsl: string): string {
@@ -151,16 +176,48 @@ export async function applyTemplateOverrides(): Promise<void> {
   }
 }
 
+function applyThemeButtonVars(prefix: string, button: ThemeButtonStyle | undefined) {
+  const root = document.documentElement;
+  const bgVar = `--${prefix}-bg`;
+  const textVar = `--${prefix}-text`;
+  const borderVar = `--${prefix}-border`;
+  const hoverVar = `--${prefix}-hover`;
+
+  if (button?.bgColor) root.style.setProperty(bgVar, button.bgColor);
+  else root.style.removeProperty(bgVar);
+
+  if (button?.textColor) root.style.setProperty(textVar, button.textColor);
+  else root.style.removeProperty(textVar);
+
+  if (button?.borderColor) root.style.setProperty(borderVar, button.borderColor);
+  else root.style.removeProperty(borderVar);
+
+  if (button?.hoverBgColor) root.style.setProperty(hoverVar, button.hoverBgColor);
+  else root.style.removeProperty(hoverVar);
+}
+
+export async function applySiteThemeSettings(): Promise<void> {
+  const theme = await getSiteThemeSettings();
+  const root = document.documentElement;
+
+  if (theme.backgroundColor) root.style.setProperty("--background", hexToHsl(theme.backgroundColor));
+  else root.style.removeProperty("--background");
+
+  if (theme.surfaceColor) root.style.setProperty("--card", hexToHsl(theme.surfaceColor));
+  else root.style.removeProperty("--card");
+
+  if (theme.textColor) root.style.setProperty("--foreground", hexToHsl(theme.textColor));
+  else root.style.removeProperty("--foreground");
+
+  if (theme.mutedTextColor) root.style.setProperty("--muted-foreground", hexToHsl(theme.mutedTextColor));
+  else root.style.removeProperty("--muted-foreground");
+
+  applyThemeButtonVars("button-type-1", theme.buttonType1);
+  applyThemeButtonVars("button-type-2", theme.buttonType2);
+  applyThemeButtonVars("button-type-3", theme.buttonType3);
+}
+
 export async function applyColorOverrides(): Promise<void> {
   await applyTemplateOverrides();
-  const raw = localStorage.getItem(COLOR_VARS_KEY);
-  if (!raw) return;
-  try {
-    const overrides: Record<string, string> = JSON.parse(raw);
-    Object.entries(overrides).forEach(([k, v]) => {
-      document.documentElement.style.setProperty(k, v);
-    });
-  } catch {
-    // Ignore malformed legacy overrides.
-  }
+  await applySiteThemeSettings();
 }
