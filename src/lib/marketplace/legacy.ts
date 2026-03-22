@@ -6,6 +6,7 @@
 
 import { contentStore } from "../contentStore";
 import { getAuthenticatedUserId, isSupabaseConfigured, supabase } from "../supabase";
+import { logger } from "../logger";
 
 // ═══════════════════════════════════════════
 // TYPE DEFINITIONS
@@ -498,7 +499,7 @@ export async function getProviders(): Promise<MarketplaceProvider[]> {
 
   const { data, error } = await supabase.from("marketplace_providers").select("*").order("created_at", { ascending: true });
   if (error) {
-    console.error("Failed to load marketplace providers", error);
+    logger.error("marketplace.getProviders", "Failed to load marketplace providers", error);
     return [];
   }
   if (!data || data.length === 0) return [];
@@ -705,7 +706,7 @@ export async function getFeatures(): Promise<PlatformFeature[]> {
 
   const { data, error } = await supabase.from("marketplace_features").select("*").order("display_order", { ascending: true });
   if (error) {
-    console.error("Failed to load marketplace features", error);
+    logger.error("marketplace.getFeatures", "Failed to load marketplace features", error);
     return [];
   }
   if (!data || data.length === 0) return [];
@@ -806,7 +807,7 @@ export async function getTags(): Promise<ProfessionalTag[]> {
 
   const { data, error } = await supabase.from("marketplace_tags").select("*").order("created_at", { ascending: true });
   if (error) {
-    console.error("Failed to load marketplace tags", error);
+    logger.error("marketplace.getTags", "Failed to load marketplace tags", error);
     return [];
   }
   if (!data || data.length === 0) return [];
@@ -884,7 +885,7 @@ export async function getBehaviorTags(): Promise<BehaviorTag[]> {
     .select("*")
     .order("created_at", { ascending: true });
   if (error) {
-    console.error("Failed to load behavior tags", error);
+    logger.error("marketplace.getBehaviorTags", "Failed to load behavior tags", error);
     return [];
   }
   if (!data || data.length === 0) return [];
@@ -941,7 +942,7 @@ export async function getCategories(): Promise<ServiceCategory[]> {
     .select("*")
     .order("display_order", { ascending: true });
   if (error) {
-    console.error("Failed to load marketplace categories", error);
+    logger.error("marketplace.getCategories", "Failed to load marketplace categories", error);
     return [];
   }
   if (!data || data.length === 0) return [];
@@ -1038,7 +1039,7 @@ export async function getReviews(): Promise<ProviderReview[]> {
 
   const { data, error } = await supabase.from("marketplace_reviews").select("*").order("created_at", { ascending: false });
   if (error) {
-    console.error("Failed to load marketplace reviews", error);
+    logger.error("marketplace.getReviews", "Failed to load marketplace reviews", error);
     return [];
   }
   if (!data || data.length === 0) return [];
@@ -1141,7 +1142,7 @@ export async function getAnalytics(): Promise<AnalyticsEvent[]> {
       .order("created_at", { ascending: false });
 
     if (error) {
-      console.error("Failed to load analytics events", error);
+      logger.error("marketplace.getAnalytics", "Failed to load analytics events", error);
       return [];
     }
 
@@ -1186,7 +1187,7 @@ export async function trackEvent(providerId: string, type: AnalyticsEvent["type"
       ignoreDuplicates: true,
     });
     if (error) {
-      console.error("Failed to track analytics event", error);
+      logger.error("marketplace.trackEvent", "Failed to track analytics event", error);
       throw error;
     }
     return;
@@ -1211,7 +1212,7 @@ export async function getProviderStats(providerId: string): Promise<{ views: num
       .eq("provider_id", providerId);
 
     if (error) {
-      console.error("Failed to load provider analytics stats", error);
+      logger.error("marketplace.getProviderStats", "Failed to load provider analytics stats", error);
       return { views: 0, phoneClicks: 0, whatsappClicks: 0 };
     }
 
@@ -1251,7 +1252,7 @@ export async function getDogProfiles(): Promise<DogProfile[]> {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("Failed to load dog profiles", error);
+    logger.error("marketplace.getDogProfiles", "Failed to load dog profiles", error);
     return [];
   }
 
@@ -1276,7 +1277,7 @@ export async function saveDogProfiles(profiles: DogProfile[]): Promise<void> {
 
     const { error: deleteError } = await supabase.from("dog_profiles").delete().eq("user_id", userId);
     if (deleteError) {
-      console.error("Failed to reset dog profiles", deleteError);
+      logger.error("marketplace.saveDogProfiles", "Failed to reset dog profiles", deleteError);
       throw deleteError;
     }
 
@@ -1299,7 +1300,7 @@ export async function saveDogProfiles(profiles: DogProfile[]): Promise<void> {
     );
 
     if (error) {
-      console.error("Failed to save dog profiles", error);
+      logger.error("marketplace.saveDogProfiles", "Failed to save dog profiles", error);
       throw error;
     }
     return;
@@ -1341,7 +1342,7 @@ export async function addDogProfile(profile: Omit<DogProfile, "id" | "createdAt"
     .single();
 
   if (error) {
-    console.error("Failed to add dog profile", error);
+    logger.error("marketplace.addDogProfile", "Failed to add dog profile", error);
     throw error;
   }
 
@@ -1377,7 +1378,7 @@ export async function updateDogProfile(id: string, updates: Partial<DogProfile>)
       .eq("id", id);
 
     if (error) {
-      console.error("Failed to update dog profile", error);
+      logger.error("marketplace.updateDogProfile", "Failed to update dog profile", error);
       throw error;
     }
     return;
@@ -1395,7 +1396,7 @@ export async function deleteDogProfile(id: string): Promise<void> {
   if (isSupabaseConfigured && supabase) {
     const { error } = await supabase.from("dog_profiles").delete().eq("id", id);
     if (error) {
-      console.error("Failed to delete dog profile", error);
+      logger.error("marketplace.deleteDogProfile", "Failed to delete dog profile", error);
       throw error;
     }
     return;

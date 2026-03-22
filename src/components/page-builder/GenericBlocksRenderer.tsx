@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import ProductCard from "@/components/ProductCard";
 import BlogCard from "@/components/BlogCard";
+import SmartImage from "@/components/ui/smart-image";
 import { getProducts } from "@/lib/cmsData";
 import { getArticles } from "@/lib/cmsData";
 import type { Product } from "@/data/products";
@@ -16,6 +17,61 @@ function alignClass(align: "left" | "center" | "right"): string {
   if (align === "left") return "text-left items-start";
   if (align === "right") return "text-right items-end";
   return "text-center items-center";
+}
+
+function radiusClass(radius: GenericBlock["ui"]["borderRadius"]): string {
+  switch (radius) {
+    case "none":
+      return "rounded-none";
+    case "sm":
+      return "rounded-sm";
+    case "md":
+      return "rounded-md";
+    case "lg":
+      return "rounded-lg";
+    case "xl":
+      return "rounded-xl";
+    case "3xl":
+      return "rounded-[2rem]";
+    default:
+      return "rounded-2xl";
+  }
+}
+
+function blockHeightClass(height: GenericBlock["ui"]["heightPreset"], fallback: string): string {
+  switch (height) {
+    case "sm":
+      return "min-h-[220px]";
+    case "md":
+      return "min-h-[320px]";
+    case "lg":
+      return "min-h-[420px]";
+    case "xl":
+      return "min-h-[520px]";
+    case "full":
+      return "min-h-screen";
+    default:
+      return fallback;
+  }
+}
+
+function BuilderBadge({
+  visible,
+  icon,
+  label,
+}: {
+  visible: boolean;
+  icon: React.ReactNode;
+  label: string;
+}) {
+  if (!visible) return null;
+
+  return (
+    <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-sm font-medium backdrop-blur-sm">
+      {icon}
+      {label}
+    </div>
+  );
 }
 
 function EmbedCodePreview({ code }: { code: string }) {
@@ -59,6 +115,8 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
   return (
     <>
       {blocks.filter((block) => block.enabled).map((block) => {
+        const blockRadius = radiusClass(block.ui.borderRadius);
+
         if (block.type === "hero_banner") {
           const heightClass =
             block.props.heightPreset === "small"
@@ -83,7 +141,11 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
             <section key={block.id} className="relative overflow-hidden">
               <div className="absolute inset-0">
                 {block.props.imageUrl ? (
-                  <img src={block.props.imageUrl} alt={block.props.imageAlt || block.props.title} className="h-full w-full object-cover" />
+                  <SmartImage
+                    src={block.props.imageUrl}
+                    alt={block.props.imageAlt || block.props.title}
+                    wrapperClassName="h-full w-full"
+                  />
                 ) : (
                   <div className="h-full w-full bg-gradient-to-br from-accent/40 via-accent/20 to-foreground/20" />
                 )}
@@ -97,17 +159,17 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
               </div>
               <div className={`relative container-main section-padding flex items-center ${heightClass} ${positionClass}`}>
                 <div className={`flex max-w-lg flex-col text-primary-foreground ${contentClass}`}>
-                  <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-sm font-medium backdrop-blur-sm">
-                    <Sparkles className="h-4 w-4" />
-                    Hero Banner
-                  </div>
+                  <BuilderBadge visible={block.ui.showBlockLabel} icon={<Sparkles className="h-4 w-4" />} label="Hero Banner" />
                   <h1 className="mb-4 font-display text-4xl font-extrabold leading-tight drop-shadow-lg sm:text-5xl lg:text-6xl">
                     {block.props.title}
                   </h1>
                   <p className="mb-2 font-display text-xl font-medium drop-shadow-md sm:text-2xl">
                     {block.props.subtitle}
                   </p>
-                  <p className="mb-8 whitespace-pre-wrap text-base leading-relaxed opacity-90 sm:text-lg">
+                  <p
+                    className="mb-8 whitespace-pre-wrap text-base leading-relaxed opacity-90 sm:text-lg"
+                    style={{ direction: "rtl" }}
+                  >
                     {block.props.description}
                   </p>
                   {block.props.buttonText ? (
@@ -155,13 +217,19 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
         }
 
         if (block.type === "image") {
+          const imageHeightClass = blockHeightClass(block.ui.heightPreset, "min-h-[320px]");
+
           return (
             <section key={block.id} className="container-main py-6">
-              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+              <div className={`overflow-hidden border border-border bg-card shadow-sm ${blockRadius}`}>
                 {block.props.imageUrl ? (
-                  <img src={block.props.imageUrl} alt={block.props.alt || "Builder image"} className="h-auto w-full object-cover" />
+                  <SmartImage
+                    src={block.props.imageUrl}
+                    alt={block.props.alt || "Builder image"}
+                    wrapperClassName={`w-full ${imageHeightClass}`}
+                  />
                 ) : (
-                  <div className="flex min-h-[220px] items-center justify-center gap-2 bg-muted/40 text-muted-foreground">
+                  <div className={`flex items-center justify-center gap-2 bg-muted/40 text-muted-foreground ${imageHeightClass}`}>
                     <ImageIcon className="h-5 w-5" />
                     No image selected
                   </div>
@@ -194,11 +262,10 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
 
           return (
             <section key={block.id} className="container-main py-8">
-              <div className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
+              <div className={`border border-border bg-card p-6 shadow-sm sm:p-8 ${blockRadius}`}>
                 <div className="mb-6 text-center">
-                  <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-sm font-medium text-accent">
-                    <Newspaper className="h-4 w-4" />
-                    Featured Articles
+                  <div className="mx-auto">
+                    <BuilderBadge visible={block.ui.showBlockLabel} icon={<Newspaper className="h-4 w-4" />} label="Featured Articles" />
                   </div>
                   <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{block.props.title}</h2>
                   <p className="mx-auto mt-2 max-w-2xl text-muted-foreground">{block.props.subtitle}</p>
@@ -224,12 +291,17 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
         }
 
         if (block.type === "split_layout") {
+          const splitHeightClass = blockHeightClass(block.ui.heightPreset, "min-h-[360px]");
           const imageMarkup = (
-            <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+            <div className={`overflow-hidden border border-border bg-card shadow-sm ${blockRadius}`}>
               {block.props.imageUrl ? (
-                <img src={block.props.imageUrl} alt={block.props.imageAlt || block.props.title} className="h-full min-h-[260px] w-full object-cover" />
+                <SmartImage
+                  src={block.props.imageUrl}
+                  alt={block.props.imageAlt || block.props.title}
+                  wrapperClassName={`h-full w-full ${splitHeightClass}`}
+                />
               ) : (
-                <div className="flex min-h-[260px] items-center justify-center gap-2 bg-muted/40 text-muted-foreground">
+                <div className={`flex items-center justify-center gap-2 bg-muted/40 text-muted-foreground ${splitHeightClass}`}>
                   <ImageIcon className="h-5 w-5" />
                   No image selected
                 </div>
@@ -238,11 +310,8 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
           );
 
           const contentMarkup = (
-            <div className="flex h-full flex-col justify-center rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-sm font-medium text-accent">
-                <Columns2 className="h-4 w-4" />
-                Split Layout
-              </div>
+            <div className={`flex h-full flex-col justify-center border border-border bg-card p-6 shadow-sm sm:p-8 ${blockRadius} ${splitHeightClass}`}>
+              <BuilderBadge visible={block.ui.showBlockLabel} icon={<Columns2 className="h-4 w-4" />} label="Split Layout" />
               <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{block.props.title}</h2>
               <p className="mt-3 whitespace-pre-wrap leading-relaxed text-muted-foreground">{block.props.text}</p>
               {block.props.buttonText ? (
@@ -286,7 +355,7 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
               </div>
               <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {block.props.cards.map((card, index) => (
-                  <div key={`${block.id}-${card.title}-${index}`} className="rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+                  <div key={`${block.id}-${card.title}-${index}`} className={`border border-border bg-card p-6 text-center shadow-sm ${blockRadius}`}>
                     <div className="mb-3 text-4xl">{card.emoji}</div>
                     <h3 className="font-display text-lg font-semibold text-foreground">{card.title}</h3>
                     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{card.text}</p>
@@ -300,11 +369,10 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
         if (block.type === "contact_form") {
           return (
             <section key={block.id} className="container-main py-8">
-              <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+              <div className={`mx-auto max-w-2xl border border-border bg-card p-6 shadow-sm sm:p-8 ${blockRadius}`}>
                 <div className="mb-6 text-center">
-                  <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-sm font-medium text-accent">
-                    <Mail className="h-4 w-4" />
-                    Contact Form
+                  <div className="mx-auto">
+                    <BuilderBadge visible={block.ui.showBlockLabel} icon={<Mail className="h-4 w-4" />} label="Contact Form" />
                   </div>
                   <h2 className="font-display text-2xl font-bold text-foreground">{block.props.title}</h2>
                   <p className="mt-2 text-sm text-muted-foreground">{block.props.subtitle}</p>
@@ -348,11 +416,10 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
 
           return (
             <section key={block.id} className="container-main py-8">
-              <div className="rounded-3xl border border-accent/20 bg-gradient-to-br from-card via-secondary/20 to-card p-6 shadow-sm sm:p-8">
+              <div className={`border border-accent/20 bg-gradient-to-br from-card via-secondary/20 to-card p-6 shadow-sm sm:p-8 ${blockRadius}`}>
                 <div className="mb-6 flex flex-col gap-3 text-center">
-                  <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-sm font-medium text-accent">
-                    <Package2 className="h-4 w-4" />
-                    Custom Product Ads
+                  <div className="mx-auto">
+                    <BuilderBadge visible={block.ui.showBlockLabel} icon={<Package2 className="h-4 w-4" />} label="Custom Product Ads" />
                   </div>
                   <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{block.props.title}</h2>
                   <p className="mx-auto max-w-2xl text-muted-foreground">{block.props.subtitle}</p>
@@ -389,7 +456,7 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
         if (block.type === "embed_code") {
           return (
             <section key={block.id} className="container-main py-8">
-              <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+              <div className={`border border-border bg-card p-6 shadow-sm ${blockRadius}`}>
                 <div className="mb-4 flex items-start gap-3">
                   <div className="rounded-full bg-accent/10 p-2 text-accent">
                     <PanelTop className="h-4 w-4" />

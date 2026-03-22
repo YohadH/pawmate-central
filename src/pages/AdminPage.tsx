@@ -30,6 +30,7 @@ import SubscriptionPlansAdmin from "@/components/admin/SubscriptionPlansAdmin";
 import ContactSubmissionsAdmin from "@/components/admin/ContactSubmissionsAdmin";
 import { useCMS } from "@/contexts/CMSContext";
 import { ContentTab, ProductsTab, BlogTab, ImagesTab } from "./CMSPage";
+import { clearStoredLogs, downloadStoredLogs, getStoredLogs, logger } from "@/lib/logger";
 import {
   applySiteThemeSettings,
   getFooterSettings,
@@ -478,6 +479,11 @@ const DashboardSettingsTab = () => {
   const { content, setContent, refreshContent } = useCMS();
   const [newPw, setNewPw] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [logCount, setLogCount] = useState(0);
+
+  useEffect(() => {
+    setLogCount(getStoredLogs().length);
+  }, []);
 
   const savePw = () => {
     if (newPw.length < 8) {
@@ -547,6 +553,37 @@ const DashboardSettingsTab = () => {
             }}
           >
             ייבוא JSON
+          </Button>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-6">
+        <h3 className="mb-2 font-display text-lg font-semibold text-foreground">לוגים ושגיאות</h3>
+        <p className="mb-4 text-sm text-muted-foreground">
+          המערכת שומרת לוגים של שגיאות, הבטחות שלא נתפסו ושגיאות רנדר בדפדפן. כרגע שמורים
+          {` ${logCount} `}רשומות.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="type2"
+            onClick={() => {
+              logger.info("AdminPage", "Runtime logs exported by admin user");
+              downloadStoredLogs();
+              setLogCount(getStoredLogs().length);
+              toast.success("קובץ לוגים הורד.");
+            }}
+          >
+            הורדת לוגים
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              clearStoredLogs();
+              setLogCount(0);
+              toast.success("הלוגים נמחקו מהדפדפן הנוכחי.");
+            }}
+          >
+            ניקוי לוגים
           </Button>
         </div>
       </div>

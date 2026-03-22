@@ -38,6 +38,25 @@ const inputCls = "w-full rounded-lg border border-input bg-background p-2.5 text
 const labelCls = "mb-1 block text-xs font-display font-medium text-foreground";
 const cardCls = "rounded-xl border border-border bg-card p-5";
 
+const borderRadiusOptions = [
+  { value: "none", label: "ללא" },
+  { value: "sm", label: "קטן" },
+  { value: "md", label: "בינוני" },
+  { value: "lg", label: "גדול" },
+  { value: "xl", label: "XL" },
+  { value: "2xl", label: "2XL" },
+  { value: "3xl", label: "3XL" },
+] as const;
+
+const heightOptions = [
+  { value: "auto", label: "אוטומטי" },
+  { value: "sm", label: "נמוך" },
+  { value: "md", label: "בינוני" },
+  { value: "lg", label: "גבוה" },
+  { value: "xl", label: "גבוה מאוד" },
+  { value: "full", label: "מסך מלא" },
+] as const;
+
 function moveByDrag<T extends { id: string }>(items: T[], draggedId: string, targetId: string) {
   const from = items.findIndex((item) => item.id === draggedId);
   const to = items.findIndex((item) => item.id === targetId);
@@ -87,6 +106,42 @@ function BlockEditor({
           <Button variant="outline" size="sm" onClick={onRemove}>
             <Trash2 className="h-4 w-4 text-destructive" />
           </Button>
+        </div>
+      </div>
+
+      <div className="mb-4 grid gap-4 rounded-xl border border-border bg-background p-4 sm:grid-cols-3">
+        <label className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm">
+          <Switch
+            checked={block.ui.showBlockLabel}
+            onCheckedChange={(showBlockLabel) => onChange({ ...block, ui: { ...block.ui, showBlockLabel } })}
+          />
+          הצג תגית רכיב
+        </label>
+
+        <div>
+          <label className={labelCls}>רדיוס פינות</label>
+          <select
+            value={block.ui.borderRadius}
+            onChange={(event) => onChange({ ...block, ui: { ...block.ui, borderRadius: event.target.value as GenericBlock["ui"]["borderRadius"] } })}
+            className={inputCls}
+          >
+            {borderRadiusOptions.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className={labelCls}>גובה רכיב</label>
+          <select
+            value={block.ui.heightPreset}
+            onChange={(event) => onChange({ ...block, ui: { ...block.ui, heightPreset: event.target.value as GenericBlock["ui"]["heightPreset"] } })}
+            className={inputCls}
+          >
+            {heightOptions.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -219,9 +274,9 @@ function BlockEditor({
             <div>
               <label className={labelCls}>Variant</label>
               <select value={block.props.variant} onChange={(event) => onChange({ ...block, props: { ...block.props, variant: event.target.value as "cta" | "warm" | "outline" } })} className={inputCls}>
-                <option value="cta">CTA</option>
-                <option value="warm">Warm</option>
-                <option value="outline">Outline</option>
+                <option value="cta">Button Type 1</option>
+                <option value="warm">Button Type 2</option>
+                <option value="outline">Button Type 3</option>
               </select>
             </div>
             <div>

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
+import SmartImage from "@/components/ui/smart-image";
 
 interface ProductCardProps {
   image: string;
@@ -22,10 +23,11 @@ const ProductCard = ({ image, title, description, price, slug }: ProductCardProp
     <div className="group bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border border-border flex flex-col h-full">
       <Link to={slug ? `/shop/${slug}` : "/shop"} className="block">
         <div className="aspect-[4/3] overflow-hidden">
-          <img
+          <SmartImage
             src={image}
             alt={title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            wrapperClassName="h-full w-full"
+            imageClassName="group-hover:scale-105 transition-transform duration-500"
           />
         </div>
       </Link>

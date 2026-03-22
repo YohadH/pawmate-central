@@ -1,60 +1,95 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useCart } from "@/contexts/CartContext";
-import { X, Plus, Minus, ShoppingBag } from "lucide-react";
+import { Minus, Plus, ShoppingBag, X } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
+import { useCart } from "@/contexts/CartContext";
 
 const CartDrawer = () => {
   const { items, isCartOpen, setIsCartOpen, removeItem, updateQuantity, totalItems, totalPrice } = useCart();
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsCartOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [isCartOpen, setIsCartOpen]);
 
   if (!isCartOpen) return null;
 
   return (
     <>
-      {/* Overlay */}
-      <div className="fixed inset-0 bg-foreground/40 z-50" onClick={() => setIsCartOpen(false)} />
+      <div
+        className="fixed inset-0 z-[90] bg-foreground/40 backdrop-blur-[1px]"
+        onClick={() => setIsCartOpen(false)}
+        aria-hidden="true"
+      />
 
-      {/* Drawer */}
-      <div className="fixed top-0 left-0 h-full w-full max-w-md bg-card border-r border-border shadow-xl z-50 flex flex-col animate-slide-in-right" style={{ direction: "rtl" }}>
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-border">
-          <h2 className="font-display font-bold text-lg text-foreground">🛒 העגלה שלי ({totalItems})</h2>
-          <button onClick={() => setIsCartOpen(false)} className="p-2 rounded-lg hover:bg-muted transition-colors">
-            <X className="w-5 h-5 text-foreground" />
+      <aside
+        className="fixed right-0 top-0 z-[100] flex h-full w-full max-w-md flex-col border-l border-border bg-card shadow-xl animate-slide-in-right"
+        style={{ direction: "rtl" }}
+        aria-label="סל קניות"
+      >
+        <div className="flex items-center justify-between border-b border-border p-4">
+          <h2 className="font-display text-lg font-bold text-foreground">העגלה שלי ({totalItems})</h2>
+          <button
+            onClick={() => setIsCartOpen(false)}
+            className="rounded-lg p-2 transition-colors hover:bg-muted"
+            aria-label="סגור סל קניות"
+          >
+            <X className="h-5 w-5 text-foreground" />
           </button>
         </div>
 
-        {/* Items */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 space-y-4 overflow-y-auto p-4">
           {items.length === 0 ? (
-            <div className="text-center py-12">
-              <ShoppingBag className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground font-display">העגלה ריקה 🐾</p>
-              <p className="text-sm text-muted-foreground mt-1">הוסיפו מוצרים מהחנות!</p>
+            <div className="flex min-h-full flex-col items-center justify-center py-12 text-center">
+              <ShoppingBag className="mx-auto mb-3 h-12 w-12 text-muted-foreground" />
+              <p className="font-display text-muted-foreground">העגלה ריקה</p>
+              <p className="mt-1 text-sm text-muted-foreground">הוסיפו מוצרים מהחנות כדי להתחיל.</p>
+              <Button variant="soft" className="mt-6" onClick={() => setIsCartOpen(false)}>
+                חזרה לאתר
+              </Button>
             </div>
           ) : (
             items.map((item) => (
-              <div key={item.slug} className="flex gap-3 bg-background rounded-xl p-3 border border-border">
-                <img src={item.image} alt={item.title} className="w-20 h-20 object-cover rounded-lg flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-display font-semibold text-foreground text-sm truncate">{item.title}</h3>
-                  <p className="text-accent font-display font-bold text-sm mt-1">{item.price}</p>
-                  <div className="flex items-center gap-2 mt-2">
+              <div key={item.slug} className="flex gap-3 rounded-xl border border-border bg-background p-3">
+                <img src={item.image} alt={item.title} className="h-20 w-20 flex-shrink-0 rounded-lg object-cover" />
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-sm font-display font-semibold text-foreground">{item.title}</h3>
+                  <p className="mt-1 text-sm font-display font-bold text-accent">{item.price}</p>
+                  <div className="mt-2 flex items-center gap-2">
                     <button
                       onClick={() => updateQuantity(item.slug, item.quantity - 1)}
-                      className="w-7 h-7 rounded-lg bg-muted flex items-center justify-center hover:bg-border transition-colors"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted transition-colors hover:bg-border"
+                      aria-label="הפחת כמות"
                     >
-                      <Minus className="w-3.5 h-3.5" />
+                      <Minus className="h-3.5 w-3.5" />
                     </button>
-                    <span className="text-sm font-display font-medium text-foreground w-6 text-center">{item.quantity}</span>
+                    <span className="w-6 text-center text-sm font-display font-medium text-foreground">{item.quantity}</span>
                     <button
                       onClick={() => updateQuantity(item.slug, item.quantity + 1)}
-                      className="w-7 h-7 rounded-lg bg-muted flex items-center justify-center hover:bg-border transition-colors"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted transition-colors hover:bg-border"
+                      aria-label="הגדל כמות"
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => removeItem(item.slug)}
-                      className="mr-auto text-xs text-muted-foreground hover:text-destructive transition-colors"
+                      className="mr-auto text-xs text-muted-foreground transition-colors hover:text-destructive"
                     >
                       הסר
                     </button>
@@ -65,19 +100,20 @@ const CartDrawer = () => {
           )}
         </div>
 
-        {/* Footer */}
         {items.length > 0 && (
-          <div className="border-t border-border p-4 space-y-3">
-            <div className="flex justify-between items-center">
-              <span className="font-display font-medium text-foreground">סה״כ</span>
-              <span className="font-display font-bold text-accent text-xl">₪{totalPrice}</span>
+          <div className="space-y-3 border-t border-border p-4">
+            <div className="flex items-center justify-between">
+              <span className="font-display font-medium text-foreground">סה&quot;כ</span>
+              <span className="text-xl font-display font-bold text-accent">₪{totalPrice}</span>
             </div>
             <Button variant="cta" size="lg" className="w-full" asChild>
-              <Link to="/checkout" onClick={() => setIsCartOpen(false)}>לתשלום 🐾</Link>
+              <Link to="/checkout" onClick={() => setIsCartOpen(false)}>
+                לתשלום
+              </Link>
             </Button>
           </div>
         )}
-      </div>
+      </aside>
     </>
   );
 };

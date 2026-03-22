@@ -14,171 +14,115 @@ export type GenericBlockType =
   | "spacer"
   | "custom_css";
 
-export interface HeroBannerBlock {
-  id: string;
-  type: "hero_banner";
-  enabled: boolean;
-  props: {
-    title: string;
-    subtitle: string;
-    description: string;
-    imageUrl: string;
-    imageAlt: string;
-    heightPreset: "small" | "medium" | "full";
-    textPosition: "left" | "center" | "right";
-    buttonText: string;
-    buttonLink: string;
-  };
+export interface GenericBlockUi {
+  showBlockLabel: boolean;
+  borderRadius: "none" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
+  heightPreset: "auto" | "sm" | "md" | "lg" | "xl" | "full";
 }
 
-export interface HeadlineBlock {
+interface GenericBlockBase<TType extends GenericBlockType, TProps> {
   id: string;
-  type: "headline";
+  type: TType;
   enabled: boolean;
-  props: {
-    text: string;
-    align: "left" | "center" | "right";
-  };
+  ui: GenericBlockUi;
+  props: TProps;
 }
 
-export interface SubheadlineBlock {
-  id: string;
-  type: "subheadline";
-  enabled: boolean;
-  props: {
-    text: string;
-    align: "left" | "center" | "right";
-  };
-}
+export type HeroBannerBlock = GenericBlockBase<"hero_banner", {
+  title: string;
+  subtitle: string;
+  description: string;
+  imageUrl: string;
+  imageAlt: string;
+  heightPreset: "small" | "medium" | "full";
+  textPosition: "left" | "center" | "right";
+  buttonText: string;
+  buttonLink: string;
+}>;
 
-export interface RichTextBlock {
-  id: string;
-  type: "rich_text";
-  enabled: boolean;
-  props: {
-    text: string;
-    align: "left" | "center" | "right";
-  };
-}
+export type HeadlineBlock = GenericBlockBase<"headline", {
+  text: string;
+  align: "left" | "center" | "right";
+}>;
 
-export interface ImageBlock {
-  id: string;
-  type: "image";
-  enabled: boolean;
-  props: {
-    imageUrl: string;
-    alt: string;
-    caption: string;
-  };
-}
+export type SubheadlineBlock = GenericBlockBase<"subheadline", {
+  text: string;
+  align: "left" | "center" | "right";
+}>;
 
-export interface ButtonBlock {
-  id: string;
-  type: "button";
-  enabled: boolean;
-  props: {
-    text: string;
-    href: string;
-    variant: "cta" | "warm" | "outline";
-    align: "left" | "center" | "right";
-  };
-}
+export type RichTextBlock = GenericBlockBase<"rich_text", {
+  text: string;
+  align: "left" | "center" | "right";
+}>;
 
-export interface FeaturedArticlesBlock {
-  id: string;
-  type: "featured_articles";
-  enabled: boolean;
-  props: {
-    title: string;
-    subtitle: string;
-    articleSlugs: string[];
-    buttonText: string;
-    buttonLink: string;
-  };
-}
+export type ImageBlock = GenericBlockBase<"image", {
+  imageUrl: string;
+  alt: string;
+  caption: string;
+}>;
 
-export interface SplitLayoutBlock {
-  id: string;
-  type: "split_layout";
-  enabled: boolean;
-  props: {
+export type ButtonBlock = GenericBlockBase<"button", {
+  text: string;
+  href: string;
+  variant: "cta" | "warm" | "outline";
+  align: "left" | "center" | "right";
+}>;
+
+export type FeaturedArticlesBlock = GenericBlockBase<"featured_articles", {
+  title: string;
+  subtitle: string;
+  articleSlugs: string[];
+  buttonText: string;
+  buttonLink: string;
+}>;
+
+export type SplitLayoutBlock = GenericBlockBase<"split_layout", {
+  title: string;
+  text: string;
+  imageUrl: string;
+  imageAlt: string;
+  imageSide: "left" | "right";
+  buttonText: string;
+  buttonLink: string;
+}>;
+
+export type IconCardsBlock = GenericBlockBase<"icon_cards", {
+  title: string;
+  subtitle: string;
+  cards: Array<{
+    emoji: string;
     title: string;
     text: string;
-    imageUrl: string;
-    imageAlt: string;
-    imageSide: "left" | "right";
-    buttonText: string;
-    buttonLink: string;
-  };
-}
+  }>;
+}>;
 
-export interface IconCardsBlock {
-  id: string;
-  type: "icon_cards";
-  enabled: boolean;
-  props: {
-    title: string;
-    subtitle: string;
-    cards: Array<{
-      emoji: string;
-      title: string;
-      text: string;
-    }>;
-  };
-}
+export type ContactFormBlock = GenericBlockBase<"contact_form", {
+  title: string;
+  subtitle: string;
+  buttonText: string;
+}>;
 
-export interface ContactFormBlock {
-  id: string;
-  type: "contact_form";
-  enabled: boolean;
-  props: {
-    title: string;
-    subtitle: string;
-    buttonText: string;
-  };
-}
+export type CustomProductAdsBlock = GenericBlockBase<"custom_product_ads", {
+  title: string;
+  subtitle: string;
+  productSlugs: string[];
+  buttonText: string;
+  buttonLink: string;
+}>;
 
-export interface CustomProductAdsBlock {
-  id: string;
-  type: "custom_product_ads";
-  enabled: boolean;
-  props: {
-    title: string;
-    subtitle: string;
-    productSlugs: string[];
-    buttonText: string;
-    buttonLink: string;
-  };
-}
+export type EmbedCodeBlock = GenericBlockBase<"embed_code", {
+  title: string;
+  description: string;
+  embedCode: string;
+}>;
 
-export interface EmbedCodeBlock {
-  id: string;
-  type: "embed_code";
-  enabled: boolean;
-  props: {
-    title: string;
-    description: string;
-    embedCode: string;
-  };
-}
+export type SpacerBlock = GenericBlockBase<"spacer", {
+  size: "sm" | "md" | "lg";
+}>;
 
-export interface SpacerBlock {
-  id: string;
-  type: "spacer";
-  enabled: boolean;
-  props: {
-    size: "sm" | "md" | "lg";
-  };
-}
-
-export interface CustomCssBlock {
-  id: string;
-  type: "custom_css";
-  enabled: boolean;
-  props: {
-    css: string;
-  };
-}
+export type CustomCssBlock = GenericBlockBase<"custom_css", {
+  css: string;
+}>;
 
 export type GenericBlock =
   | HeroBannerBlock
@@ -325,6 +269,12 @@ export const genericBlockRegistry: Record<GenericBlockType, GenericBlockDefiniti
   },
 };
 
+const defaultBlockUi: GenericBlockUi = {
+  showBlockLabel: true,
+  borderRadius: "2xl",
+  heightPreset: "auto",
+};
+
 function generateId(type: string): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return `${type}-${crypto.randomUUID()}`;
@@ -333,117 +283,95 @@ function generateId(type: string): string {
   return `${type}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function createBaseBlock<TType extends GenericBlockType, TProps>(
+  type: TType,
+  props: TProps,
+): GenericBlockBase<TType, TProps> {
+  return {
+    id: generateId(type),
+    type,
+    enabled: true,
+    ui: { ...defaultBlockUi },
+    props,
+  };
+}
+
 export function createGenericBlock(type: GenericBlockType): GenericBlock {
   switch (type) {
     case "hero_banner":
-      return {
-        id: generateId(type),
-        type,
-        enabled: true,
-        props: {
-          title: "PAWMATE",
-          subtitle: "בשבילם, בשבילכם, במקום אחד.",
-          description: "הבית של כל מה שבעלי כלבים צריכים - מוצרים, שירותים, ידע וקהילה.",
-          imageUrl: "",
-          imageAlt: "Hero image",
-          heightPreset: "medium",
-          textPosition: "left",
-          buttonText: "לגלות את העולם הכלבי",
-          buttonLink: "/shop",
-        },
-      };
+      return createBaseBlock(type, {
+        title: "PAWMATE",
+        subtitle: "בשבילם, בשבילכם, במקום אחד.",
+        description: "הבית של כל מה שבעלי כלבים צריכים - מוצרים, שירותים, ידע וקהילה.",
+        imageUrl: "",
+        imageAlt: "Hero image",
+        heightPreset: "medium",
+        textPosition: "left",
+        buttonText: "לגלות את העולם הכלבי",
+        buttonLink: "/shop",
+      });
     case "headline":
-      return { id: generateId(type), type, enabled: true, props: { text: "New headline", align: "center" } };
+      return createBaseBlock(type, { text: "New headline", align: "center" });
     case "subheadline":
-      return { id: generateId(type), type, enabled: true, props: { text: "Supporting subheadline", align: "center" } };
+      return createBaseBlock(type, { text: "Supporting subheadline", align: "center" });
     case "rich_text":
-      return { id: generateId(type), type, enabled: true, props: { text: "Write your content here.", align: "center" } };
+      return createBaseBlock(type, { text: "Write your content here.", align: "center" });
     case "image":
-      return { id: generateId(type), type, enabled: true, props: { imageUrl: "", alt: "", caption: "" } };
+      return createBaseBlock(type, { imageUrl: "", alt: "", caption: "" });
     case "button":
-      return { id: generateId(type), type, enabled: true, props: { text: "Learn more", href: "/", variant: "cta", align: "center" } };
+      return createBaseBlock(type, { text: "Learn more", href: "/", variant: "cta", align: "center" });
     case "featured_articles":
-      return {
-        id: generateId(type),
-        type,
-        enabled: true,
-        props: {
-          title: "Featured articles",
-          subtitle: "Highlight selected articles from your blog.",
-          articleSlugs: [],
-          buttonText: "Read the blog",
-          buttonLink: "/blog",
-        },
-      };
+      return createBaseBlock(type, {
+        title: "Featured articles",
+        subtitle: "Highlight selected articles from your blog.",
+        articleSlugs: [],
+        buttonText: "Read the blog",
+        buttonLink: "/blog",
+      });
     case "split_layout":
-      return {
-        id: generateId(type),
-        type,
-        enabled: true,
-        props: {
-          title: "Story block",
-          text: "Use this block for brand story, service explanation, or a founder note.",
-          imageUrl: "",
-          imageAlt: "",
-          imageSide: "left",
-          buttonText: "",
-          buttonLink: "/",
-        },
-      };
+      return createBaseBlock(type, {
+        title: "Story block",
+        text: "Use this block for brand story, service explanation, or a founder note.",
+        imageUrl: "",
+        imageAlt: "",
+        imageSide: "left",
+        buttonText: "",
+        buttonLink: "/",
+      });
     case "icon_cards":
-      return {
-        id: generateId(type),
-        type,
-        enabled: true,
-        props: {
-          title: "Cards section",
-          subtitle: "Use these cards for dogs, values, testimonials, or highlights.",
-          cards: [
-            { emoji: "🐾", title: "Card one", text: "Add supporting text here." },
-            { emoji: "✨", title: "Card two", text: "Add supporting text here." },
-            { emoji: "🦴", title: "Card three", text: "Add supporting text here." },
-          ],
-        },
-      };
+      return createBaseBlock(type, {
+        title: "Cards section",
+        subtitle: "Use these cards for dogs, values, testimonials, or highlights.",
+        cards: [
+          { emoji: "🐾", title: "Card one", text: "Add supporting text here." },
+          { emoji: "✨", title: "Card two", text: "Add supporting text here." },
+          { emoji: "🦴", title: "Card three", text: "Add supporting text here." },
+        ],
+      });
     case "contact_form":
-      return {
-        id: generateId(type),
-        type,
-        enabled: true,
-        props: {
-          title: "Contact form",
-          subtitle: "Let visitors leave their details and message.",
-          buttonText: "Send message",
-        },
-      };
+      return createBaseBlock(type, {
+        title: "Contact form",
+        subtitle: "Let visitors leave their details and message.",
+        buttonText: "Send message",
+      });
     case "custom_product_ads":
-      return {
-        id: generateId(type),
-        type,
-        enabled: true,
-        props: {
-          title: "Featured products",
-          subtitle: "Show selected products in an ad-style spotlight block.",
-          productSlugs: [],
-          buttonText: "Shop now",
-          buttonLink: "/shop",
-        },
-      };
+      return createBaseBlock(type, {
+        title: "Featured products",
+        subtitle: "Show selected products in an ad-style spotlight block.",
+        productSlugs: [],
+        buttonText: "Shop now",
+        buttonLink: "/shop",
+      });
     case "embed_code":
-      return {
-        id: generateId(type),
-        type,
-        enabled: true,
-        props: {
-          title: "Embed slot",
-          description: "Paste Google AdSense code, iframe, or partner widget here.",
-          embedCode: "",
-        },
-      };
+      return createBaseBlock(type, {
+        title: "Embed slot",
+        description: "Paste Google AdSense code, iframe, or partner widget here.",
+        embedCode: "",
+      });
     case "spacer":
-      return { id: generateId(type), type, enabled: true, props: { size: "md" } };
+      return createBaseBlock(type, { size: "md" });
     case "custom_css":
-      return { id: generateId(type), type, enabled: true, props: { css: "" } };
+      return createBaseBlock(type, { css: "" });
   }
 }
 
@@ -455,10 +383,16 @@ export function normalizeGenericBlocks(value: unknown): GenericBlock[] {
       if (!candidate || typeof candidate !== "object") return null;
       const block = candidate as Partial<GenericBlock> & { type?: GenericBlockType };
       if (!block.type || !(block.type in genericBlockRegistry)) return null;
+
       const template = createGenericBlock(block.type);
+
       return {
         ...template,
         ...block,
+        ui: {
+          ...defaultBlockUi,
+          ...(block.ui && typeof block.ui === "object" ? block.ui : {}),
+        },
         props: {
           ...template.props,
           ...(block.props && typeof block.props === "object" ? block.props : {}),
@@ -476,6 +410,7 @@ export function normalizeCustomPages(value: unknown): CustomBuilderPage[] {
       if (!candidate || typeof candidate !== "object") return null;
       const page = candidate as Partial<CustomBuilderPage>;
       if (!page.id || !page.slug || !page.title) return null;
+
       return {
         id: page.id,
         title: page.title,

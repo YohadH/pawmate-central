@@ -11,6 +11,7 @@ import { useCMS } from "@/contexts/CMSContext";
 import { submitContactSubmission } from "@/lib/contactSubmissions";
 import { CONTACT_PAGE_SECTIONS_KEY, getDefaultContactSections, normalizeContactSections } from "@/lib/marketingPageSections";
 import { fullPageContentKey, normalizeGenericBlocks } from "@/lib/universalBlocks";
+import { logger } from "@/lib/logger";
 
 const baseInputClass = "w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring";
 const typeOptions = [
@@ -87,7 +88,10 @@ const ContactPage = () => {
         audience: "",
       });
     } catch (error) {
-      console.error(error);
+      logger.error("ContactPage.handleSubmit", "Failed to submit contact form", {
+        error,
+        contactType: form.contactType,
+      });
       toast.error("לא הצלחנו לשלוח את הפנייה. נסו שוב.");
     } finally {
       setSubmitting(false);

@@ -1,5 +1,6 @@
 import { contentStore } from "./contentStore";
 import { getAuthenticatedUserId, isSupabaseConfigured, supabase } from "./supabase";
+import { logger } from "./logger";
 
 export interface UserProfile {
   id: string;
@@ -52,7 +53,7 @@ export async function getUserProfile(): Promise<UserProfile | null> {
     .maybeSingle();
 
   if (error) {
-    console.error("Failed to load user profile", error);
+    logger.error("userData.getUserProfile", "Failed to load user profile", error);
     return null;
   }
 
@@ -91,7 +92,7 @@ export async function saveUserProfile(profile: UserProfile): Promise<void> {
   );
 
   if (error) {
-    console.error("Failed to save user profile", error);
+    logger.error("userData.saveUserProfile", "Failed to save user profile", error);
     throw error;
   }
 }
@@ -126,7 +127,7 @@ export async function createUserProfile(data: Omit<UserProfile, "id" | "createdA
     .single();
 
   if (error) {
-    console.error("Failed to create user profile", error);
+    logger.error("userData.createUserProfile", "Failed to create user profile", error);
     throw error;
   }
 
@@ -156,7 +157,7 @@ export async function getOrders(): Promise<Order[]> {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("Failed to load orders", error);
+    logger.error("userData.getOrders", "Failed to load orders", error);
     return [];
   }
 
@@ -206,7 +207,7 @@ export async function addOrder(items: OrderItem[], totalPrice: number): Promise<
     .single();
 
   if (orderError) {
-    console.error("Failed to create order", orderError);
+    logger.error("userData.addOrder", "Failed to create order", orderError);
     throw orderError;
   }
 
@@ -222,7 +223,7 @@ export async function addOrder(items: OrderItem[], totalPrice: number): Promise<
   );
 
   if (itemsError) {
-    console.error("Failed to save order items", itemsError);
+    logger.error("userData.addOrder", "Failed to save order items", itemsError);
     throw itemsError;
   }
 

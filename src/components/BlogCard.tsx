@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import SmartImage from "@/components/ui/smart-image";
 
 interface BlogCardProps {
   image: string;
@@ -12,10 +13,11 @@ const BlogCard = ({ image, title, excerpt, slug, readTime }: BlogCardProps) => {
   return (
     <div className="group bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border border-border flex flex-col h-full">
       <div className="aspect-video overflow-hidden">
-        <img
+        <SmartImage
           src={image}
           alt={title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          wrapperClassName="h-full w-full"
+          imageClassName="group-hover:scale-105 transition-transform duration-500"
         />
       </div>
       <div className="p-4 sm:p-5 flex flex-col flex-1">

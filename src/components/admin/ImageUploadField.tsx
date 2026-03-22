@@ -3,6 +3,7 @@ import { Upload, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { logger } from "@/lib/logger";
 import { uploadCmsAsset } from "@/lib/storage";
 
 const inputCls = "w-full rounded-lg border border-input bg-background p-2.5 text-sm text-foreground";
@@ -41,6 +42,11 @@ export function ImageUploadField({
       await onUploadComplete?.(publicUrl);
       toast.success("Image uploaded successfully.");
     } catch (error) {
+      logger.error("ImageUploadField.handleFileSelect", "Failed to upload image", {
+        error,
+        folder,
+        label,
+      });
       toast.error(error instanceof Error ? error.message : "Upload failed.");
     } finally {
       setIsUploading(false);
@@ -135,6 +141,11 @@ export function MultiImageUploadField({
       onChange([...values, ...uploadedUrls]);
       toast.success(`${uploadedUrls.length} image${uploadedUrls.length === 1 ? "" : "s"} uploaded successfully.`);
     } catch (error) {
+      logger.error("MultiImageUploadField.handleFileSelect", "Failed to upload images", {
+        error,
+        folder,
+        label,
+      });
       toast.error(error instanceof Error ? error.message : "Upload failed.");
     } finally {
       setIsUploading(false);

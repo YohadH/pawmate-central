@@ -1,6 +1,7 @@
 import { contentStore } from "./contentStore";
 import { isSupabaseConfigured, supabase } from "./supabase";
 import { resolveAssetUrl } from "./resolveAssetUrl";
+import { logger } from "./logger";
 import type { Product, ProductReview } from "@/data/products";
 import type { BlogArticle } from "@/data/blogArticles";
 import { allProducts as defaultProducts } from "@/data/products";
@@ -108,7 +109,7 @@ export async function getProducts(): Promise<Product[]> {
 
   const { data, error } = await supabase.from("products").select("*").order("created_at", { ascending: true });
   if (error) {
-    console.error("Failed to load products", error);
+    logger.error("cmsData.getProducts", "Failed to load products", error);
     return [];
   }
   if (!data || data.length === 0) return [];
@@ -207,7 +208,7 @@ export async function getArticles(): Promise<BlogArticle[]> {
 
   const { data, error } = await supabase.from("blog_articles").select("*").order("created_at", { ascending: true });
   if (error) {
-    console.error("Failed to load articles", error);
+    logger.error("cmsData.getArticles", "Failed to load articles", error);
     return [];
   }
   if (!data || data.length === 0) return [];

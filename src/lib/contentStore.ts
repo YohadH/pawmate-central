@@ -1,4 +1,5 @@
 import { getAuthenticatedUserId, isSupabaseConfigured, supabase, type Json } from "./supabase";
+import { logger } from "./logger";
 
 export interface ContentStore {
   get<T = unknown>(key: string): Promise<T | null>;
@@ -55,7 +56,7 @@ class SupabaseContentStore implements ContentStore {
       .maybeSingle();
 
     if (error) {
-      console.error(`Failed to load content for key "${key}"`, error);
+      logger.error("contentStore.get", `Failed to load content for key "${key}"`, error);
       return null;
     }
 
@@ -74,7 +75,7 @@ class SupabaseContentStore implements ContentStore {
     });
 
     if (error) {
-      console.error(`Failed to save content for key "${key}"`, error);
+      logger.error("contentStore.set", `Failed to save content for key "${key}"`, error);
       throw error;
     }
   }
@@ -84,7 +85,7 @@ class SupabaseContentStore implements ContentStore {
 
     const { data, error } = await supabase.from("site_content").select("key, value");
     if (error) {
-      console.error("Failed to load site content", error);
+      logger.error("contentStore.getAll", "Failed to load site content", error);
       return {};
     }
 
@@ -99,7 +100,7 @@ class SupabaseContentStore implements ContentStore {
 
     const { error } = await supabase.from("site_content").delete().eq("key", key);
     if (error) {
-      console.error(`Failed to delete content for key "${key}"`, error);
+      logger.error("contentStore.delete", `Failed to delete content for key "${key}"`, error);
       throw error;
     }
   }

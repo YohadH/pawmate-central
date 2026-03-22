@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { contentStore } from "@/lib/contentStore";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { logger } from "@/lib/logger";
 
 interface AuthUser {
   id: string;
@@ -148,7 +149,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
 
         if (error || !data.user?.email) {
-          console.error("Failed to sign in", error);
+          logger.error("AuthContext.login", "Failed to sign in", error);
           return false;
         }
 
@@ -191,7 +192,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
 
         if (error) {
-          console.error("Failed to sign up", error);
+          logger.error("AuthContext.signup", "Failed to sign up", error);
           return { success: false, message: error.message };
         }
 

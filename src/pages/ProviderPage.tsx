@@ -31,6 +31,7 @@ import {
   type ProfessionalTag,
   type ServiceCategory,
 } from "@/lib/marketplaceData";
+import { logger } from "@/lib/logger";
 
 const ProviderPage = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -64,7 +65,7 @@ const ProviderPage = () => {
             await trackEvent(p.id, "view");
             setStats(await getProviderStats(p.id));
           } catch (error) {
-            console.error("Analytics unavailable for provider page", error);
+            logger.warn("ProviderPage.viewAnalytics", "Analytics unavailable for provider page", error);
           }
         }
 
@@ -86,7 +87,7 @@ const ProviderPage = () => {
     try {
       await trackEvent(provider.id, "phone_click");
     } catch (error) {
-      console.error("Phone analytics unavailable", error);
+      logger.warn("ProviderPage.phoneAnalytics", "Phone analytics unavailable", error);
     }
     setPhoneRevealed(true);
     setShowPhoneConfirm(false);
@@ -95,7 +96,7 @@ const ProviderPage = () => {
   const handleWhatsappClick = () => {
     if (!provider) return;
     void trackEvent(provider.id, "whatsapp_click").catch((error) => {
-      console.error("WhatsApp analytics unavailable", error);
+      logger.warn("ProviderPage.whatsappAnalytics", "WhatsApp analytics unavailable", error);
     });
   };
 
