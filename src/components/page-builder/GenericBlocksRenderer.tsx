@@ -446,9 +446,13 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
             <section key={block.id} className={`container-main flex flex-col ${alignClass(sharedAlign)} px-[10px] py-4 sm:px-0`} style={sectionStyle}>
               <div className={blockPadding} style={surfaceStyle}>
                 <Button variant={block.props.variant} asChild>
-                  <Link to={block.props.href || "/"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
-                    <MousePointer2 className="h-4 w-4" />
+                  <Link
+                    to={block.props.href || "/"}
+                    className="flex-row-reverse"
+                    style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}
+                  >
                     {block.props.text}
+                    <PawPrint className="h-4 w-4" />
                   </Link>
                 </Button>
               </div>
