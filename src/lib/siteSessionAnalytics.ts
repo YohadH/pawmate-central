@@ -72,6 +72,10 @@ function writeLocalSessionEvents(events: SiteSessionRecord[]) {
   }
 }
 
+function isMissingVisitorKeyError(error: { code?: string; message?: string } | null | undefined) {
+  return error?.code === "PGRST204" && error.message?.includes("visitor_key");
+}
+
 export async function trackSiteSession(): Promise<void> {
   if (!hasWindow()) return;
 
@@ -98,8 +102,22 @@ export async function trackSiteSession(): Promise<void> {
     });
 
     if (error) {
-      logger.error("siteSessionAnalytics.track", "Failed to track site session", error);
-      throw error;
+      if (isMissingVisitorKeyError(error)) {
+        const fallbackInsert = await supabase.from("analytics_events").insert({
+          id: record.id,
+          provider_id: SITE_SESSION_PROVIDER_ID,
+          event_type: "view",
+          created_at: record.timestamp,
+        });
+
+        if (fallbackInsert.error) {
+          logger.error("siteSessionAnalytics.track", "Failed to track site session with fallback schema", fallbackInsert.error);
+          writeLocalSessionEvents([...readLocalSessionEvents(), record]);
+        }
+      } else {
+        logger.error("siteSessionAnalytics.track", "Failed to track site session", error);
+        writeLocalSessionEvents([...readLocalSessionEvents(), record]);
+      }
     }
   } else {
     writeLocalSessionEvents([...readLocalSessionEvents(), record]);
@@ -117,8 +135,28 @@ export async function getSiteSessions(): Promise<SiteSessionRecord[]> {
       .order("created_at", { ascending: false });
 
     if (error) {
+      if (isMissingVisitorKeyError(error)) {
+        const fallbackSelect = await supabase
+          .from("analytics_events")
+          .select("id, created_at")
+          .eq("provider_id", SITE_SESSION_PROVIDER_ID)
+          .order("created_at", { ascending: false });
+
+        if (fallbackSelect.error) {
+          logger.error("siteSessionAnalytics.get", "Failed to load site sessions with fallback schema", fallbackSelect.error);
+          return readLocalSessionEvents().sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+        }
+
+        return (fallbackSelect.data ?? []).map((entry) => ({
+          id: entry.id,
+          visitorKey: "unknown",
+          sessionId: entry.id,
+          timestamp: entry.created_at,
+        }));
+      }
+
       logger.error("siteSessionAnalytics.get", "Failed to load site sessions", error);
-      return [];
+      return readLocalSessionEvents().sort((a, b) => b.timestamp.localeCompare(a.timestamp));
     }
 
     return (data ?? []).map((entry) => {
@@ -134,4 +172,3 @@ export async function getSiteSessions(): Promise<SiteSessionRecord[]> {
 
   return readLocalSessionEvents().sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 }
-

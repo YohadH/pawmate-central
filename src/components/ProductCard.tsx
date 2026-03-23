@@ -37,7 +37,7 @@ const ProductCard = ({ image, title, description, price, slug }: ProductCardProp
         {price && <p className="font-display font-bold text-accent text-base mb-2">{price}</p>}
         <button
           onClick={handleAddToCart}
-          className="inline-block bg-cta text-cta-foreground px-4 py-1.5 rounded-lg text-xs font-display font-semibold hover:bg-cta/85 transition-colors"
+          className="inline-block rounded-lg bg-cta px-4 py-1.5 font-display text-[0.9rem] font-semibold text-cta-foreground transition-colors hover:bg-cta/85"
         >
           הוסף לעגלה 🐾
         </button>
@@ -47,3 +47,4 @@ const ProductCard = ({ image, title, description, price, slug }: ProductCardProp
 };
 
 export default ProductCard;
+

@@ -123,6 +123,8 @@ export type IconCardsBlock = GenericBlockBase<"icon_cards", {
     emoji: string;
     title: string;
     text: string;
+    buttonText?: string;
+    buttonLink?: string;
   }>;
 }>;
 
@@ -410,9 +412,9 @@ export function createGenericBlock(type: GenericBlockType): GenericBlock {
         title: "Cards section",
         subtitle: "Use these cards for dogs, values, testimonials, or highlights.",
         cards: [
-          { emoji: "🐾", title: "Card one", text: "Add supporting text here." },
-          { emoji: "✨", title: "Card two", text: "Add supporting text here." },
-          { emoji: "🦴", title: "Card three", text: "Add supporting text here." },
+          { emoji: "🐾", title: "Card one", text: "Add supporting text here.", buttonText: "", buttonLink: "/" },
+          { emoji: "✨", title: "Card two", text: "Add supporting text here.", buttonText: "", buttonLink: "/" },
+          { emoji: "🦴", title: "Card three", text: "Add supporting text here.", buttonText: "", buttonLink: "/" },
         ],
       });
     case "contact_form":

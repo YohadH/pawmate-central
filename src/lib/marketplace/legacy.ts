@@ -1160,6 +1160,10 @@ export async function getAnalytics(): Promise<AnalyticsEvent[]> {
 
 const ANALYTICS_VISITOR_KEY = "pawmate_analytics_visitor_key";
 
+function isMissingVisitorKeyError(error: { code?: string; message?: string } | null | undefined) {
+  return error?.code === "PGRST204" && error.message?.includes("visitor_key");
+}
+
 function getAnalyticsVisitorKey(): string {
   if (typeof window === "undefined") return "server-render";
 
@@ -1187,8 +1191,22 @@ export async function trackEvent(providerId: string, type: AnalyticsEvent["type"
       ignoreDuplicates: true,
     });
     if (error) {
-      logger.error("marketplace.trackEvent", "Failed to track analytics event", error);
-      throw error;
+      if (isMissingVisitorKeyError(error)) {
+        const fallbackInsert = await supabase.from("analytics_events").insert({
+          id: generateId(),
+          provider_id: providerId,
+          event_type: type,
+          created_at: new Date().toISOString(),
+        });
+
+        if (fallbackInsert.error) {
+          logger.error("marketplace.trackEvent", "Failed to track analytics event with fallback schema", fallbackInsert.error);
+          throw fallbackInsert.error;
+        }
+      } else {
+        logger.error("marketplace.trackEvent", "Failed to track analytics event", error);
+        throw error;
+      }
     }
     return;
   }

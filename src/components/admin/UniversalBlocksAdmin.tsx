@@ -609,10 +609,18 @@ function BlockEditor({
                       <label className={labelCls}>Card Text</label>
                       <textarea value={card.text} onChange={(event) => onChange({ ...block, props: { ...block.props, cards: block.props.cards.map((current, cardIndex) => cardIndex === index ? { ...current, text: event.target.value } : current) } })} className={`${inputCls} min-h-[90px]`} />
                     </div>
+                    <div>
+                      <label className={labelCls}>Button Text</label>
+                      <input value={card.buttonText || ""} onChange={(event) => onChange({ ...block, props: { ...block.props, cards: block.props.cards.map((current, cardIndex) => cardIndex === index ? { ...current, buttonText: event.target.value } : current) } })} className={inputCls} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Button Link</label>
+                      <input value={card.buttonLink || "/"} onChange={(event) => onChange({ ...block, props: { ...block.props, cards: block.props.cards.map((current, cardIndex) => cardIndex === index ? { ...current, buttonLink: event.target.value } : current) } })} className={inputCls} dir="ltr" />
+                    </div>
                   </div>
                 </div>
               ))}
-              <Button variant="outline" size="sm" onClick={() => onChange({ ...block, props: { ...block.props, cards: [...block.props.cards, { emoji: "🐾", title: "New card", text: "Add supporting text here." }] } })}>
+              <Button variant="outline" size="sm" onClick={() => onChange({ ...block, props: { ...block.props, cards: [...block.props.cards, { emoji: "🐾", title: "New card", text: "Add supporting text here.", buttonText: "", buttonLink: "/" }] } })}>
                 <Plus className="h-4 w-4" />
                 Add Card
               </Button>
@@ -1025,4 +1033,5 @@ export default function UniversalBlocksAdmin() {
     </div>
   );
 }
+
 
