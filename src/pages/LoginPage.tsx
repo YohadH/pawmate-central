@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { LogIn, PawPrint, UserPlus } from "lucide-react";
+import { PawPrint } from "lucide-react";
 import { toast } from "sonner";
 
 import Layout from "@/components/Layout";
@@ -142,8 +142,7 @@ const LoginPage = () => {
                 placeholder={getContent("login_password_label", "Password")}
               />
             </div>
-            <Button type="submit" variant="cta" className="w-full gap-2" disabled={submitting}>
-              {mode === "login" ? <LogIn className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
+            <Button type="submit" variant="cta" className="w-full" disabled={submitting}>
               {submitting
                 ? mode === "login"
                   ? "Signing in..."

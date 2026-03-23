@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import useEmblaCarousel from "embla-carousel-react";
-import { Code2, Columns2, Image as ImageIcon, Mail, MousePointer2, Newspaper, Package2, PanelTop, PawPrint, Sparkles } from "lucide-react";
+import { Code2, Columns2, Image as ImageIcon, Mail, Newspaper, Package2, PanelTop, PawPrint, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -375,7 +375,6 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                   {block.props.buttonText ? (
                     <Button variant="cta" size="lg" asChild>
                       <Link to={block.props.buttonLink || "/"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
-                        <MousePointer2 className="h-4 w-4" />
                         {block.props.buttonText}
                       </Link>
                     </Button>
@@ -448,11 +447,9 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                 <Button variant={block.props.variant} asChild>
                   <Link
                     to={block.props.href || "/"}
-                    className="flex-row-reverse"
                     style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}
                   >
                     {block.props.text}
-                    <PawPrint className="h-4 w-4" />
                   </Link>
                 </Button>
               </div>
@@ -489,7 +486,6 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                   <div className={`mb-4 mt-6 flex ${sharedAlign === "center" ? "justify-center" : sharedAlign === "right" ? "justify-end" : "justify-start"}`}>
                     <Button variant="outline" asChild>
                       <Link to={block.props.buttonLink || "/blog"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
-                        <MousePointer2 className="h-4 w-4" />
                         {block.props.buttonText}
                       </Link>
                     </Button>
@@ -529,7 +525,6 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                 <div className={`mt-6 flex ${sharedAlign === "center" ? "justify-center" : sharedAlign === "right" ? "justify-end" : "justify-start"}`}>
                   <Button variant="cta" asChild>
                     <Link to={block.props.buttonLink || "/"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
-                      <MousePointer2 className="h-4 w-4" />
                       {block.props.buttonText}
                     </Link>
                   </Button>
@@ -575,7 +570,6 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                         <div className={`mt-5 flex ${sharedAlign === "center" ? "justify-center" : sharedAlign === "right" ? "justify-end" : "justify-start"}`}>
                           <Button variant="outline" asChild>
                             <Link to={card.buttonLink || "/"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
-                              <MousePointer2 className="h-4 w-4" />
                               {card.buttonText}
                             </Link>
                           </Button>
@@ -670,7 +664,6 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                   <div className={`mb-4 mt-6 flex ${sharedAlign === "center" ? "justify-center" : sharedAlign === "right" ? "justify-end" : "justify-start"}`}>
                     <Button variant="cta" asChild>
                       <Link to={block.props.buttonLink || "/shop"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
-                        <MousePointer2 className="h-4 w-4" />
                         {block.props.buttonText}
                       </Link>
                     </Button>
@@ -714,7 +707,6 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                   <div className={`mb-4 mt-6 flex ${sharedAlign === "center" ? "justify-center" : sharedAlign === "right" ? "justify-end" : "justify-start"}`}>
                     <Button variant="cta" asChild>
                       <Link to={block.props.buttonLink || "/shop"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
-                        <MousePointer2 className="h-4 w-4" />
                         {block.props.buttonText}
                       </Link>
                     </Button>

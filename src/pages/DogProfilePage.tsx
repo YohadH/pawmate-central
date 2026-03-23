@@ -3,7 +3,7 @@ import Layout from "@/components/Layout";
 import ScrollReveal from "@/components/ScrollReveal";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Dog, Save, Plus, Trash2, PawPrint } from "lucide-react";
+import { Dog, Trash2, PawPrint } from "lucide-react";
 import {
   getDogProfiles, addDogProfile, updateDogProfile, deleteDogProfile,
   getBehaviorTags,
@@ -201,8 +201,7 @@ const DogProfilePage = () => {
                 </div>
 
                 <div className="flex gap-2 pt-2">
-                  <Button variant="cta" onClick={save} className="gap-1.5">
-                    <Save className="w-4 h-4" />
+                  <Button variant="cta" onClick={save}>
                     <EditableText contentKey="dog_save_btn" fallback="שמירה" as="span" />
                   </Button>
                   <Button variant="outline" onClick={cancel}>
@@ -214,8 +213,7 @@ const DogProfilePage = () => {
           ) : (
             <ScrollReveal>
               <div className="text-center">
-                <Button variant="cta" onClick={startNew} className="gap-2">
-                  <Plus className="w-5 h-5" />
+                <Button variant="cta" onClick={startNew}>
                   <EditableText contentKey="dog_add_btn" fallback="הוסיפו כלב חדש" as="span" />
                 </Button>
               </div>
@@ -229,3 +227,4 @@ const DogProfilePage = () => {
 };
 
 export default DogProfilePage;
+

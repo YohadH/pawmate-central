@@ -5,8 +5,8 @@ import ScrollReveal from "@/components/ScrollReveal";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
-  User, Save, PawPrint, ShoppingBag, Package, Pencil, Plus,
-  Truck, Clock, CheckCircle2, Dog, LogOut,
+  User, PawPrint, ShoppingBag, Package,
+  Truck, Clock, CheckCircle2, Dog,
 } from "lucide-react";
 import {
   getUserProfile, saveUserProfile, createUserProfile,
@@ -125,8 +125,7 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
               <h1 className="font-display font-bold text-3xl text-foreground">
                 {profile ? `שלום, ${profile.name}! 👋` : `שלום, ${user.username}! 👋`}
               </h1>
-              <Button variant="ghost" size="sm" onClick={handleLogout} className="mt-2 gap-1.5 text-muted-foreground">
-                <LogOut className="w-4 h-4" />
+              <Button variant="ghost" size="sm" onClick={handleLogout} className="mt-2 text-muted-foreground">
                 <EditableText contentKey="profile_logout_text" fallback="התנתקות" as="span" />
               </Button>
             </div>
@@ -170,8 +169,7 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
                   <div className="text-center py-8">
                     <User className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
                     <EditableText contentKey="profile_empty_profile" fallback="עדיין לא יצרתם פרופיל" as="p" className="text-muted-foreground mb-4" />
-                    <Button variant="cta" onClick={() => setEditingProfile(true)} className="gap-2">
-                      <Plus className="w-4 h-4" />
+                    <Button variant="cta" onClick={() => setEditingProfile(true)}>
                       <EditableText contentKey="profile_create_btn" fallback="יצירת פרופיל" as="span" />
                     </Button>
                   </div>
@@ -199,8 +197,7 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
                       </div>
                     </div>
                     <div className="flex gap-2 pt-2">
-                      <Button variant="cta" onClick={saveProfile} className="gap-1.5">
-                        <Save className="w-4 h-4" />שמירה
+                      <Button variant="cta" onClick={saveProfile}>שמירה
                       </Button>
                       {profile && (
                         <Button variant="outline" onClick={() => setEditingProfile(false)}>ביטול</Button>
@@ -211,9 +208,7 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
                   <div>
                     <div className="flex items-center justify-between mb-6">
                       <EditableText contentKey="profile_section_details" fallback="👤 הפרטים שלי" as="h2" className="font-display font-semibold text-xl text-foreground" />
-                      <Button variant="ghost" size="sm" onClick={() => { setDraft({ name: profile.name, email: profile.email, phone: profile.phone, city: profile.city }); setEditingProfile(true); }}>
-                        <Pencil className="w-4 h-4" />
-                        עריכה
+                      <Button variant="ghost" size="sm" onClick={() => { setDraft({ name: profile.name, email: profile.email, phone: profile.phone, city: profile.city }); setEditingProfile(true); }}>עריכה
                       </Button>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -255,16 +250,15 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <Dog className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
                     <EditableText contentKey="profile_empty_dogs" fallback="עדיין לא הוספתם כלבים לפרופיל" as="p" className="text-muted-foreground mb-4" />
-                    <Button variant="cta" asChild className="gap-2">
-                      <Link to="/dog-profile"><Plus className="w-4 h-4" /><EditableText contentKey="profile_add_dog_btn" fallback="הוסיפו כלב" as="span" /></Link>
+                    <Button variant="cta" asChild>`r`n                      <Link to="/dog-profile"><EditableText contentKey="profile_add_dog_btn" fallback="הוסיפו כלב" as="span" /></Link>
                     </Button>
                   </div>
                 ) : (
                   <>
                     <div className="flex items-center justify-between">
                       <EditableText contentKey="profile_section_dogs" fallback="🐕 הכלבים שלי" as="h2" className="font-display font-semibold text-xl text-foreground" />
-                      <Button variant="outline" size="sm" asChild className="gap-1.5">
-                        <Link to="/dog-profile"><Pencil className="w-3.5 h-3.5" />ניהול כלבים</Link>
+                      <Button variant="outline" size="sm" asChild>
+                        <Link to="/dog-profile">ניהול כלבים</Link>
                       </Button>
                     </div>
                     {dogs.map((dog) => (
@@ -316,8 +310,7 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <PawPrint className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
                     <EditableText contentKey="profile_empty_wishlist" fallback="עדיין לא שמרתם שירותים מועדפים" as="p" className="text-muted-foreground mb-4" />
-                    <Button variant="cta" asChild className="gap-2">
-                      <Link to="/services"><PawPrint className="w-4 h-4" />לדף השירותים</Link>
+                    <Button variant="cta" asChild>`r`n                      <Link to="/services">לדף השירותים</Link>
                     </Button>
                   </div>
                 ) : (
@@ -354,10 +347,8 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="gap-1.5"
                                 onClick={() => toggleWishlist(provider.id)}
                               >
-                                <PawPrint className="w-4 h-4" />
                                 הסרה מהמועדפים
                               </Button>
                             </div>
@@ -379,8 +370,7 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <ShoppingBag className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
                     <EditableText contentKey="profile_empty_orders" fallback="עדיין לא ביצעתם הזמנות" as="p" className="text-muted-foreground mb-4" />
-                    <Button variant="cta" asChild className="gap-2">
-                      <Link to="/shop"><ShoppingBag className="w-4 h-4" />לחנות</Link>
+                    <Button variant="cta" asChild>`r`n                      <Link to="/shop">לחנות</Link>
                     </Button>
                   </div>
                 ) : (
@@ -440,3 +430,6 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
 };
 
 export default UserProfilePage;
+
+
+
