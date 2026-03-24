@@ -18,6 +18,10 @@ interface AuthContextType {
     requiresConfirmation?: boolean;
     message?: string;
   }>;
+  signInWithGoogle: (redirectPath?: string) => Promise<{
+    success: boolean;
+    message?: string;
+  }>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
   isAdmin: boolean;
@@ -57,6 +61,38 @@ async function loadSupabaseProfile(userId: string, email: string): Promise<AuthU
   };
 }
 
+async function ensureSupabaseUserRecords(userId: string, email: string, metadata?: Record<string, unknown>) {
+  if (!supabase) return;
+
+  const username =
+    typeof metadata?.username === "string" && metadata.username.trim()
+      ? metadata.username.trim()
+      : typeof metadata?.first_name === "string" && metadata.first_name.trim()
+        ? metadata.first_name.trim()
+        : email.split("@")[0];
+
+  await supabase.from("profiles").upsert(
+    {
+      id: userId,
+      email,
+      username,
+      role: "user",
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "id" },
+  );
+
+  await supabase.from("user_profiles").upsert(
+    {
+      user_id: userId,
+      name: username,
+      email,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" },
+  );
+}
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
@@ -81,6 +117,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
 
+      await ensureSupabaseUserRecords(sessionUser.id, sessionUser.email, sessionUser.user_metadata);
       const authUser = await loadSupabaseProfile(sessionUser.id, sessionUser.email);
       if (!active) return;
       setUser(authUser);
@@ -97,7 +134,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
 
-      loadSupabaseProfile(nextUser.id, nextUser.email)
+      ensureSupabaseUserRecords(nextUser.id, nextUser.email, nextUser.user_metadata)
+        .then(() => loadSupabaseProfile(nextUser.id, nextUser.email))
         .then((authUser) => {
           if (!active) return;
           setUser(authUser);
@@ -153,6 +191,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           return false;
         }
 
+        await ensureSupabaseUserRecords(data.user.id, data.user.email, data.user.user_metadata);
         const authUser = await loadSupabaseProfile(data.user.id, data.user.email);
         setUser(authUser);
         return true;
@@ -184,9 +223,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           email: normalizedEmail,
           password,
           options: {
+            emailRedirectTo: new URL("/profile", window.location.origin).toString(),
             data: {
               username: normalizedFirstName,
               first_name: normalizedFirstName,
+              welcome_line: "ברוכים הבאים ללהקה של PAWMATE",
             },
           },
         });
@@ -197,11 +238,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
 
         if (data.user && data.session) {
-          await supabase.from("user_profiles").upsert({
-            user_id: data.user.id,
-            name: normalizedFirstName,
-            email: normalizedEmail,
-          });
+          await ensureSupabaseUserRecords(data.user.id, normalizedEmail, data.user.user_metadata);
 
           const authUser = await loadSupabaseProfile(data.user.id, normalizedEmail);
           setUser(authUser);
@@ -211,8 +248,42 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return {
           success: true,
           requiresConfirmation: true,
-          message: "Account created. Check your email to confirm your account.",
+          message: "החשבון נוצר. שלחנו לך מייל אישור כדי להצטרף ללהקה של PAWMATE.",
         };
+      },
+      signInWithGoogle: async (redirectPath = "/profile") => {
+        if (!isSupabaseConfigured || !supabase) {
+          return {
+            success: false,
+            message: "Google sign-in requires Supabase auth to be configured.",
+          };
+        }
+
+        const normalizedPath = redirectPath.startsWith("/") ? redirectPath : `/${redirectPath}`;
+        const redirectTo = new URL(normalizedPath, window.location.origin).toString();
+
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo,
+            skipBrowserRedirect: true,
+          },
+        });
+
+        if (error) {
+          logger.error("AuthContext.signInWithGoogle", "Failed to start Google OAuth", error);
+          return { success: false, message: error.message };
+        }
+
+        if (!data?.url) {
+          return {
+            success: false,
+            message: "Google sign-in is not available right now.",
+          };
+        }
+
+        window.location.assign(data.url);
+        return { success: true };
       },
       logout: async () => {
         if (!isSupabaseConfigured || !supabase) {

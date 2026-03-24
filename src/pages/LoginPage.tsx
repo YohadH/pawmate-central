@@ -19,7 +19,8 @@ const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const { login, signup } = useAuth();
+  const [socialSubmitting, setSocialSubmitting] = useState<"google" | "instagram" | null>(null);
+  const { login, signup, signInWithGoogle } = useAuth();
   const { getContent } = useCMS();
   const navigate = useNavigate();
   const location = useLocation();
@@ -35,18 +36,18 @@ const LoginPage = () => {
 
       if (result.success) {
         if (result.requiresConfirmation) {
-          toast.success(result.message || "Account created. Please confirm your email.");
+          toast.success(result.message || "החשבון נוצר. בדקו את המייל כדי לאשר את ההרשמה.");
           setMode("login");
           setPassword("");
           return;
         }
 
-        toast.success("Account created successfully.");
+        toast.success("ברוכים הבאים ללהקה של PAWMATE.");
         navigate(from, { replace: true });
         return;
       }
 
-      toast.error(result.message || "Could not create account.");
+      toast.error(result.message || "לא הצלחנו ליצור את החשבון.");
       return;
     }
 
@@ -60,6 +61,20 @@ const LoginPage = () => {
     }
 
     toast.error(getContent("login_error_msg", "Invalid email or password."));
+  };
+
+  const handleGoogleSignIn = async () => {
+    setSocialSubmitting("google");
+    const result = await signInWithGoogle(from);
+    setSocialSubmitting(null);
+
+    if (!result.success) {
+      toast.error(result.message || "ההתחברות עם Google לא זמינה כרגע.");
+    }
+  };
+
+  const handleInstagramSignIn = () => {
+    toast.info("התחברות עם Instagram תגיע בהמשך. כרגע אפשר להתחבר עם מייל וסיסמה או עם Google אחרי הפעלה ב-Supabase.");
   };
 
   return (
@@ -97,6 +112,24 @@ const LoginPage = () => {
           </div>
 
           <form onSubmit={handleSubmit} className="bg-card rounded-xl border border-border p-6 space-y-4">
+            <div className="space-y-3">
+              <Button type="button" variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={socialSubmitting !== null}>
+                {socialSubmitting === "google" ? "מתחברים ל-Google..." : "המשיכו עם Google"}
+              </Button>
+              <Button type="button" variant="outline" className="w-full" onClick={handleInstagramSignIn} disabled={socialSubmitting !== null}>
+                המשיכו עם Instagram (בקרוב)
+              </Button>
+            </div>
+
+            <div className="relative py-1">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-border" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                <span className="bg-card px-3">או</span>
+              </div>
+            </div>
+
             {mode === "signup" ? (
               <div>
                 <label className="block text-sm font-display font-medium text-foreground mb-1">First name</label>
