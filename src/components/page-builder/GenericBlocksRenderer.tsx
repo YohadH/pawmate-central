@@ -107,21 +107,31 @@ function blockPaddingClass(padding: GenericBlock["ui"]["padding"]): string {
   }
 }
 
-function heroPositionClass(position: "left" | "center" | "right"): string {
-  if (position === "center") return "justify-center";
-  if (position === "right") return "justify-end";
-  return "justify-start";
+function heroJustifyClass(position: GenericBlock extends infer T ? T extends { type: "hero_banner"; props: { textPosition: infer P } } ? P : never : never): string {
+  if (position === "top_left" || position === "center_left" || position === "bottom_left") return "justify-start";
+  if (position === "top_right" || position === "center_right" || position === "bottom_right") return "justify-end";
+  return "justify-center";
 }
 
-function heroContentClass(position: "left" | "center" | "right"): string {
-  if (position === "center") return "w-full max-w-lg text-center items-center";
-  if (position === "right") return "w-[18rem] max-w-full sm:w-full sm:max-w-lg text-right items-end";
-  return "w-[18rem] max-w-full sm:w-full sm:max-w-lg text-left items-start";
+function heroItemsClass(position: GenericBlock extends infer T ? T extends { type: "hero_banner"; props: { textPosition: infer P } } ? P : never : never): string {
+  if (position === "top_left" || position === "top_center" || position === "top_right") return "items-start";
+  if (position === "bottom_left" || position === "bottom_center" || position === "bottom_right") return "items-end";
+  return "items-center";
 }
 
-function heroTextAlignClass(position: "left" | "center" | "right"): string {
-  if (position === "center") return "text-center";
-  if (position === "right") return "text-right";
+function heroContentClass(position: GenericBlock extends infer T ? T extends { type: "hero_banner"; props: { textPosition: infer P } } ? P : never : never): string {
+  if (position === "top_center" || position === "center" || position === "bottom_center") {
+    return "w-full max-w-lg text-center items-center";
+  }
+  if (position === "top_right" || position === "center_right" || position === "bottom_right") {
+    return "w-[calc(100%-0.5rem)] max-w-full sm:w-full sm:max-w-lg text-right items-end";
+  }
+  return "w-[calc(100%-0.5rem)] max-w-full sm:w-full sm:max-w-lg text-left items-start";
+}
+
+function heroTextAlignClass(align: "left" | "center" | "right"): string {
+  if (align === "center") return "text-center";
+  if (align === "right") return "text-right";
   return "text-left";
 }
 
@@ -320,7 +330,8 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
               : block.props.heightPreset === "full"
                 ? "min-h-[100vh]"
                 : "min-h-[70vh]";
-          const positionClass = heroPositionClass(block.props.textPosition);
+          const justifyClass = heroJustifyClass(block.props.textPosition);
+          const itemsClass = heroItemsClass(block.props.textPosition);
           const contentClass = heroContentClass(block.props.textPosition);
 
           return (
@@ -338,15 +349,15 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                   <div className="h-full w-full bg-gradient-to-br from-accent/40 via-accent/20 to-foreground/20" />
                 )}
                 <div className={`absolute inset-0 ${
-                  block.props.textPosition === "center"
+                  block.props.textPosition === "top_center" || block.props.textPosition === "center" || block.props.textPosition === "bottom_center"
                     ? "bg-foreground/55"
-                    : block.props.textPosition === "right"
+                    : block.props.textPosition === "top_right" || block.props.textPosition === "center_right" || block.props.textPosition === "bottom_right"
                       ? "bg-gradient-to-r from-foreground/70 via-foreground/45 to-transparent"
                       : "bg-gradient-to-l from-foreground/70 via-foreground/45 to-transparent"
                 }`} />
               </div>
               <div
-                className={`relative container-main section-padding flex items-center ${positionClass} ${heightClass}`}
+                className={`relative container-main flex px-2 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20 ${itemsClass} ${justifyClass} ${heightClass}`}
                 style={{ direction: "ltr" }}
               >
                 <div className={`flex flex-col text-primary-foreground ${contentClass} ${blockPadding}`} style={surfaceStyle}>

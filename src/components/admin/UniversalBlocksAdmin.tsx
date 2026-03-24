@@ -351,10 +351,35 @@ function BlockEditor({
             </div>
             <div>
               <label className={labelCls}>Text Position</label>
-              <select value={block.props.textPosition} onChange={(event) => onChange({ ...block, props: { ...block.props, textPosition: event.target.value as "left" | "center" | "right" } })} className={inputCls}>
-                <option value="left">Left</option>
+              <select
+                value={block.props.textPosition}
+                onChange={(event) => onChange({
+                  ...block,
+                  props: {
+                    ...block.props,
+                    textPosition: event.target.value as
+                      | "top_left"
+                      | "top_center"
+                      | "top_right"
+                      | "center_left"
+                      | "center"
+                      | "center_right"
+                      | "bottom_left"
+                      | "bottom_center"
+                      | "bottom_right",
+                  },
+                })}
+                className={inputCls}
+              >
+                <option value="top_left">Top Left</option>
+                <option value="top_center">Top Center</option>
+                <option value="top_right">Top Right</option>
+                <option value="center_left">Center Left</option>
                 <option value="center">Center</option>
-                <option value="right">Right</option>
+                <option value="center_right">Center Right</option>
+                <option value="bottom_left">Bottom Left</option>
+                <option value="bottom_center">Bottom Center</option>
+                <option value="bottom_right">Bottom Right</option>
               </select>
             </div>
             <div>

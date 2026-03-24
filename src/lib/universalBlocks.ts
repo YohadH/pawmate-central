@@ -54,7 +54,16 @@ export type HeroBannerBlock = GenericBlockBase<"hero_banner", {
   imageUrl: string;
   imageAlt: string;
   heightPreset: "small" | "medium" | "full";
-  textPosition: "left" | "center" | "right";
+  textPosition:
+    | "top_left"
+    | "top_center"
+    | "top_right"
+    | "center_left"
+    | "center"
+    | "center_right"
+    | "bottom_left"
+    | "bottom_center"
+    | "bottom_right";
   imageFocusX: "left" | "center" | "right";
   imageFocusY: "top" | "center" | "bottom";
   desktopTextSize: "sm" | "md" | "lg" | "xl";
@@ -364,7 +373,7 @@ export function createGenericBlock(type: GenericBlockType): GenericBlock {
         imageUrl: "",
         imageAlt: "Hero image",
         heightPreset: "medium",
-        textPosition: "left",
+        textPosition: "center_left",
         imageFocusX: "center",
         imageFocusY: "center",
         desktopTextSize: "lg",
