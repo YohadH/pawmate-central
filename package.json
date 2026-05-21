@@ -13,6 +13,7 @@
         "test:watch": "vitest",
         "supabase:seed": "node scripts/seed-supabase-mock-data.mjs",
         "supabase:seed:content": "node scripts/seed-supabase-site-content.mjs",
+        "supabase:seed:services:list": "node scripts/seed-supabase-services-from-list.mjs",
         "supabase:check:site": "node scripts/check-site-data-flow.mjs"
     },
     "dependencies": {
