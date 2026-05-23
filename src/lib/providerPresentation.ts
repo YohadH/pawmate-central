@@ -14,12 +14,12 @@ export interface ProviderMainCategory {
 }
 
 export const providerMainCategories: ProviderMainCategory[] = [
-  { id: "training-behavior", label: "Training & Behavior" },
-  { id: "health-rehabilitation", label: "Health & Rehabilitation" },
-  { id: "boarding-hosting", label: "Boarding & Hosting" },
-  { id: "grooming-beauty", label: "Grooming & Beauty" },
-  { id: "sports-activities", label: "Sports & Activities" },
-  { id: "special-services", label: "Special Services" },
+  { id: "training-behavior", label: "אילוף והתנהגות" },
+  { id: "health-rehabilitation", label: "בריאות ושיקום" },
+  { id: "boarding-hosting", label: "פנסיון ואירוח" },
+  { id: "grooming-beauty", label: "טיפוח ויופי" },
+  { id: "sports-activities", label: "ספורט ופעילויות" },
+  { id: "special-services", label: "שירותים מיוחדים" },
 ];
 
 const mainCategoryKeywords: Record<ProviderMainCategoryId, string[]> = {
@@ -33,6 +33,14 @@ const mainCategoryKeywords: Record<ProviderMainCategoryId, string[]> = {
     "education",
     "course",
     "academy",
+    "אילוף",
+    "מאלף",
+    "מאלפת",
+    "התנהגות",
+    "גורים",
+    "כלבנות",
+    "קורס",
+    "לימודי",
   ],
   "health-rehabilitation": [
     "vet",
@@ -44,6 +52,14 @@ const mainCategoryKeywords: Record<ProviderMainCategoryId, string[]> = {
     "physiotherapy",
     "therapy",
     "clinic",
+    "וטרינר",
+    "וטרינרית",
+    "בריאות",
+    "שיקום",
+    "הידרותרפיה",
+    "פיזיותרפיה",
+    "מרפאה",
+    "טיפול",
   ],
   "boarding-hosting": [
     "boarding",
@@ -53,6 +69,12 @@ const mainCategoryKeywords: Record<ProviderMainCategoryId, string[]> = {
     "daycare",
     "home boarding",
     "sitting",
+    "פנסיון",
+    "אירוח",
+    "דוגיסיטר",
+    "מלון",
+    "ביתית",
+    "ביתי",
   ],
   "grooming-beauty": [
     "groomer",
@@ -62,6 +84,13 @@ const mainCategoryKeywords: Record<ProviderMainCategoryId, string[]> = {
     "bath",
     "haircut",
     "coat",
+    "טיפוח",
+    "מטפח",
+    "מטפחת",
+    "מספרה",
+    "רחצה",
+    "תספורת",
+    "ספא",
   ],
   "sports-activities": [
     "walker",
@@ -74,6 +103,13 @@ const mainCategoryKeywords: Record<ProviderMainCategoryId, string[]> = {
     "agility",
     "fitness",
     "hiking",
+    "דוג ווקר",
+    "טיול",
+    "טיולים",
+    "פעילות",
+    "ספורט",
+    "אג'יליטי",
+    "הליכה",
   ],
   "special-services": [
     "photographer",
@@ -84,33 +120,41 @@ const mainCategoryKeywords: Record<ProviderMainCategoryId, string[]> = {
     "nutrition",
     "additional",
     "special",
+    "צילום",
+    "צלם",
+    "צלמת",
+    "רילוקיישן",
+    "הסעה",
+    "הובלה",
+    "תזונה",
+    "מיוחד",
   ],
 };
 
 const knownSpecialtyLabels: Record<string, string> = {
-  anxious: "Anxiety",
-  dangerous: "Reactive Dogs",
-  grooming_anxious: "Anxious Grooming",
-  home_boarding: "Home Boarding",
-  large_breeds: "Large Breeds",
-  positive: "Positive Methods",
-  puppies: "Puppies",
-  rehabilitation: "Rehabilitation",
-  senior: "Senior Dogs",
-  small_breeds: "Small Breeds",
+  anxious: "חרדה",
+  dangerous: "כלבים ריאקטיביים",
+  grooming_anxious: "טיפוח לכלבים רגישים",
+  home_boarding: "אירוח ביתי",
+  large_breeds: "גזעים גדולים",
+  positive: "גישה חיובית",
+  puppies: "גורים",
+  rehabilitation: "שיקום",
+  senior: "כלבים מבוגרים",
+  small_breeds: "גזעים קטנים",
 };
 
 const knownSpecialtyPhrases: Record<string, string> = {
-  anxious: "dogs with anxiety",
-  dangerous: "reactive dogs",
-  grooming_anxious: "dogs who find grooming stressful",
-  home_boarding: "dogs who need a home-style stay",
-  large_breeds: "large-breed dogs",
-  positive: "dogs who need positive guidance",
-  puppies: "puppies",
-  rehabilitation: "dogs in rehabilitation",
-  senior: "senior dogs",
-  small_breeds: "small-breed dogs",
+  anxious: "כלבים רגישים או חרדתיים",
+  dangerous: "כלבים ריאקטיביים",
+  grooming_anxious: "כלבים שהטיפוח מלחיץ אותם",
+  home_boarding: "כלבים שצריכים אירוח ביתי ורגוע",
+  large_breeds: "כלבים מגזעים גדולים",
+  positive: "כלבים שזקוקים להכוונה חיובית",
+  puppies: "גורים",
+  rehabilitation: "כלבים בתהליך שיקום",
+  senior: "כלבים מבוגרים",
+  small_breeds: "כלבים מגזעים קטנים",
 };
 
 function normalize(value: string | undefined | null): string {
@@ -181,6 +225,10 @@ export function matchesProviderMainCategory(
   return resolveProviderMainCategory(provider, category, tags).id === selectedCategoryId;
 }
 
+export function providerMainCategoryContentKey(categoryId: ProviderMainCategoryId): string {
+  return `services_main_category_${categoryId}`;
+}
+
 export function getSpecialtyLabel(tag: ProfessionalTag): string {
   return knownSpecialtyLabels[tag.id] || knownSpecialtyLabels[tag.slug] || tag.name;
 }
@@ -242,29 +290,29 @@ export function getProviderPersonalSentence(
   switch (mainCategory.id) {
     case "training-behavior":
       return specialty
-        ? `I mainly help ${specialty} build calmer everyday habits at their own pace.`
-        : "I focus on calm, patient guidance that helps dogs and their people understand each other better.";
+        ? `הגישה שלי מתמקדת ב${specialty}, עם תהליך רגוע וסבלני בקצב שמתאים לכלב.`
+        : "הגישה שלי רגועה וסבלנית, כדי לעזור לכלב ולאנשים שלו להבין אחד את השני טוב יותר.";
     case "health-rehabilitation":
       return specialty
-        ? `I work gently with ${specialty} and offer steady, reassuring care.`
-        : "I support dogs with careful attention, clear communication and a gentle clinical approach.";
+        ? `אני מלווה ${specialty} בעדינות, עם תשומת לב ותחושת ביטחון לאורך הדרך.`
+        : "אני נותן לכל כלב ליווי עדין וברור, עם תשומת לב מלאה לצרכים הבריאותיים שלו.";
     case "boarding-hosting":
       return specialty
-        ? `I host ${specialty} in a steady, home-like routine that helps them feel secure.`
-        : "I create a quiet, cared-for stay where dogs can settle in and feel looked after.";
+        ? `השהות מתאימה במיוחד ל${specialty}, עם שגרה יציבה וביתית שעוזרת להם להרגיש בטוחים.`
+        : "השהות בנויה סביב שגרה רגועה וביתית, כדי שכלב יוכל להרגיש שמור ומטופל.";
     case "grooming-beauty":
       return specialty
-        ? `I take extra time with ${specialty} so grooming feels slower, softer and less stressful.`
-        : "I keep grooming calm and considerate, with attention to each dog's comfort.";
+        ? `הטיפוח נעשה לאט ובעדינות עבור ${specialty}, כדי שהחוויה תהיה פחות מלחיצה.`
+        : "הטיפוח נעשה בקצב רגוע ומתחשב, עם תשומת לב לנוחות של כל כלב.";
     case "sports-activities":
       return specialty
-        ? `I give ${specialty} thoughtful movement, structure and positive outdoor time.`
-        : "I help dogs get healthy movement, stimulation and a steady routine outside the home.";
+        ? `הפעילות מותאמת ל${specialty}, עם תנועה בריאה, מבנה וזמן חוץ חיובי.`
+        : "אני עוזר לכלבים לקבל תנועה בריאה, גירוי נכון ושגרה טובה מחוץ לבית.";
     case "special-services":
     default:
       return specialty
-        ? `I offer focused support for ${specialty} with a personal, detail-oriented approach.`
-        : "I offer a thoughtful service built around the dog's personality, comfort and real needs.";
+        ? `השירות מותאם ל${specialty}, עם יחס אישי ותשומת לב לפרטים הקטנים.`
+        : "השירות מותאם לאופי של הכלב, לנוחות שלו ולמה שהוא באמת צריך.";
   }
 }
 

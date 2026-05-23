@@ -21,6 +21,7 @@ import {
   getProviderPersonalSentence,
   getProviderTags,
   matchesProviderMainCategory,
+  providerMainCategoryContentKey,
   providerMainCategories,
   resolveProviderMainCategory,
 } from "@/lib/providerPresentation";
@@ -105,6 +106,17 @@ const ServicesPage = () => {
   }, [searchQuery, selectedMainCategory, uniqueCategories, uniqueProviders, uniqueTags]);
 
   const hasFilters = Boolean(selectedMainCategory || searchQuery.trim());
+  const heroImage = getContent("services_banner_image", defaultServicesHero);
+  const pageTitle = getContent("services_listing_title", "מצאו את האדם הנכון לכלב שלכם");
+  const pageSubtitle = getContent(
+    "services_listing_subtitle",
+    "כל כלב הוא עולם אחר. PAWMATE עוזרת לחבר בעלי כלבים עם נותני שירות לפי ניסיון, אישיות והתאמה אמיתית - לא רק לפי מיקום.",
+  );
+  const resultCountText = `${filteredProviders.length} ${
+    filteredProviders.length === 1
+      ? getContent("services_results_count_singular", "איש מקצוע אמין")
+      : getContent("services_results_count_plural", "אנשי מקצוע אמינים")
+  }`;
 
   const clearFilters = () => {
     setSelectedMainCategory("");
@@ -116,15 +128,15 @@ const ServicesPage = () => {
     <Layout>
       <PageZoneRenderer pageId="services" zone="before" />
       <SEOHead
-        title="Service Providers"
-        description="Find dog service providers through PAWMATE by experience, personality and compatibility."
+        title={getContent("services_seo_title", "נותני שירות לכלבים")}
+        description={getContent("services_seo_description", "מצאו נותני שירות לכלבים לפי ניסיון, אישיות והתאמה אמיתית דרך PAWMATE.")}
         canonical="/services"
       />
 
-      <section className="relative overflow-hidden border-b border-border bg-card/40" dir="ltr">
+      <section className="relative overflow-hidden border-b border-border bg-card/40" dir="rtl">
         <div className="absolute inset-0">
-          <img src={defaultServicesHero} alt="" className="h-full w-full object-cover opacity-[0.18]" />
-          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/92 to-background/65" />
+          <img src={heroImage} alt="" className="h-full w-full object-cover opacity-[0.18]" />
+          <div className="absolute inset-0 bg-gradient-to-l from-background via-background/92 to-background/65" />
         </div>
 
         <div className="relative container-main px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
@@ -132,50 +144,47 @@ const ServicesPage = () => {
             <div className="max-w-3xl">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-card/85 px-3 py-1.5 text-sm font-medium text-primary shadow-sm">
                 <Sparkles className="h-4 w-4" />
-                Curated dog professionals
+                {getContent("services_page_badge", "אנשי מקצוע שנבחרו בקפידה")}
               </div>
               <h1 className="max-w-2xl font-display text-4xl font-bold leading-tight text-foreground sm:text-5xl">
-                Find the right person for your dog
+                {pageTitle}
               </h1>
               <p className="mt-5 max-w-2xl text-lg leading-8 text-muted-foreground">
-                Every dog is different. PAWMATE helps connect dog owners with service providers based on experience,
-                personality and real compatibility — not just location.
+                {pageSubtitle}
               </p>
             </div>
           </ScrollReveal>
         </div>
       </section>
 
-      <section className="px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-16" dir="ltr">
+      <section className="px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-16" dir="rtl">
         <div className="container-main">
           <ScrollReveal>
             <div className="mb-10 rounded-2xl border border-border bg-card/90 p-4 shadow-sm sm:p-5">
               <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px_auto] lg:items-center">
                 <label className="relative block">
-                  <span className="sr-only">Search providers</span>
-                  <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+                  <span className="sr-only">חיפוש נותני שירות</span>
+                  <Search className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                   <input
-                    dir="ltr"
                     ref={searchInputRef}
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder="Search by name, specialty or approach"
-                    className="h-12 w-full rounded-xl border border-input bg-background py-3 pl-12 pr-4 text-left text-base text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/25"
+                    placeholder={getContent("services_search_placeholder", "חיפוש לפי שם, התמחות או גישה")}
+                    className="h-12 w-full rounded-xl border border-input bg-background py-3 pl-4 pr-12 text-base text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/25"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="sr-only">Main category</span>
+                  <span className="sr-only">קטגוריה ראשית</span>
                   <select
-                    dir="ltr"
                     value={selectedMainCategory}
                     onChange={(event) => setSelectedMainCategory(event.target.value)}
-                    className="h-12 w-full rounded-xl border border-input bg-background px-4 text-left text-base text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/25"
+                    className="h-12 w-full rounded-xl border border-input bg-background px-4 text-base text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/25"
                   >
-                    <option value="">All main categories</option>
+                    <option value="">{getContent("services_all_categories_label", "כל הקטגוריות הראשיות")}</option>
                     {providerMainCategories.map((category) => (
                       <option key={category.id} value={category.id}>
-                        {category.label}
+                        {getContent(providerMainCategoryContentKey(category.id), category.label)}
                       </option>
                     ))}
                   </select>
@@ -184,7 +193,7 @@ const ServicesPage = () => {
                 {hasFilters && (
                   <Button type="button" variant="ghost" onClick={clearFilters} className="h-12 justify-center px-4 text-muted-foreground">
                     <X className="h-4 w-4" />
-                    Clear
+                    {getContent("services_filter_clear", "ניקוי")}
                   </Button>
                 )}
               </div>
@@ -193,13 +202,16 @@ const ServicesPage = () => {
 
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-sm font-medium uppercase tracking-[0.12em] text-primary">Service Providers</p>
+              <p className="text-sm font-medium text-primary">{getContent("services_results_label", "נותני שירות")}</p>
               <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">
-                {filteredProviders.length} trusted {filteredProviders.length === 1 ? "professional" : "professionals"}
+                {resultCountText}
               </h2>
             </div>
             <p className="max-w-md text-sm leading-6 text-muted-foreground">
-              Browse with compatibility in mind: who they help, how they work, and what kind of dog they may fit.
+              {getContent(
+                "services_results_description",
+                "חפשו מתוך מחשבה על התאמה: למי הם עוזרים, איך הם עובדים, ואיזה כלב יכול להרגיש איתם בבית.",
+              )}
             </p>
           </div>
 
@@ -215,7 +227,7 @@ const ServicesPage = () => {
             <ScrollReveal>
               <div className="rounded-2xl border border-dashed border-border bg-card/70 px-6 py-14 text-center">
                 <p className="font-display text-lg text-muted-foreground">
-                  {getContent("services_empty_state", "No matching providers found. Try a broader search or category.")}
+                  {getContent("services_empty_state", "לא נמצאו נותני שירות מתאימים. נסו חיפוש רחב יותר או קטגוריה אחרת.")}
                 </p>
               </div>
             </ScrollReveal>

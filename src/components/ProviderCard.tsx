@@ -8,8 +8,10 @@ import {
   getProviderPersonalSentence,
   getProviderTags,
   getSpecialtyLabel,
+  providerMainCategoryContentKey,
   resolveProviderMainCategory,
 } from "@/lib/providerPresentation";
+import { useCMS } from "@/contexts/CMSContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 
 interface ProviderCardProps {
@@ -21,6 +23,7 @@ interface ProviderCardProps {
 }
 
 const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: ProviderCardProps) => {
+  const { getContent } = useCMS();
   const [imageLoaded, setImageLoaded] = useState(false);
   const category = categories.find((current) => current.id === provider.categoryId);
   const providerTags = useMemo(() => getProviderTags(provider, tags), [provider, tags]);
@@ -28,6 +31,7 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
     () => resolveProviderMainCategory(provider, category, tags),
     [category, provider, tags],
   );
+  const mainCategoryLabel = getContent(providerMainCategoryContentKey(mainCategory.id), mainCategory.label);
   const personalSentence = getProviderPersonalSentence(provider, mainCategory, providerTags);
   const learningInstitution = getProviderLearningInstitution(provider);
   const isFeatured = provider.isFeatured || provider.features?.highlighted_card?.enabled;
@@ -51,7 +55,7 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
       className={`group relative flex h-full flex-col rounded-2xl border bg-card p-3 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
         isFeatured ? "border-cta/60 ring-2 ring-cta/15" : "border-border"
       }`}
-      dir="ltr"
+      dir="rtl"
     >
       <Link to={`/services/${provider.slug}`} className="flex h-full flex-col rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
         <div className="relative overflow-hidden rounded-xl bg-muted">
@@ -82,7 +86,7 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
           {isFeatured && (
             <div className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-cta px-3 py-1.5 text-xs font-semibold text-cta-foreground shadow-sm">
               <Sparkles className="h-3.5 w-3.5" />
-              Curated
+              {getContent("services_card_featured_label", "נבחר בקפידה")}
             </div>
           )}
         </div>
@@ -93,15 +97,15 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
               <h3 className="min-w-0 font-display text-xl font-semibold leading-tight text-foreground" dir="auto">
                 {provider.name}
               </h3>
-              {provider.isVerified && <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-label="Verified provider" />}
+              {provider.isVerified && <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-label="נותן שירות מאומת" />}
             </div>
-            <p className="text-sm font-medium text-primary">{mainCategory.label}</p>
+            <p className="text-sm font-medium text-primary">{mainCategoryLabel}</p>
           </div>
 
           {matchScore !== undefined && (
             <div className="mb-4 rounded-xl border border-accent/25 bg-accent/10 p-3">
               <div className="mb-2 flex items-center justify-between gap-3">
-                <span className="text-xs font-semibold text-foreground">Potential match</span>
+                <span className="text-xs font-semibold text-foreground">{getContent("services_match_label", "התאמה אפשרית")}</span>
                 <span className="text-sm font-bold text-primary">{matchScore}%</span>
               </div>
               <div className="mb-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -139,7 +143,7 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
           {learningInstitution && (
             <p className="mb-4 inline-flex items-center gap-1.5 text-xs text-muted-foreground" dir="auto">
               <GraduationCap className="h-3.5 w-3.5 text-primary" />
-              Studied at: {learningInstitution}
+              {getContent("services_card_studied_at", "למד/ה ב:")} {learningInstitution}
             </p>
           )}
 
@@ -151,7 +155,7 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
               </p>
             )}
             <span className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--button-type-1-border)] bg-[var(--button-type-1-bg)] px-4 py-3 text-sm font-semibold text-[var(--button-type-1-text)] shadow-sm transition-colors group-hover:bg-[var(--button-type-1-hover)]">
-              Get to Know Them
+              {getContent("services_card_cta", "להכיר מקרוב")}
               <ArrowUpLeft className="h-4 w-4" />
             </span>
           </div>
@@ -163,7 +167,7 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
         className={`absolute left-6 top-6 z-10 rounded-full p-2.5 shadow-sm backdrop-blur transition-colors ${
           wishlisted ? "bg-accent text-accent-foreground" : "bg-card/90 text-muted-foreground hover:bg-card hover:text-foreground"
         }`}
-        aria-label={wishlisted ? "Remove from favorites" : "Add to favorites"}
+        aria-label={wishlisted ? "הסרה ממועדפים" : "הוספה למועדפים"}
       >
         <PawPrint className="h-4 w-4" />
       </button>

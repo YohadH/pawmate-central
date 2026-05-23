@@ -65,9 +65,29 @@ const contentByPage: { page: string; icon: string; sections: ContentSection[] }[
   {
     page: "שירותים", icon: "🔍",
     sections: [
-      { key: "services_page_title", label: "כותרת דף שירותים", type: "text", fallback: "מדריך השירותים 🔍" },
-      { key: "services_page_subtitle", label: "תת כותרת דף שירותים", type: "text", fallback: "מצאו את אנשי המקצוע הטובים ביותר לכלב שלכם" },
-      { key: "services_empty_state", label: "הודעה כשאין תוצאות", type: "text", fallback: "🐾 לא נמצאו תוצאות. נסו לשנות את הסינון." },
+      { key: "services_listing_title", label: "כותרת דף נותני שירות", type: "text", fallback: "מצאו את האדם הנכון לכלב שלכם" },
+      { key: "services_listing_subtitle", label: "תת כותרת דף נותני שירות", type: "textarea", fallback: "כל כלב הוא עולם אחר. PAWMATE עוזרת לחבר בעלי כלבים עם נותני שירות לפי ניסיון, אישיות והתאמה אמיתית - לא רק לפי מיקום." },
+      { key: "services_page_badge", label: "תגית מעל הכותרת", type: "text", fallback: "אנשי מקצוע שנבחרו בקפידה" },
+      { key: "services_search_placeholder", label: "טקסט בשורת החיפוש", type: "text", fallback: "חיפוש לפי שם, התמחות או גישה" },
+      { key: "services_all_categories_label", label: "אפשרות כל הקטגוריות", type: "text", fallback: "כל הקטגוריות הראשיות" },
+      { key: "services_filter_clear", label: "כפתור ניקוי סינון", type: "text", fallback: "ניקוי" },
+      { key: "services_results_label", label: "כותרת אזור תוצאות", type: "text", fallback: "נותני שירות" },
+      { key: "services_results_count_singular", label: "ספירת תוצאות - יחיד", type: "text", fallback: "איש מקצוע אמין" },
+      { key: "services_results_count_plural", label: "ספירת תוצאות - רבים", type: "text", fallback: "אנשי מקצוע אמינים" },
+      { key: "services_results_description", label: "טקסט ליד התוצאות", type: "textarea", fallback: "חפשו מתוך מחשבה על התאמה: למי הם עוזרים, איך הם עובדים, ואיזה כלב יכול להרגיש איתם בבית." },
+      { key: "services_empty_state", label: "הודעה כשאין תוצאות", type: "text", fallback: "לא נמצאו נותני שירות מתאימים. נסו חיפוש רחב יותר או קטגוריה אחרת." },
+      { key: "services_card_featured_label", label: "תגית כרטיס מודגש", type: "text", fallback: "נבחר בקפידה" },
+      { key: "services_match_label", label: "כותרת התאמה בכרטיס", type: "text", fallback: "התאמה אפשרית" },
+      { key: "services_card_studied_at", label: "תווית מוסד לימודים בכרטיס", type: "text", fallback: "למד/ה ב:" },
+      { key: "services_card_cta", label: "כפתור בכרטיס נותן שירות", type: "text", fallback: "להכיר מקרוב" },
+      { key: "services_main_category_training-behavior", label: "קטגוריה ראשית: אילוף והתנהגות", type: "text", fallback: "אילוף והתנהגות" },
+      { key: "services_main_category_health-rehabilitation", label: "קטגוריה ראשית: בריאות ושיקום", type: "text", fallback: "בריאות ושיקום" },
+      { key: "services_main_category_boarding-hosting", label: "קטגוריה ראשית: פנסיון ואירוח", type: "text", fallback: "פנסיון ואירוח" },
+      { key: "services_main_category_grooming-beauty", label: "קטגוריה ראשית: טיפוח ויופי", type: "text", fallback: "טיפוח ויופי" },
+      { key: "services_main_category_sports-activities", label: "קטגוריה ראשית: ספורט ופעילויות", type: "text", fallback: "ספורט ופעילויות" },
+      { key: "services_main_category_special-services", label: "קטגוריה ראשית: שירותים מיוחדים", type: "text", fallback: "שירותים מיוחדים" },
+      { key: "services_seo_title", label: "SEO כותרת", type: "text", fallback: "נותני שירות לכלבים" },
+      { key: "services_seo_description", label: "SEO תיאור", type: "textarea", fallback: "מצאו נותני שירות לכלבים לפי ניסיון, אישיות והתאמה אמיתית דרך PAWMATE." },
       { key: "min_match_percentage", label: "אחוז התאמה מינימלי להמלצות (0-100)", type: "text", fallback: "0" },
     ],
   },
@@ -276,12 +296,17 @@ export const ContentTab = () => {
 // ══════════════════════════════════════════════
 // PRODUCTS TAB
 // ══════════════════════════════════════════════
-const emptyProduct: Omit<Product, "reviews"> = { image: "", title: "", description: "", price: "", slug: "", category: "", longDescription: "", features: [] };
+type ProductDraft = Omit<Product, "features" | "reviews"> & {
+  features: string[] | string;
+  reviews?: Product["reviews"];
+};
+
+const emptyProduct: ProductDraft = { image: "", title: "", description: "", price: "", slug: "", category: "", longDescription: "", features: [] };
 
 export const ProductsTab = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState<any>(emptyProduct);
+  const [draft, setDraft] = useState<ProductDraft>(emptyProduct);
   const [isNew, setIsNew] = useState(false);
 
   useEffect(() => { getProducts().then(setProducts); }, []);
@@ -384,7 +409,7 @@ const htmlToContentBlocks = (html: string): string[] =>
 export const BlogTab = () => {
   const [articles, setArticles] = useState<BlogArticle[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState<any>(emptyArticle);
+  const [draft, setDraft] = useState<BlogArticle>(emptyArticle);
   const [isNew, setIsNew] = useState(false);
   const { getContent, setContent } = useCMS();
   const [homepageSlugs, setHomepageSlugs] = useState<string[]>([]);
