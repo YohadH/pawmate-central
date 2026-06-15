@@ -13,6 +13,7 @@ const defaultQuickLinks = [
 const defaultInfoLinks = [
   { label: "אודות", path: "/about" },
   { label: "צור קשר", path: "/contact" },
+  { label: "מידע לחירום", path: "/emergency" },
 ];
 
 const defaultComingSoon = [

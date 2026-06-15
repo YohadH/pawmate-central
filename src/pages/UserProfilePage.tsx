@@ -276,11 +276,11 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
                             </p>
                           </div>
                         </div>
-                        {dog.behaviorIssues.length > 0 && (
+                        {(dog.behaviorIssues?.length ?? 0) > 0 && (
                           <div>
                             <p className="text-xs text-muted-foreground mb-1.5">בעיות התנהגות:</p>
                             <div className="flex flex-wrap gap-1.5">
-                              {dog.behaviorIssues.map((issueId) => {
+                              {(dog.behaviorIssues ?? []).map((issueId) => {
                                 const tag = behaviorTags.find((t) => t.id === issueId);
                                 return tag ? (
                                   <span key={issueId} className="bg-secondary/30 text-foreground text-xs px-2.5 py-1 rounded-full">

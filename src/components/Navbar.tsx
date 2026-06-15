@@ -68,6 +68,12 @@ const Navbar = () => {
         </div>
 
         <div className="hidden items-center gap-1 md:flex">
+          <Link
+            to="/join-as-provider"
+            className="mx-1 rounded-full border border-[hsl(var(--warm-brown))]/25 bg-[hsl(var(--sage))] px-4 py-2 text-sm font-medium text-[hsl(var(--warm-brown))] transition-colors hover:bg-[hsl(var(--warm-brown))] hover:text-[hsl(var(--cream))]"
+          >
+            הצטרפו כספק
+          </Link>
           <Link to={favoritesLink} className={iconButtonClass} title="מועדפים">
             <PawPrint className="h-5 w-5" />
             {totalWishlist > 0 && (
@@ -132,6 +138,13 @@ const Navbar = () => {
               {item.label}
             </Link>
           ))}
+          <Link
+            to="/join-as-provider"
+            onClick={() => setMobileOpen(false)}
+            className="mt-2 block rounded-full border border-[hsl(var(--warm-brown))]/25 bg-[hsl(var(--sage))] px-4 py-2 text-center text-sm font-medium text-[hsl(var(--warm-brown))]"
+          >
+            הצטרפו כספק
+          </Link>
         </div>
       )}
     </nav>

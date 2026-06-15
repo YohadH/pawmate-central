@@ -59,9 +59,37 @@ const emptyProvider: Omit<MarketplaceProvider, "id" | "createdAt"> = {
   instagramEmbed: "",
   youtubeEmbed: "",
   recommendedOrder: 0,
+  accepts_dog_sizes: [],
+  accepts_energy_levels: [],
+  accepts_reactivity_levels: [],
+  accepts_aggression: false,
+  accepts_puppies: false,
+  accepts_unneutered: false,
+  accepts_anxious_dogs: false,
+  avoids_dog_types: [],
 };
 
 const regions = ["מרכז", "צפון", "דרום", "ירושלים", "השרון"];
+
+// Dog-matching enum options (Hebrew labels for admin UI)
+const dogSizeOptions: { value: "small" | "medium" | "large" | "giant"; label: string }[] = [
+  { value: "small", label: "קטן" },
+  { value: "medium", label: "בינוני" },
+  { value: "large", label: "גדול" },
+  { value: "giant", label: "ענק" },
+];
+const energyLevelOptions: { value: "low" | "medium" | "high" | "very_high"; label: string }[] = [
+  { value: "low", label: "נמוכה" },
+  { value: "medium", label: "בינונית" },
+  { value: "high", label: "גבוהה" },
+  { value: "very_high", label: "גבוהה מאוד" },
+];
+const reactivityLevelOptions: { value: "calm" | "mild" | "moderate" | "high"; label: string }[] = [
+  { value: "calm", label: "רגוע" },
+  { value: "mild", label: "קל" },
+  { value: "moderate", label: "בינוני" },
+  { value: "high", label: "גבוה" },
+];
 const planOptions = [
   { key: "pilot-free", label: "Pilot Free" },
   { key: "starter", label: "Starter" },
@@ -126,6 +154,14 @@ const ProvidersAdmin = () => {
     const features = { ...draft.features };
     features[featureId] = { featureId, enabled: !features[featureId]?.enabled };
     setDraft({ ...draft, features });
+  };
+
+  const toggleAcceptValue = <T extends string>(field: "accepts_dog_sizes" | "accepts_energy_levels" | "accepts_reactivity_levels", value: T) => {
+    const current: T[] = (draft[field] as T[]) || [];
+    setDraft({
+      ...draft,
+      [field]: current.includes(value) ? current.filter((v) => v !== value) : [...current, value],
+    });
   };
 
   const save = async () => {
@@ -325,6 +361,69 @@ const ProvidersAdmin = () => {
             <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={draft.hideAvailability ?? true} onCheckedChange={(value) => setDraft({ ...draft, hideAvailability: value })} /><span className="text-xs font-medium text-foreground">הסתר זמינות</span></label>
             <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={draft.featureAccess?.showPublicContactName !== false} onCheckedChange={(value) => setDraft({ ...draft, featureAccess: { ...(draft.featureAccess || {}), showPublicContactName: value } })} /><span className="text-xs font-medium text-foreground">הצג שם איש קשר</span></label>
             <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={draft.featureAccess?.showPublicProfileImage !== false} onCheckedChange={(value) => setDraft({ ...draft, featureAccess: { ...(draft.featureAccess || {}), showPublicProfileImage: value } })} /><span className="text-xs font-medium text-foreground">הצג תמונת בעל העסק</span></label>
+          </div>
+
+          <div className="rounded-xl border border-border bg-background p-4 space-y-4">
+            <h5 className="font-display font-medium text-foreground">התאמה לכלבים</h5>
+
+            <div>
+              <label className={labelCls}>מקבל גדלים</label>
+              <div className="flex flex-wrap gap-2">
+                {dogSizeOptions.map((option) => {
+                  const active = (draft.accepts_dog_sizes || []).includes(option.value);
+                  return (
+                    <button key={option.value} type="button" onClick={() => toggleAcceptValue("accepts_dog_sizes", option.value)} className={`rounded-full px-3 py-1 text-xs font-medium ${active ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground hover:bg-secondary/40"}`}>
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className={labelCls}>מקבל רמות אנרגיה</label>
+              <div className="flex flex-wrap gap-2">
+                {energyLevelOptions.map((option) => {
+                  const active = (draft.accepts_energy_levels || []).includes(option.value);
+                  return (
+                    <button key={option.value} type="button" onClick={() => toggleAcceptValue("accepts_energy_levels", option.value)} className={`rounded-full px-3 py-1 text-xs font-medium ${active ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground hover:bg-secondary/40"}`}>
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className={labelCls}>מקבל רמות ריאקטיביות</label>
+              <div className="flex flex-wrap gap-2">
+                {reactivityLevelOptions.map((option) => {
+                  const active = (draft.accepts_reactivity_levels || []).includes(option.value);
+                  return (
+                    <button key={option.value} type="button" onClick={() => toggleAcceptValue("accepts_reactivity_levels", option.value)} className={`rounded-full px-3 py-1 text-xs font-medium ${active ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground hover:bg-secondary/40"}`}>
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={!!draft.accepts_aggression} onCheckedChange={(value) => setDraft({ ...draft, accepts_aggression: value })} /><span className="text-xs font-medium text-foreground">מקבל כלבים תוקפניים</span></label>
+              <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={!!draft.accepts_puppies} onCheckedChange={(value) => setDraft({ ...draft, accepts_puppies: value })} /><span className="text-xs font-medium text-foreground">מקבל גורים</span></label>
+              <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={!!draft.accepts_unneutered} onCheckedChange={(value) => setDraft({ ...draft, accepts_unneutered: value })} /><span className="text-xs font-medium text-foreground">מקבל לא מסורסים/מעוקרים</span></label>
+              <label className="flex items-center gap-2 rounded-lg border border-border bg-background p-3"><Switch checked={!!draft.accepts_anxious_dogs} onCheckedChange={(value) => setDraft({ ...draft, accepts_anxious_dogs: value })} /><span className="text-xs font-medium text-foreground">מקבל כלבים חרדתיים</span></label>
+            </div>
+
+            <div>
+              <label className={labelCls}>סוגי כלבים שאינו מקבל (שורה לכל סוג)</label>
+              <textarea
+                value={Array.isArray(draft.avoids_dog_types) ? draft.avoids_dog_types.join("\n") : (draft.avoids_dog_types || "")}
+                onChange={(e) => setDraft({ ...draft, avoids_dog_types: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean) })}
+                className={`${inputCls} min-h-[60px]`}
+                placeholder="לדוגמה: לא מתאים לכלבים גדולים מאוד"
+              />
+            </div>
           </div>
 
           <div>

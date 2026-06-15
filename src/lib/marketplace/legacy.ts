@@ -120,19 +120,49 @@ export interface MarketplaceProvider {
   youtubeEmbed?: string;
   recommendedOrder?: number;
   createdAt: string;
+  // Matching: what this provider accepts
+  accepts_dog_sizes?: ("small" | "medium" | "large" | "giant")[];
+  accepts_energy_levels?: ("low" | "medium" | "high" | "very_high")[];
+  accepts_reactivity_levels?: ("calm" | "mild" | "moderate" | "high")[];
+  accepts_aggression?: boolean;
+  accepts_puppies?: boolean;
+  accepts_unneutered?: boolean;
+  accepts_anxious_dogs?: boolean;
+  avoids_dog_types?: string[];   // free text, e.g. "not suitable for very large dogs"
+}
+
+export interface MatchResult {
+  provider_id: string;
+  dog_profile_id: string;
+  score: number;
+  reasons: string[];
+  warnings: string[];
+  recommended_next_action?: string;
 }
 
 export interface DogProfile {
   id: string;
   dogName: string;
   breed: string;
+  mixedOrUnknown?: boolean;
   age: string;
   size: "small" | "medium" | "large" | "giant";
-  behaviorIssues: string[];
+  weight?: number;
   city?: string;
   region?: string;
   ownerName?: string;
   createdAt: string;
+  // Extended matching fields (from PRODUCT-SPEC.md)
+  energy_level?: "low" | "medium" | "high" | "very_high";
+  sleep_place?: "bed" | "owners_bed" | "crate" | "garden" | "no_fixed";
+  stranger_behavior?: ("jumps" | "runs" | "barks" | "bites")[];
+  dog_behavior?: ("friendly" | "selective" | "barks" | "pulls" | "runs" | "aggressive" | "unknown")[];
+  sensitivities?: ("touch" | "allergies" | "meds_difficulty" | "none")[];
+  main_problem?: "escapes" | "no_touch" | "destroys" | "barks" | "pulls" | "anxiety" | "dog_conflict" | "people_conflict" | "other";
+  neutered_spayed?: boolean;
+  notes?: string;
+  // Legacy field (keep for backwards compatibility)
+  behaviorIssues?: string[];
 }
 
 // ═══════════════════════════════════════════
@@ -179,13 +209,14 @@ const defaultFeatures: PlatformFeature[] = [
 ];
 
 const defaultCategories: ServiceCategory[] = [
-  { id: "trainer", name: "מאלף כלבים", slug: "trainer", searchMode: "region", isActive: true, order: 1 },
-  { id: "boarding", name: "פנסיון / מלון כלבים", slug: "boarding", searchMode: "region", isActive: true, order: 2 },
-  { id: "photographer", name: "צלם חיות מחמד", slug: "photographer", searchMode: "region", isActive: true, order: 3 },
-  { id: "walker", name: "דוג ווקר", slug: "walker", searchMode: "city", isActive: true, order: 4 },
-  { id: "groomer", name: "מטפח כלבים", slug: "groomer", searchMode: "city", isActive: true, order: 5 },
-  { id: "vet", name: "וטרינר", slug: "vet", searchMode: "city", isActive: true, order: 6 },
-  { id: "education", name: "מוסד לימודי", slug: "education", searchMode: "region", parentType: "education", isActive: true, order: 7 },
+  { id: "training", name: "אילוף וחינוך", slug: "training", searchMode: "region", isActive: true, order: 1 },
+  { id: "boarding", name: "פנסיון ובית יום", slug: "boarding", searchMode: "region", isActive: true, order: 2 },
+  { id: "health-rehab", name: "בריאות ושיקום", slug: "health-rehab", searchMode: "city", isActive: true, order: 3 },
+  { id: "sport", name: "ספורט ופעילות", slug: "sport", searchMode: "region", isActive: true, order: 4 },
+  { id: "grooming", name: "טיפוח ויופי", slug: "grooming", searchMode: "city", isActive: true, order: 5 },
+  { id: "exhibitions", name: "תחרויות ותצוגות", slug: "exhibitions", searchMode: "region", isActive: true, order: 6 },
+  { id: "walker", name: "טיולון", slug: "walker", searchMode: "city", isActive: true, order: 7 },
+  { id: "pet-sitter", name: "מטפל ביתי (פט סיטר)", slug: "pet-sitter", searchMode: "city", isActive: true, order: 8 },
 ];
 
 const defaultTags: ProfessionalTag[] = [
@@ -213,7 +244,7 @@ const defaultBehaviorTags: BehaviorTag[] = [
 
 const defaultProviders: MarketplaceProvider[] = [
   {
-    id: "1", slug: "dani-dog-trainer", name: "דני המאלף", categoryId: "trainer",
+    id: "1", slug: "dani-dog-trainer", name: "דני המאלף", categoryId: "training",
     city: "תל אביב", region: "מרכז", shortDescription: "מאלף מוסמך עם 10 שנות ניסיון",
     fullDescription: "מאלף מוסמך עם 10 שנות ניסיון. מתמחה באילוף גורים ובתיקון בעיות התנהגות. שיטת אילוף חיובית בלבד, עובד עם כל הגזעים והגדלים. מציע אילוף פרטי ובקבוצות.",
     phone: "050-1234567", whatsapp: "972501234567",
@@ -223,6 +254,12 @@ const defaultProviders: MarketplaceProvider[] = [
     features: { reviews: { featureId: "reviews", enabled: true }, verified_badge: { featureId: "verified_badge", enabled: true }, recommended_city: { featureId: "recommended_city", enabled: true } },
     isVerified: true, isFeatured: true, isRecommendedInCity: true, isPublished: true,
     createdAt: "2025-01-15",
+    accepts_dog_sizes: ["small", "medium", "large", "giant"],
+    accepts_energy_levels: ["low", "medium", "high"],
+    accepts_aggression: true,
+    accepts_puppies: true,
+    accepts_unneutered: true,
+    accepts_anxious_dogs: true,
   },
   {
     id: "2", slug: "pension-gan-eden", name: "פנסיון גן עדן", categoryId: "boarding",
@@ -235,9 +272,16 @@ const defaultProviders: MarketplaceProvider[] = [
     features: { reviews: { featureId: "reviews", enabled: true }, extended_gallery: { featureId: "extended_gallery", enabled: true } },
     isVerified: false, isFeatured: false, isRecommendedInCity: false, isPublished: true,
     createdAt: "2025-02-10",
+    accepts_dog_sizes: ["medium", "large", "giant"],
+    accepts_energy_levels: ["low", "medium"],
+    accepts_aggression: false,
+    accepts_puppies: false,
+    accepts_unneutered: false,
+    accepts_anxious_dogs: true,
+    avoids_dog_types: ["לא מתאים לגורים מתחת לגיל 6 חודשים"],
   },
   {
-    id: "3", slug: "dr-sarah-vet", name: "ד״ר שרה וטרינרית", categoryId: "vet",
+    id: "3", slug: "dr-sarah-vet", name: "ד״ר שרה וטרינרית", categoryId: "health-rehab",
     city: "תל אביב", region: "מרכז", shortDescription: "מרפאה וטרינרית מקצועית עם ציוד מתקדם",
     fullDescription: "מרפאה וטרינרית מקצועית עם ציוד מתקדם. פתוח גם בשבת לשעות חירום. מתמחה בכירורגיה, רפואת שיניים לכלבים ורפואה מונעת.",
     phone: "03-5551234", whatsapp: "97235551234",
@@ -247,6 +291,12 @@ const defaultProviders: MarketplaceProvider[] = [
     features: { reviews: { featureId: "reviews", enabled: true }, verified_badge: { featureId: "verified_badge", enabled: true }, highlighted_card: { featureId: "highlighted_card", enabled: true } },
     isVerified: true, isFeatured: true, isRecommendedInCity: true, isPublished: true,
     createdAt: "2025-01-20",
+    accepts_dog_sizes: ["small", "medium", "large", "giant"],
+    accepts_energy_levels: ["low", "medium", "high"],
+    accepts_aggression: true,
+    accepts_puppies: true,
+    accepts_unneutered: true,
+    accepts_anxious_dogs: true,
   },
   {
     id: "4", slug: "michal-dog-walker", name: "מיכל הדוג ווקרית", categoryId: "walker",
@@ -259,9 +309,16 @@ const defaultProviders: MarketplaceProvider[] = [
     features: { reviews: { featureId: "reviews", enabled: true } },
     isVerified: false, isFeatured: false, isRecommendedInCity: false, isPublished: true,
     createdAt: "2025-03-05",
+    accepts_dog_sizes: ["small", "medium"],
+    accepts_energy_levels: ["low", "medium"],
+    accepts_aggression: false,
+    accepts_puppies: true,
+    accepts_unneutered: true,
+    accepts_anxious_dogs: false,
+    avoids_dog_types: ["כלבים תוקפניים אינם מתאימים לטיולים קבוצתיים"],
   },
   {
-    id: "5", slug: "spa-barbie", name: "ספא לכלבים - ברבי", categoryId: "groomer",
+    id: "5", slug: "spa-barbie", name: "ספא לכלבים - ברבי", categoryId: "grooming",
     city: "הרצליה", region: "שרון", shortDescription: "טיפוח מקצועי, רחצה, תספורת וציפורניים",
     fullDescription: "טיפוח מקצועי, רחצה, תספורת וציפורניים. הכלב שלכם ייצא כמו כוכב! ניסיון של 8 שנים, מתמחה בכל סוגי הפרוות.",
     phone: "050-3334455", whatsapp: "972503334455",
@@ -272,9 +329,15 @@ const defaultProviders: MarketplaceProvider[] = [
     isVerified: false, isFeatured: false, isRecommendedInCity: false, isPublished: true,
     instagramEmbed: "https://www.instagram.com/reel/example",
     createdAt: "2025-02-20",
+    accepts_dog_sizes: ["small", "medium", "large"],
+    accepts_energy_levels: ["low", "medium"],
+    accepts_aggression: false,
+    accepts_puppies: true,
+    accepts_unneutered: true,
+    accepts_anxious_dogs: true,
   },
   {
-    id: "6", slug: "beit-hakelev", name: "בית הכלב - מוסד לימודי", categoryId: "education",
+    id: "6", slug: "beit-hakelev", name: "בית הכלב - מוסד לימודי", categoryId: "training",
     city: "רעננה", region: "מרכז", shortDescription: "קורסים מוסמכים לאילוף כלבים",
     fullDescription: "קורסים מוסמכים לאילוף כלבים, לימודי וטרינריה וטיפול בעזרת בעלי חיים. מוסד מוכר עם צוות מרצים מהשורה הראשונה.",
     phone: "09-8887766", whatsapp: "",
@@ -284,19 +347,69 @@ const defaultProviders: MarketplaceProvider[] = [
     features: { reviews: { featureId: "reviews", enabled: true } },
     isVerified: true, isFeatured: false, isRecommendedInCity: false, isPublished: true,
     createdAt: "2025-01-10",
+    accepts_dog_sizes: ["small", "medium", "large", "giant"],
+    accepts_energy_levels: ["medium", "high"],
+    accepts_aggression: false,
+    accepts_puppies: true,
+    accepts_unneutered: true,
+    accepts_anxious_dogs: false,
   },
   {
-    id: "7", slug: "yossi-photographer", name: "יוסי הצלם", categoryId: "photographer",
-    city: "נתניה", region: "שרון", shortDescription: "צילומי חיות מחמד מקצועיים",
-    fullDescription: "צילומי חיות מחמד מקצועיים בסטודיו ובטבע. מומחה בלתפוס את הרגע! עובד עם תאורה טבעית ומציע גם עריכה מקצועית.",
-    phone: "052-1112233", whatsapp: "972521112233",
+    id: "7", slug: "active-paws-sport", name: "Active Paws - ספורט כלבי", categoryId: "sport",
+    city: "תל אביב", region: "מרכז", shortDescription: "אימוני אג'יליטי וספורט כלבי לאנרגיה גבוהה",
+    fullDescription: "מתמחים באימוני אג'יליטי, פליי-בול ודיסק. אימונים אישיים וקבוצתיים לכלבים עם אנרגיה גבוהה שצריכים אתגר פיזי ומנטלי. מאמן מוסמך עם 7 שנות ניסיון תחרותי. מגרש מקצועי עם מכשולים סטנדרטיים.",
+    phone: "052-2334455", whatsapp: "972522334455",
     coverImage: "", galleryImages: [],
-    tags: ["puppies", "large_breeds", "small_breeds"],
-    serviceTypes: ["צילום סטודיו", "צילום בטבע", "צילום אירועים"],
-    features: { reviews: { featureId: "reviews", enabled: true }, extended_gallery: { featureId: "extended_gallery", enabled: true }, video_embed: { featureId: "video_embed", enabled: true } },
-    isVerified: false, isFeatured: true, isRecommendedInCity: false, isPublished: true,
-    youtubeEmbed: "https://www.youtube.com/embed/example",
-    createdAt: "2025-03-01",
+    tags: ["large_breeds", "positive", "puppies"],
+    serviceTypes: ["אג'יליטי", "פליי-בול", "אימון דיסק", "ספורט תחרותי"],
+    features: { reviews: { featureId: "reviews", enabled: true }, verified_badge: { featureId: "verified_badge", enabled: true } },
+    isVerified: true, isFeatured: false, isRecommendedInCity: false, isPublished: true,
+    createdAt: "2025-03-12",
+    accepts_dog_sizes: ["medium", "large", "giant"],
+    accepts_energy_levels: ["medium", "high"],
+    accepts_aggression: false,
+    accepts_puppies: true,
+    accepts_unneutered: true,
+    accepts_anxious_dogs: false,
+    avoids_dog_types: ["לא מתאים לכלבים עם בעיות אורתופדיות או חרדה גבוהה"],
+  },
+  {
+    id: "8", slug: "elite-show-handlers", name: "אליט - הצגות ותחרויות", categoryId: "exhibitions",
+    city: "הרצליה", region: "שרון", shortDescription: "הכנה לתחרויות יופי וטיפול בכלבי תצוגה",
+    fullDescription: "מתמחים בהכנה לתערוכות יופי בארץ ובחו״ל. עובדים עם כלבי גזע מוכרים בלבד, צוות מטפלים מנוסה שיודע איך להציג את הכלב במיטבו. כולל הכנה לתערוכה, חיתוך תצוגתי, ואחריות מלאה ביום התחרות.",
+    phone: "09-7654321", whatsapp: "97297654321",
+    coverImage: "", galleryImages: [],
+    tags: ["large_breeds", "small_breeds"],
+    serviceTypes: ["הכנה לתערוכה", "הצגה בזירה", "טיפוח תצוגה", "ייעוץ גזע"],
+    features: { reviews: { featureId: "reviews", enabled: true }, verified_badge: { featureId: "verified_badge", enabled: true } },
+    isVerified: true, isFeatured: true, isRecommendedInCity: false, isPublished: true,
+    createdAt: "2025-02-28",
+    accepts_dog_sizes: ["small", "medium", "large", "giant"],
+    accepts_energy_levels: ["low", "medium", "high"],
+    accepts_aggression: false,
+    accepts_puppies: false,
+    accepts_unneutered: false,
+    accepts_anxious_dogs: false,
+    avoids_dog_types: ["כלבי תצוגה חייבים להיות מסורסים, עם תעודות גזע, וללא היסטוריית תוקפנות"],
+  },
+  {
+    id: "9", slug: "noa-pet-sitter", name: "נועה - פט סיטר ביתי", categoryId: "pet-sitter",
+    city: "רמת גן", region: "מרכז", shortDescription: "טיפול ביתי אישי לכלב שלכם בזמן שאתם בעבודה",
+    fullDescription: "טיפול ביתי אישי בבית שלכם או שלי, סביבה רגועה ושקטה במיוחד לכלבים חרדתיים או מבוגרים. מתאים לכלבים שלא אוהבים פנסיונים גדולים. ניסיון של 5 שנים, רישיון פט סיטר, ביטוח אחריות מקצועית. דוחות יומיים עם תמונות.",
+    phone: "054-6655443", whatsapp: "972546655443",
+    coverImage: "", galleryImages: [],
+    tags: ["anxious", "small_breeds", "senior", "puppies"],
+    serviceTypes: ["לינה ביתית", "ביקור יומי", "טיפול בכלבים מבוגרים", "האכלה ומתן תרופות"],
+    features: { reviews: { featureId: "reviews", enabled: true } },
+    isVerified: false, isFeatured: false, isRecommendedInCity: false, isPublished: true,
+    createdAt: "2025-03-18",
+    accepts_dog_sizes: ["small", "medium"],
+    accepts_energy_levels: ["low", "medium"],
+    accepts_aggression: false,
+    accepts_puppies: true,
+    accepts_unneutered: true,
+    accepts_anxious_dogs: true,
+    avoids_dog_types: ["לא מקבלת כלבים גדולים מאוד או בעלי היסטוריית תוקפנות"],
   },
 ];
 
@@ -417,6 +530,15 @@ function mapProviderRow(row: {
   youtube_embed: string | null;
   recommended_order: number | null;
   created_at: string;
+  // Matching / dog-acceptance columns (PAW-T10 migration). All nullable.
+  accepts_dog_sizes?: string[] | null;
+  accepts_energy_levels?: string[] | null;
+  accepts_reactivity_levels?: string[] | null;
+  accepts_aggression?: boolean | null;
+  accepts_puppies?: boolean | null;
+  accepts_unneutered?: boolean | null;
+  accepts_anxious_dogs?: boolean | null;
+  avoids_dog_types?: string[] | null;
 }): MarketplaceProvider {
   return {
     id: row.id,
@@ -465,6 +587,25 @@ function mapProviderRow(row: {
     youtubeEmbed: row.youtube_embed ?? "",
     recommendedOrder: row.recommended_order ?? undefined,
     createdAt: row.created_at,
+    // PAW-T11: dog-acceptance fields. The PAW-T10 migration added these as nullable
+    // columns; older rows (and the two columns not yet in the migration —
+    // accepts_reactivity_levels, avoids_dog_types) safely fall through as undefined
+    // so the match engine's `?? defaults` and `Array.isArray` guards behave the
+    // same as for unseeded seed providers.
+    accepts_dog_sizes: Array.isArray(row.accepts_dog_sizes)
+      ? (row.accepts_dog_sizes as MarketplaceProvider["accepts_dog_sizes"])
+      : undefined,
+    accepts_energy_levels: Array.isArray(row.accepts_energy_levels)
+      ? (row.accepts_energy_levels as MarketplaceProvider["accepts_energy_levels"])
+      : undefined,
+    accepts_reactivity_levels: Array.isArray(row.accepts_reactivity_levels)
+      ? (row.accepts_reactivity_levels as MarketplaceProvider["accepts_reactivity_levels"])
+      : undefined,
+    accepts_aggression: row.accepts_aggression ?? undefined,
+    accepts_puppies: row.accepts_puppies ?? undefined,
+    accepts_unneutered: row.accepts_unneutered ?? undefined,
+    accepts_anxious_dogs: row.accepts_anxious_dogs ?? undefined,
+    avoids_dog_types: Array.isArray(row.avoids_dog_types) ? row.avoids_dog_types : undefined,
   };
 }
 
@@ -555,6 +696,18 @@ export async function saveProviders(providers: MarketplaceProvider[]): Promise<v
       youtube_embed: provider.youtubeEmbed || null,
       recommended_order: provider.recommendedOrder ?? null,
       created_at: provider.createdAt || new Date().toISOString(),
+      // PAW-T13: dog-acceptance fields. Arrays are nullable in the DB schema
+      // (PAW-T10 migration). Use null instead of [] when undefined so the
+      // read-path's `Array.isArray` guard correctly returns `undefined` for
+      // providers that haven't set acceptance criteria.
+      accepts_dog_sizes: provider.accepts_dog_sizes ?? null,
+      accepts_energy_levels: provider.accepts_energy_levels ?? null,
+      accepts_reactivity_levels: provider.accepts_reactivity_levels ?? null,
+      accepts_aggression: provider.accepts_aggression ?? null,
+      accepts_puppies: provider.accepts_puppies ?? null,
+      accepts_unneutered: provider.accepts_unneutered ?? null,
+      accepts_anxious_dogs: provider.accepts_anxious_dogs ?? null,
+      avoids_dog_types: provider.avoids_dog_types ?? null,
     })),
   );
 
@@ -609,6 +762,15 @@ export async function addProvider(provider: Omit<MarketplaceProvider, "id" | "cr
         instagram_embed: provider.instagramEmbed || null,
         youtube_embed: provider.youtubeEmbed || null,
         recommended_order: provider.recommendedOrder ?? null,
+        // PAW-T13: dog-acceptance fields. See saveProviders for null-vs-[] rationale.
+        accepts_dog_sizes: provider.accepts_dog_sizes ?? null,
+        accepts_energy_levels: provider.accepts_energy_levels ?? null,
+        accepts_reactivity_levels: provider.accepts_reactivity_levels ?? null,
+        accepts_aggression: provider.accepts_aggression ?? null,
+        accepts_puppies: provider.accepts_puppies ?? null,
+        accepts_unneutered: provider.accepts_unneutered ?? null,
+        accepts_anxious_dogs: provider.accepts_anxious_dogs ?? null,
+        avoids_dog_types: provider.avoids_dog_types ?? null,
       })
       .select("*")
       .single();
@@ -670,6 +832,17 @@ export async function updateProvider(id: string, updates: Partial<MarketplacePro
     if (updates.youtubeEmbed !== undefined) payload.youtube_embed = updates.youtubeEmbed || null;
     if (updates.recommendedOrder !== undefined) payload.recommended_order = updates.recommendedOrder ?? null;
     if (updates.createdAt !== undefined) payload.created_at = updates.createdAt;
+    // PAW-T13: dog-acceptance fields. Conditional on `!== undefined` so a
+    // partial update that omits acceptance fields does NOT wipe existing DB
+    // values. When explicitly provided, `?? null` keeps arrays nullable.
+    if (updates.accepts_dog_sizes !== undefined) payload.accepts_dog_sizes = updates.accepts_dog_sizes ?? null;
+    if (updates.accepts_energy_levels !== undefined) payload.accepts_energy_levels = updates.accepts_energy_levels ?? null;
+    if (updates.accepts_reactivity_levels !== undefined) payload.accepts_reactivity_levels = updates.accepts_reactivity_levels ?? null;
+    if (updates.accepts_aggression !== undefined) payload.accepts_aggression = updates.accepts_aggression ?? null;
+    if (updates.accepts_puppies !== undefined) payload.accepts_puppies = updates.accepts_puppies ?? null;
+    if (updates.accepts_unneutered !== undefined) payload.accepts_unneutered = updates.accepts_unneutered ?? null;
+    if (updates.accepts_anxious_dogs !== undefined) payload.accepts_anxious_dogs = updates.accepts_anxious_dogs ?? null;
+    if (updates.avoids_dog_types !== undefined) payload.avoids_dog_types = updates.avoids_dog_types ?? null;
 
     const { error } = await supabase.from("marketplace_providers").update(payload).eq("id", id);
     if (error) throw error;
@@ -1260,8 +1433,12 @@ export async function getDogProfiles(): Promise<DogProfile[]> {
     return getCollection(KEYS.dogProfiles, []);
   }
 
+  // Anonymous (guest) users: read from localStorage so the matching wizard
+  // can recover profiles it just saved without requiring sign-in.
   const userId = await getAuthenticatedUserId();
-  if (!userId) return [];
+  if (!userId) {
+    return getCollection(KEYS.dogProfiles, []);
+  }
 
   const { data, error } = await supabase
     .from("dog_profiles")
@@ -1309,7 +1486,7 @@ export async function saveDogProfiles(profiles: DogProfile[]): Promise<void> {
         breed: profile.breed || null,
         age: profile.age || null,
         size: profile.size,
-        behavior_issues: profile.behaviorIssues,
+        behavior_issues: profile.behaviorIssues ?? [],
         city: profile.city || null,
         region: profile.region || null,
         owner_name: profile.ownerName || null,
@@ -1328,20 +1505,25 @@ export async function saveDogProfiles(profiles: DogProfile[]): Promise<void> {
 }
 
 export async function addDogProfile(profile: Omit<DogProfile, "id" | "createdAt">): Promise<DogProfile> {
-  if (!isSupabaseConfigured || !supabase) {
-    const profiles = await getDogProfiles();
+  const userId = isSupabaseConfigured && supabase ? await getAuthenticatedUserId() : null;
+
+  // Guest / anonymous path: persist to localStorage regardless of whether
+  // Supabase is configured. The matching wizard must work without sign-in,
+  // and `saveDogProfiles` would itself throw for unauthenticated users when
+  // Supabase is configured, so write through contentStore directly.
+  if (!userId) {
+    const profiles = await getCollection<DogProfile>(KEYS.dogProfiles, []);
     const newProfile: DogProfile = {
       ...profile,
       id: generateId(),
       createdAt: new Date().toISOString().split("T")[0],
     };
     profiles.push(newProfile);
-    await saveDogProfiles(profiles);
+    await saveCollection(KEYS.dogProfiles, profiles);
     return newProfile;
   }
 
-  const userId = await getAuthenticatedUserId();
-  if (!userId) throw new Error("You must be logged in to add a dog profile.");
+  if (!supabase) throw new Error("Supabase client unavailable.");
 
   const { data, error } = await supabase
     .from("dog_profiles")
@@ -1351,7 +1533,7 @@ export async function addDogProfile(profile: Omit<DogProfile, "id" | "createdAt"
       breed: profile.breed || null,
       age: profile.age || null,
       size: profile.size,
-      behavior_issues: profile.behaviorIssues,
+      behavior_issues: profile.behaviorIssues ?? [],
       city: profile.city || null,
       region: profile.region || null,
       owner_name: profile.ownerName || null,
@@ -1459,7 +1641,7 @@ export async function getRecommendedProviders(options?: {
       reactivity: ["rehabilitation"],
       barking: ["positive"],
     };
-    for (const issue of options.dogProfile.behaviorIssues) {
+    for (const issue of options.dogProfile.behaviorIssues ?? []) {
       const matchingTags = behaviorToTag[issue] || [];
       maxScore += matchingTags.length * 3;
     }
@@ -1505,7 +1687,7 @@ export async function getRecommendedProviders(options?: {
           barking: "נביחות",
         };
 
-        for (const issue of options.dogProfile.behaviorIssues) {
+        for (const issue of options.dogProfile.behaviorIssues ?? []) {
           const matchingTags = behaviorToTag[issue] || [];
           for (const tagId of matchingTags) {
             if (p.tags.includes(tagId)) {

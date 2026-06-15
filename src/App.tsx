@@ -34,10 +34,13 @@ const AdminPage = lazy(() => import("./pages/AdminPage.tsx"));
 const AdminLogin = lazy(() => import("./pages/AdminLogin.tsx"));
 const ProviderPage = lazy(() => import("./pages/ProviderPage.tsx"));
 const DogProfilePage = lazy(() => import("./pages/DogProfilePage.tsx"));
+const MatchResultsPage = lazy(() => import("./pages/MatchResultsPage.tsx"));
 const UserProfilePage = lazy(() => import("./pages/UserProfilePage.tsx"));
 const LoginPage = lazy(() => import("./pages/LoginPage.tsx"));
 const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage.tsx"));
 const CustomPage = lazy(() => import("./pages/CustomPage.tsx"));
+const JoinAsProviderPage = lazy(() => import("./pages/JoinAsProviderPage.tsx"));
+const EmergencyPage = lazy(() => import("./pages/EmergencyPage.tsx"));
 
 // Apply saved color overrides immediately
 void applyColorOverrides();
@@ -107,6 +110,7 @@ const AppShell = () => {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/dog-profile" element={<DogProfilePage />} />
+          <Route path="/match-results" element={<MatchResultsPage />} />
           <Route path="/profile" element={<UserProfilePage />} />
           <Route path="/favorites" element={<UserProfilePage initialTab="wishlist" />} />
           <Route path="/login" element={<LoginPage />} />
@@ -117,6 +121,8 @@ const AppShell = () => {
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin/cms" element={<Navigate to="/admin" replace />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/join-as-provider" element={<JoinAsProviderPage />} />
+          <Route path="/emergency" element={<EmergencyPage />} />
           <Route path="/pages/:slug" element={<CustomPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
