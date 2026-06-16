@@ -1462,6 +1462,15 @@ export async function getDogProfiles(): Promise<DogProfile[]> {
     region: profile.region ?? "",
     ownerName: profile.owner_name ?? "",
     createdAt: profile.created_at,
+    energy_level: profile.energy_level ?? undefined,
+    sleep_place: profile.sleep_place ?? undefined,
+    stranger_behavior: profile.stranger_behavior ?? undefined,
+    dog_behavior: profile.dog_behavior ?? undefined,
+    sensitivities: profile.sensitivities ?? undefined,
+    main_problem: profile.main_problem ?? undefined,
+    neutered_spayed: profile.neutered_spayed ?? undefined,
+    weight: profile.weight ?? undefined,
+    notes: profile.notes ?? undefined,
   }));
 }
 
@@ -1491,6 +1500,19 @@ export async function saveDogProfiles(profiles: DogProfile[]): Promise<void> {
         region: profile.region || null,
         owner_name: profile.ownerName || null,
         created_at: profile.createdAt || new Date().toISOString(),
+        // Extended matching fields (PAW-T10 migration). Without these the
+        // wizard-collected answers would silently round-trip as undefined and
+        // the match engine would lose its discriminating signals. Aligned
+        // with the addDogProfile / updateDogProfile / getDogProfiles mappers.
+        energy_level: profile.energy_level ?? null,
+        sleep_place: profile.sleep_place ?? null,
+        stranger_behavior: Array.isArray(profile.stranger_behavior) ? profile.stranger_behavior : null,
+        dog_behavior: Array.isArray(profile.dog_behavior) ? profile.dog_behavior : null,
+        sensitivities: Array.isArray(profile.sensitivities) ? profile.sensitivities : null,
+        main_problem: profile.main_problem ?? null,
+        neutered_spayed: profile.neutered_spayed ?? null,
+        weight: profile.weight ?? null,
+        notes: profile.notes ?? null,
       })),
     );
 
@@ -1537,6 +1559,15 @@ export async function addDogProfile(profile: Omit<DogProfile, "id" | "createdAt"
       city: profile.city || null,
       region: profile.region || null,
       owner_name: profile.ownerName || null,
+      energy_level: profile.energy_level ?? null,
+      sleep_place: profile.sleep_place ?? null,
+      stranger_behavior: Array.isArray(profile.stranger_behavior) ? profile.stranger_behavior : null,
+      dog_behavior: Array.isArray(profile.dog_behavior) ? profile.dog_behavior : null,
+      sensitivities: Array.isArray(profile.sensitivities) ? profile.sensitivities : null,
+      main_problem: profile.main_problem ?? null,
+      neutered_spayed: profile.neutered_spayed ?? null,
+      weight: profile.weight ?? null,
+      notes: profile.notes ?? null,
     })
     .select("*")
     .single();
@@ -1557,24 +1588,50 @@ export async function addDogProfile(profile: Omit<DogProfile, "id" | "createdAt"
     region: data.region ?? "",
     ownerName: data.owner_name ?? "",
     createdAt: data.created_at,
+    energy_level: data.energy_level ?? undefined,
+    sleep_place: data.sleep_place ?? undefined,
+    stranger_behavior: data.stranger_behavior ?? undefined,
+    dog_behavior: data.dog_behavior ?? undefined,
+    sensitivities: data.sensitivities ?? undefined,
+    main_problem: data.main_problem ?? undefined,
+    neutered_spayed: data.neutered_spayed ?? undefined,
+    weight: data.weight ?? undefined,
+    notes: data.notes ?? undefined,
   };
 }
 
 export async function updateDogProfile(id: string, updates: Partial<DogProfile>): Promise<void> {
   if (isSupabaseConfigured && supabase) {
+    const payload: Record<string, unknown> = {
+      dog_name: updates.dogName,
+      breed: updates.breed || null,
+      age: updates.age || null,
+      size: updates.size,
+      behavior_issues: updates.behaviorIssues,
+      city: updates.city || null,
+      region: updates.region || null,
+      owner_name: updates.ownerName || null,
+      updated_at: new Date().toISOString(),
+    };
+    if (updates.energy_level !== undefined) payload.energy_level = updates.energy_level;
+    if (updates.sleep_place !== undefined) payload.sleep_place = updates.sleep_place;
+    if (updates.stranger_behavior !== undefined) {
+      payload.stranger_behavior = Array.isArray(updates.stranger_behavior) ? updates.stranger_behavior : null;
+    }
+    if (updates.dog_behavior !== undefined) {
+      payload.dog_behavior = Array.isArray(updates.dog_behavior) ? updates.dog_behavior : null;
+    }
+    if (updates.sensitivities !== undefined) {
+      payload.sensitivities = Array.isArray(updates.sensitivities) ? updates.sensitivities : null;
+    }
+    if (updates.main_problem !== undefined) payload.main_problem = updates.main_problem;
+    if (updates.neutered_spayed !== undefined) payload.neutered_spayed = updates.neutered_spayed;
+    if (updates.weight !== undefined) payload.weight = updates.weight;
+    if (updates.notes !== undefined) payload.notes = updates.notes;
+
     const { error } = await supabase
       .from("dog_profiles")
-      .update({
-        dog_name: updates.dogName,
-        breed: updates.breed || null,
-        age: updates.age || null,
-        size: updates.size,
-        behavior_issues: updates.behaviorIssues,
-        city: updates.city || null,
-        region: updates.region || null,
-        owner_name: updates.ownerName || null,
-        updated_at: new Date().toISOString(),
-      })
+      .update(payload)
       .eq("id", id);
 
     if (error) {

@@ -78,6 +78,16 @@ export interface Database {
           owner_name: string | null;
           created_at: string;
           updated_at: string;
+          // PAW-T10 matching columns (migration 20260615_pawmate_matching_columns.sql)
+          energy_level: string | null;
+          sleep_place: string | null;
+          stranger_behavior: string[] | null;
+          dog_behavior: string[] | null;
+          sensitivities: string[] | null;
+          main_problem: string | null;
+          neutered_spayed: boolean | null;
+          weight: number | null;
+          notes: string | null;
         };
         Insert: {
           id?: string;
@@ -92,6 +102,15 @@ export interface Database {
           owner_name?: string | null;
           created_at?: string;
           updated_at?: string;
+          energy_level?: string | null;
+          sleep_place?: string | null;
+          stranger_behavior?: string[] | null;
+          dog_behavior?: string[] | null;
+          sensitivities?: string[] | null;
+          main_problem?: string | null;
+          neutered_spayed?: boolean | null;
+          weight?: number | null;
+          notes?: string | null;
         };
         Update: {
           dog_name?: string;
@@ -103,6 +122,15 @@ export interface Database {
           region?: string | null;
           owner_name?: string | null;
           updated_at?: string;
+          energy_level?: string | null;
+          sleep_place?: string | null;
+          stranger_behavior?: string[] | null;
+          dog_behavior?: string[] | null;
+          sensitivities?: string[] | null;
+          main_problem?: string | null;
+          neutered_spayed?: boolean | null;
+          weight?: number | null;
+          notes?: string | null;
         };
       };
       orders: {
@@ -393,6 +421,16 @@ export interface Database {
           recommended_order: number | null;
           created_at: string;
           updated_at: string;
+          // PAW-T10 matching columns (migration 20260615_pawmate_matching_columns.sql).
+          // All nullable so older rows survive without a backfill.
+          accepts_dog_sizes: string[] | null;
+          accepts_energy_levels: string[] | null;
+          accepts_reactivity_levels: string[] | null;
+          accepts_aggression: boolean | null;
+          accepts_puppies: boolean | null;
+          accepts_unneutered: boolean | null;
+          accepts_anxious_dogs: boolean | null;
+          avoids_dog_types: string[] | null;
         };
         Insert: {
           id?: string;
@@ -434,6 +472,14 @@ export interface Database {
           recommended_order?: number | null;
           created_at?: string;
           updated_at?: string;
+          accepts_dog_sizes?: string[] | null;
+          accepts_energy_levels?: string[] | null;
+          accepts_reactivity_levels?: string[] | null;
+          accepts_aggression?: boolean | null;
+          accepts_puppies?: boolean | null;
+          accepts_unneutered?: boolean | null;
+          accepts_anxious_dogs?: boolean | null;
+          avoids_dog_types?: string[] | null;
         };
         Update: {
           slug?: string;
@@ -473,6 +519,14 @@ export interface Database {
           youtube_embed?: string | null;
           recommended_order?: number | null;
           updated_at?: string;
+          accepts_dog_sizes?: string[] | null;
+          accepts_energy_levels?: string[] | null;
+          accepts_reactivity_levels?: string[] | null;
+          accepts_aggression?: boolean | null;
+          accepts_puppies?: boolean | null;
+          accepts_unneutered?: boolean | null;
+          accepts_anxious_dogs?: boolean | null;
+          avoids_dog_types?: string[] | null;
         };
       };
       marketplace_subscription_plans: {

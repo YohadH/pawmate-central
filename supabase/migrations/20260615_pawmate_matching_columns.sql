@@ -17,9 +17,9 @@ alter table public.marketplace_providers
 alter table public.dog_profiles
   add column if not exists energy_level text,
   add column if not exists sleep_place text,
-  add column if not exists stranger_behavior text,
-  add column if not exists dog_behavior text,
-  add column if not exists sensitivities text,
+  add column if not exists stranger_behavior text[],
+  add column if not exists dog_behavior text[],
+  add column if not exists sensitivities text[],
   add column if not exists main_problem text,
   add column if not exists neutered_spayed boolean,
   add column if not exists weight numeric,
