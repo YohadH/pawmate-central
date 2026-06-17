@@ -87,14 +87,14 @@ const LoginPage = () => {
               <PawPrint className="w-10 h-10 text-accent" />
             </div>
             <EditableText
-              contentKey="login_title"
-              fallback={mode === "login" ? "Login" : "Create account"}
+              contentKey={mode === "login" ? "login_title" : "signup_title"}
+              fallback={mode === "login" ? "התחברות" : "הצטרפות"}
               as="h1"
               className="font-display font-bold text-3xl text-foreground"
             />
             <EditableText
-              contentKey="login_subtitle"
-              fallback={mode === "login" ? "Sign in to continue" : "Create your account with email, first name, and password"}
+              contentKey={mode === "login" ? "login_subtitle" : "signup_subtitle"}
+              fallback={mode === "login" ? "התחברות לחשבונך" : "צרו חשבון עם מייל, שם פרטי וסיסמה"}
               as="p"
               className="text-muted-foreground mt-1"
             />

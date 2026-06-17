@@ -52,3 +52,33 @@
 
 ### New Defects Filed
 - None.
+
+## 2026-06-17 — PAW-QA-6 (auth flow QA: sign-up, sign-in, favorites, dog profile)
+
+### What was verified
+- tsc --noEmit: 0 errors (exit 0).
+- npm run build: exit 0, 540 kB main chunk (chunk-size warning only).
+- Homepage /: 200, renders, 0 console errors.
+- /login page: renders correctly, form fields present (email, password; first-name on signup mode).
+- Sign-in with invalid credentials: proper Supabase 400 + AuthApiError logged, stays on /login, no crash.
+- Sign-up flow: form toggles to signup mode, form submits without JS errors (Supabase requiresConfirmation path), returns to login mode — PASS.
+- /favorites (unauthenticated): redirects to /login with 0 JS errors — BUG-PAW-001 FIX VERIFIED.
+- /profile (unauthenticated): redirects to /login, 0 errors — PASS.
+- /dog-profile: renders wizard, 0 errors — PASS.
+- /match-results?profileId=nonexistent: renders friendly Hebrew error state, 0 errors — PASS.
+- Supabase client config: isSupabaseConfigured=true, persistSession=true, autoRefreshToken=true — session persistence logic structurally PASS.
+- WishlistContext: localStorage-backed, no auth dependency — favorites page safe for authenticated users.
+- Auth state persistence: getSession() + onAuthStateChange pattern in AuthContext is structurally correct for persistence across refreshes.
+
+### New Defect Filed
+- PAW-DEF-003 (P3-LOW) — Sign-up form heading stays "התחברות" when in signup mode; CMS static key overrides mode-aware fallback.
+  File: src/pages/LoginPage.tsx:90 + src/pages/CMSPage.tsx:114
+
+### Confirmed Fixed
+- BUG-PAW-001 (P0-CRITICAL): /favorites no longer throws; unauthenticated users redirected cleanly to /login. CLOSED.
+- PAW-DEF-001 (P2-MEDIUM): walker reactivity answers now mapped and scored (verified in PAW-QA-5 commit fe38516). CLOSED.
+
+### Fragile Areas (updated)
+- Login/signup share a single CMS key (`login_title`) — heading is always static regardless of mode. Low-friction UX bug but cosmetically confusing.
+- Auth is fully Supabase-dependent when env configured — there is no in-app test account path; QA must use Supabase-registered accounts for sign-in verification.
+- PAW-T9 (data gap): no seeded accepts_* values on live providers — match score discrimination = 0 on production until admin seeds data.
