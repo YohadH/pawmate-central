@@ -344,9 +344,9 @@ function BlockEditor({
             <div>
               <label className={labelCls}>Height</label>
               <select value={block.props.heightPreset} onChange={(event) => onChange({ ...block, props: { ...block.props, heightPreset: event.target.value as "small" | "medium" | "full" } })} className={inputCls}>
-                <option value="small">Small</option>
-                <option value="medium">Medium</option>
-                <option value="full">Full Screen</option>
+                <option value="small">קטן</option>
+                <option value="medium">בינוני</option>
+                <option value="full">מסך מלא</option>
               </select>
             </div>
             <div>
@@ -371,15 +371,15 @@ function BlockEditor({
                 })}
                 className={inputCls}
               >
-                <option value="top_left">Top Left</option>
-                <option value="top_center">Top Center</option>
-                <option value="top_right">Top Right</option>
-                <option value="center_left">Center Left</option>
-                <option value="center">Center</option>
-                <option value="center_right">Center Right</option>
-                <option value="bottom_left">Bottom Left</option>
-                <option value="bottom_center">Bottom Center</option>
-                <option value="bottom_right">Bottom Right</option>
+                <option value="top_left">שמאל עליון</option>
+                <option value="top_center">מרכז עליון</option>
+                <option value="top_right">ימין עליון</option>
+                <option value="center_left">שמאל מרכזי</option>
+                <option value="center">מרכז</option>
+                <option value="center_right">ימין מרכזי</option>
+                <option value="bottom_left">שמאל תחתון</option>
+                <option value="bottom_center">מרכז תחתון</option>
+                <option value="bottom_right">ימין תחתון</option>
               </select>
             </div>
             <div>
@@ -389,9 +389,9 @@ function BlockEditor({
                 onChange={(event) => onChange({ ...block, props: { ...block.props, desktopTextSize: event.target.value as "sm" | "md" | "lg" | "xl" } })}
                 className={inputCls}
               >
-                <option value="sm">Small</option>
-                <option value="md">Medium</option>
-                <option value="lg">Large</option>
+                <option value="sm">קטן</option>
+                <option value="md">בינוני</option>
+                <option value="lg">גדול</option>
                 <option value="xl">XL</option>
               </select>
             </div>
@@ -402,9 +402,9 @@ function BlockEditor({
                 onChange={(event) => onChange({ ...block, props: { ...block.props, imageFocusX: event.target.value as "left" | "center" | "right" } })}
                 className={inputCls}
               >
-                <option value="left">Left</option>
-                <option value="center">Center</option>
-                <option value="right">Right</option>
+                <option value="left">שמאל</option>
+                <option value="center">מרכז</option>
+                <option value="right">ימין</option>
               </select>
             </div>
             <div>
@@ -414,9 +414,9 @@ function BlockEditor({
                 onChange={(event) => onChange({ ...block, props: { ...block.props, imageFocusY: event.target.value as "top" | "center" | "bottom" } })}
                 className={inputCls}
               >
-                <option value="top">Top</option>
-                <option value="center">Center</option>
-                <option value="bottom">Bottom</option>
+                <option value="top">למעלה</option>
+                <option value="center">מרכז</option>
+                <option value="bottom">למטה</option>
               </select>
             </div>
             <div>
@@ -439,9 +439,9 @@ function BlockEditor({
             <div>
               <label className={labelCls}>Align</label>
               <select value={block.props.align} onChange={(event) => onChange({ ...block, props: { ...block.props, align: event.target.value as "left" | "center" | "right" } })} className={inputCls}>
-                <option value="center">Center</option>
-                <option value="left">Left</option>
-                <option value="right">Right</option>
+                <option value="center">מרכז</option>
+                <option value="left">שמאל</option>
+                <option value="right">ימין</option>
               </select>
             </div>
           </>
@@ -456,9 +456,9 @@ function BlockEditor({
             <div>
               <label className={labelCls}>Align</label>
               <select value={block.props.align} onChange={(event) => onChange({ ...block, props: { ...block.props, align: event.target.value as "left" | "center" | "right" } })} className={inputCls}>
-                <option value="center">Center</option>
-                <option value="left">Left</option>
-                <option value="right">Right</option>
+                <option value="center">מרכז</option>
+                <option value="left">שמאל</option>
+                <option value="right">ימין</option>
               </select>
             </div>
           </>
@@ -473,9 +473,9 @@ function BlockEditor({
             <div>
               <label className={labelCls}>Align</label>
               <select value={block.props.align} onChange={(event) => onChange({ ...block, props: { ...block.props, align: event.target.value as "left" | "center" | "right" } })} className={inputCls}>
-                <option value="center">Center</option>
-                <option value="left">Left</option>
-                <option value="right">Right</option>
+                <option value="center">מרכז</option>
+                <option value="left">שמאל</option>
+                <option value="right">ימין</option>
               </select>
             </div>
           </>
@@ -510,17 +510,17 @@ function BlockEditor({
             <div>
               <label className={labelCls}>Variant</label>
               <select value={block.props.variant} onChange={(event) => onChange({ ...block, props: { ...block.props, variant: event.target.value as "cta" | "warm" | "outline" } })} className={inputCls}>
-                <option value="cta">Button Type 1</option>
-                <option value="warm">Button Type 2</option>
-                <option value="outline">Button Type 3</option>
+                <option value="cta">כפתור ראשי</option>
+                <option value="warm">כפתור משני</option>
+                <option value="outline">כפתור רך</option>
               </select>
             </div>
             <div>
               <label className={labelCls}>Align</label>
               <select value={block.props.align} onChange={(event) => onChange({ ...block, props: { ...block.props, align: event.target.value as "left" | "center" | "right" } })} className={inputCls}>
-                <option value="center">Center</option>
-                <option value="left">Left</option>
-                <option value="right">Right</option>
+                <option value="center">מרכז</option>
+                <option value="left">שמאל</option>
+                <option value="right">ימין</option>
               </select>
             </div>
           </>
@@ -593,8 +593,8 @@ function BlockEditor({
             <div>
               <label className={labelCls}>Image Side</label>
               <select value={block.props.imageSide} onChange={(event) => onChange({ ...block, props: { ...block.props, imageSide: event.target.value as "left" | "right" } })} className={inputCls}>
-                <option value="left">Left</option>
-                <option value="right">Right</option>
+                <option value="left">שמאל</option>
+                <option value="right">ימין</option>
               </select>
             </div>
             <div>
@@ -738,9 +738,9 @@ function BlockEditor({
           <div>
             <label className={labelCls}>Size</label>
             <select value={block.props.size} onChange={(event) => onChange({ ...block, props: { ...block.props, size: event.target.value as "sm" | "md" | "lg" } })} className={inputCls}>
-              <option value="sm">Small</option>
-              <option value="md">Medium</option>
-              <option value="lg">Large</option>
+              <option value="sm">קטן</option>
+              <option value="md">בינוני</option>
+              <option value="lg">גדול</option>
             </select>
           </div>
         )}

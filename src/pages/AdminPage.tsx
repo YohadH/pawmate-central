@@ -146,7 +146,7 @@ const SiteThemeTab = () => {
           {colorField("רקע", current.bgColor, (value) => update("bgColor", value))}
           {colorField("טקסט", current.textColor, (value) => update("textColor", value))}
           {colorField("מסגרת", current.borderColor, (value) => update("borderColor", value))}
-          {colorField("Hover", current.hoverBgColor, (value) => update("hoverBgColor", value))}
+          {colorField("מרחף", current.hoverBgColor, (value) => update("hoverBgColor", value))}
         </div>
       </div>
     );
@@ -616,22 +616,24 @@ const AdminPage = () => {
 
           <Tabs defaultValue="universal" dir="rtl">
             <TabsList className="mb-6 h-auto flex-wrap gap-1">
-              <TabsTrigger value="universal" className="gap-1.5"><LayoutIcon className="h-4 w-4" />Universal Builder</TabsTrigger>
+              <TabsTrigger value="universal" className="gap-1.5"><LayoutIcon className="h-4 w-4" />בנאי דפים</TabsTrigger>
               <TabsTrigger value="theme" className="gap-1.5"><Palette className="h-4 w-4" />ערכת נושא</TabsTrigger>
               <TabsTrigger value="navigation" className="gap-1.5"><Navigation className="h-4 w-4" />ניווט</TabsTrigger>
               <TabsTrigger value="footer" className="gap-1.5"><LayoutIcon className="h-4 w-4" />פוטר</TabsTrigger>
-              <TabsTrigger value="dashboard" className="gap-1.5"><Settings className="h-4 w-4" />הגדרות</TabsTrigger>
+              <span className="mx-1 text-muted-foreground/40 select-none">|</span>
               <TabsTrigger value="content" className="gap-1.5"><LayoutIcon className="h-4 w-4" />תוכן</TabsTrigger>
               <TabsTrigger value="products" className="gap-1.5"><ShoppingBag className="h-4 w-4" />מוצרים</TabsTrigger>
               <TabsTrigger value="blog" className="gap-1.5"><FileText className="h-4 w-4" />בלוג</TabsTrigger>
               <TabsTrigger value="providers" className="gap-1.5"><Users className="h-4 w-4" />נותני שירות</TabsTrigger>
-              <TabsTrigger value="plans" className="gap-1.5"><CreditCard className="h-4 w-4" />מנויים</TabsTrigger>
-              <TabsTrigger value="submissions" className="gap-1.5"><Mail className="h-4 w-4" />פניות</TabsTrigger>
-              <TabsTrigger value="features" className="gap-1.5"><Settings className="h-4 w-4" />תכונות</TabsTrigger>
-              <TabsTrigger value="categories" className="gap-1.5"><FolderOpen className="h-4 w-4" />קטגוריות</TabsTrigger>
               <TabsTrigger value="tags" className="gap-1.5"><Tag className="h-4 w-4" />תגיות</TabsTrigger>
+              <TabsTrigger value="categories" className="gap-1.5"><FolderOpen className="h-4 w-4" />קטגוריות</TabsTrigger>
               <TabsTrigger value="images" className="gap-1.5"><ImageIcon className="h-4 w-4" />תמונות</TabsTrigger>
-              <TabsTrigger value="logs" className="gap-1.5"><Activity className="h-4 w-4" />Logs</TabsTrigger>
+              <span className="mx-1 text-muted-foreground/40 select-none">|</span>
+              <TabsTrigger value="dashboard" className="gap-1.5"><Settings className="h-4 w-4" />הגדרות</TabsTrigger>
+              <TabsTrigger value="plans" className="gap-1.5"><CreditCard className="h-4 w-4" />מנויים</TabsTrigger>
+              <TabsTrigger value="features" className="gap-1.5"><Settings className="h-4 w-4" />תכונות</TabsTrigger>
+              <TabsTrigger value="submissions" className="gap-1.5"><Mail className="h-4 w-4" />פניות</TabsTrigger>
+              <TabsTrigger value="logs" className="gap-1.5"><Activity className="h-4 w-4" />לוגים</TabsTrigger>
             </TabsList>
 
             <TabsContent value="universal"><UniversalBlocksAdmin /></TabsContent>
