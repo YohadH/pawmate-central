@@ -250,7 +250,8 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <Dog className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
                     <EditableText contentKey="profile_empty_dogs" fallback="עדיין לא הוספתם כלבים לפרופיל" as="p" className="text-muted-foreground mb-4" />
-                    <Button variant="cta" asChild>`r`n                      <Link to="/dog-profile"><EditableText contentKey="profile_add_dog_btn" fallback="הוסיפו כלב" as="span" /></Link>
+                    <Button variant="cta" asChild>
+                      <Link to="/dog-profile"><EditableText contentKey="profile_add_dog_btn" fallback="הוסיפו כלב" as="span" /></Link>
                     </Button>
                   </div>
                 ) : (
