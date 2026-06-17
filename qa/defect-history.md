@@ -33,3 +33,22 @@
 - PAW-DEF-001 (P2-MEDIUM) — accepts_reactivity_levels in schema/types/mapper but unscored by matchEngine; walker reactivity wizard answers not mapped to DogProfile fields.
   File: src/lib/matchEngine.ts (missing reactivity boost); src/components/MatchingWizard/MatchingWizard.tsx (answers.reactiveToDogs/reactiveToPeople/reactiveToVehicles not persisted to DogProfile).
   Fix: add DogProfile.reactivity_level field (or map to existing field); add scoring in matchEngine using accepts_reactivity_levels.
+
+## 2026-06-17 — PAW-QA-5 (full sweep post PAW-DEF-001/002 fix)
+
+### What was verified
+- Commit fe38516 (2026-06-17 08:05 +03:00) confirmed committed on main; working tree clean.
+- PAW-DEF-001 CLOSED: matchEngine.ts scores accepts_reactivity_levels with disqualify + Hebrew warning; deriveReactivityLevel() in MatchingWizard.tsx maps walker wizard answers to DogProfile.reactivity_level.
+- PAW-DEF-002 CLOSED: migration 20260616_pawmate_reactivity_level.sql confirmed (ALTER TABLE dog_profiles ADD COLUMN reactivity_level text); supabase.ts DB types include reactivity_level; legacy.ts CRUD mappers cover the column.
+- accepts_* round-trip: all 8 fields verified in mapProviderRow, saveProviders, addProvider, updateProvider — no regressions.
+- tsc --noEmit: 0 errors (exit 0).
+- 7/7 unit tests pass (vitest, exit 0).
+- npm run build: exit 0, 540 kB main chunk (chunk-size warning only, no errors).
+- No new defects found.
+
+### Fragile Areas (unchanged)
+- PAW-T9 (non-code): Supabase live provider seed with accepts_* values still OPEN. Score discrimination = 0 on production until an owner/admin seeds providers. This is a data gap, not a code bug.
+- Main JS chunk at 540 kB (gzip 163 kB) — advisory only; no functional impact until deploy performance is a requirement.
+
+### New Defects Filed
+- None.
