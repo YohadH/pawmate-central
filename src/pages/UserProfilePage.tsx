@@ -310,7 +310,8 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <PawPrint className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
                     <EditableText contentKey="profile_empty_wishlist" fallback="עדיין לא שמרתם שירותים מועדפים" as="p" className="text-muted-foreground mb-4" />
-                    <Button variant="cta" asChild>`r`n                      <Link to="/services">לדף השירותים</Link>
+                    <Button variant="cta" asChild>
+                      <Link to="/services">לדף השירותים</Link>
                     </Button>
                   </div>
                 ) : (
@@ -370,7 +371,8 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
                   <div className="bg-card rounded-xl border border-border p-8 text-center">
                     <ShoppingBag className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
                     <EditableText contentKey="profile_empty_orders" fallback="עדיין לא ביצעתם הזמנות" as="p" className="text-muted-foreground mb-4" />
-                    <Button variant="cta" asChild>`r`n                      <Link to="/shop">לחנות</Link>
+                    <Button variant="cta" asChild>
+                      <Link to="/shop">לחנות</Link>
                     </Button>
                   </div>
                 ) : (
