@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { PawPrint } from "lucide-react";
 import { toast } from "sonner";
@@ -19,12 +19,55 @@ const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [socialSubmitting, setSocialSubmitting] = useState<"google" | "instagram" | null>(null);
-  const { login, signup, signInWithGoogle } = useAuth();
+  const { login, signup, signInWithGoogle, resendConfirmation } = useAuth();
   const { getContent } = useCMS();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from || "/profile";
+
+  // Supabase redirects failed email confirmations back with an error in the URL
+  // hash (e.g. #error=access_denied&error_code=otp_expired). Detect it, tell the
+  // user plainly, and offer to resend instead of leaving them stuck.
+  useEffect(() => {
+    const hash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
+    if (!hash) return;
+
+    const params = new URLSearchParams(hash);
+    const errorCode = params.get("error_code");
+    if (!params.get("error") && !errorCode) return;
+
+    if (errorCode === "otp_expired") {
+      toast.error("קישור האישור פג תוקף או כבר נוצל. אפשר לשלוח מייל אישור חדש.");
+      setNeedsConfirmation(true);
+    } else {
+      const description = params.get("error_description");
+      toast.error(description ? decodeURIComponent(description.replace(/\+/g, " ")) : "אירעה שגיאה באימות המייל.");
+    }
+
+    // Clear the hash so the message does not re-fire on refresh.
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }, []);
+
+  const handleResendConfirmation = async () => {
+    if (!email.trim()) {
+      toast.error("יש להזין כתובת מייל כדי לשלוח אישור מחדש.");
+      return;
+    }
+
+    setResending(true);
+    const result = await resendConfirmation(email);
+    setResending(false);
+
+    if (result.success) {
+      toast.success(result.message || "שלחנו מייל אישור חדש.");
+      return;
+    }
+
+    toast.error(result.message || "לא הצלחנו לשלוח מייל אישור.");
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -51,12 +94,19 @@ const LoginPage = () => {
       return;
     }
 
-    const success = await login(email, password);
+    const result = await login(email, password);
     setSubmitting(false);
 
-    if (success) {
+    if (result.success) {
+      setNeedsConfirmation(false);
       toast.success(getContent("login_success_msg", "Logged in successfully."));
       navigate(from, { replace: true });
+      return;
+    }
+
+    if (result.needsConfirmation) {
+      setNeedsConfirmation(true);
+      toast.error(result.message || "המייל עדיין לא אומת.");
       return;
     }
 
@@ -184,6 +234,17 @@ const LoginPage = () => {
                   ? getContent("login_button", "Login")
                   : "Create account"}
             </Button>
+            {mode === "login" && needsConfirmation ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full"
+                onClick={handleResendConfirmation}
+                disabled={resending}
+              >
+                {resending ? "שולחים מייל אישור..." : "שליחת מייל אישור מחדש"}
+              </Button>
+            ) : null}
           </form>
         </div>
       </section>

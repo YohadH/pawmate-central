@@ -86,7 +86,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       isAdmin: auth.isAdmin,
       loading,
       login: async (email: string, password: string) => {
-        const success = await auth.login(email, password);
+        const { success } = await auth.login(email, password);
         if (!success) return false;
 
         if (!isSupabaseConfigured || !supabase) {

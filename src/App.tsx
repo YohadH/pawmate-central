@@ -37,6 +37,7 @@ const DogProfilePage = lazy(() => import("./pages/DogProfilePage.tsx"));
 const MatchResultsPage = lazy(() => import("./pages/MatchResultsPage.tsx"));
 const UserProfilePage = lazy(() => import("./pages/UserProfilePage.tsx"));
 const LoginPage = lazy(() => import("./pages/LoginPage.tsx"));
+const AuthCallbackPage = lazy(() => import("./pages/AuthCallbackPage.tsx"));
 const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage.tsx"));
 const CustomPage = lazy(() => import("./pages/CustomPage.tsx"));
 const JoinAsProviderPage = lazy(() => import("./pages/JoinAsProviderPage.tsx"));
@@ -114,6 +115,7 @@ const AppShell = () => {
           <Route path="/profile" element={<UserProfilePage />} />
           <Route path="/favorites" element={<UserProfilePage initialTab="wishlist" />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/checkout/payment" element={<PaymentPage />} />
           <Route path="/checkout/success" element={<OrderSuccessPage />} />

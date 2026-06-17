@@ -10,14 +10,21 @@ interface AuthUser {
   role: "user" | "admin";
 }
 
+interface LoginResult {
+  success: boolean;
+  needsConfirmation?: boolean;
+  message?: string;
+}
+
 interface AuthContextType {
   user: AuthUser | null;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<LoginResult>;
   signup: (email: string, password: string, firstName: string) => Promise<{
     success: boolean;
     requiresConfirmation?: boolean;
     message?: string;
   }>;
+  resendConfirmation: (email: string) => Promise<{ success: boolean; message?: string }>;
   signInWithGoogle: (redirectPath?: string) => Promise<{
     success: boolean;
     message?: string;
@@ -160,13 +167,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       isAuthenticated: !!user,
       isAdmin: user?.role === "admin",
       loading,
-      login: async (email: string, password: string) => {
+      login: async (email: string, password: string): Promise<LoginResult> => {
         if (!isSupabaseConfigured || !supabase) {
           const normalizedEmail = email.trim().toLowerCase();
           const storedUsers = (await contentStore.get<Record<string, { password: string; role: "user" | "admin"; username?: string }>>(LOCAL_USERS_KEY)) || {};
           const fallbackUser = storedUsers[normalizedEmail] || USERS[normalizedEmail];
           if (!fallbackUser || fallbackUser.password !== password) {
-            return false;
+            return { success: false };
           }
 
           const authUser: AuthUser = {
@@ -178,7 +185,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
           setUser(authUser);
           await contentStore.set(AUTH_KEY, authUser);
-          return true;
+          return { success: true };
         }
 
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -188,13 +195,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         if (error || !data.user?.email) {
           logger.error("AuthContext.login", "Failed to sign in", error);
-          return false;
+          // Supabase returns this when the account exists but the email was
+          // never confirmed — surface it instead of a misleading "wrong password".
+          if (error?.code === "email_not_confirmed" || error?.message === "Email not confirmed") {
+            return {
+              success: false,
+              needsConfirmation: true,
+              message: "המייל עדיין לא אומת. בדקו את תיבת הדואר או שלחו מייל אישור מחדש.",
+            };
+          }
+          return { success: false };
         }
 
         await ensureSupabaseUserRecords(data.user.id, data.user.email, data.user.user_metadata);
         const authUser = await loadSupabaseProfile(data.user.id, data.user.email);
         setUser(authUser);
-        return true;
+        return { success: true };
       },
       signup: async (email: string, password: string, firstName: string) => {
         const normalizedEmail = email.trim().toLowerCase();
@@ -223,7 +239,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           email: normalizedEmail,
           password,
           options: {
-            emailRedirectTo: new URL("/profile", window.location.origin).toString(),
+            emailRedirectTo: new URL("/auth/callback", window.location.origin).toString(),
             data: {
               username: normalizedFirstName,
               first_name: normalizedFirstName,
@@ -249,6 +265,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           success: true,
           requiresConfirmation: true,
           message: "החשבון נוצר. שלחנו לך מייל אישור כדי להצטרף ללהקה של PAWMATE.",
+        };
+      },
+      resendConfirmation: async (email: string) => {
+        const normalizedEmail = email.trim().toLowerCase();
+        if (!normalizedEmail) {
+          return { success: false, message: "יש להזין כתובת מייל." };
+        }
+
+        if (!isSupabaseConfigured || !supabase) {
+          return { success: false, message: "אישור מייל דורש הגדרת Supabase." };
+        }
+
+        const { error } = await supabase.auth.resend({
+          type: "signup",
+          email: normalizedEmail,
+          options: {
+            emailRedirectTo: new URL("/auth/callback", window.location.origin).toString(),
+          },
+        });
+
+        if (error) {
+          logger.error("AuthContext.resendConfirmation", "Failed to resend confirmation", error);
+          return { success: false, message: error.message };
+        }
+
+        return {
+          success: true,
+          message: "שלחנו מייל אישור חדש. בדקו את תיבת הדואר (כולל ספאם).",
         };
       },
       signInWithGoogle: async (redirectPath = "/profile") => {
