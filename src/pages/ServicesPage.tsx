@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Search, Sparkles, X } from "lucide-react";
 
 import Layout from "@/components/Layout";
@@ -65,8 +66,9 @@ function getSearchText(
 
 const ServicesPage = () => {
   const { getContent } = useCMS();
+  const [searchParams] = useSearchParams();
   const [selectedMainCategory, setSelectedMainCategory] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "");
   const [providers, setProviders] = useState<MarketplaceProvider[]>([]);
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [tags, setTags] = useState<ProfessionalTag[]>([]);

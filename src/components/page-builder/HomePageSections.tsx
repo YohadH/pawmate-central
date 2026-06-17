@@ -1,5 +1,5 @@
-﻿import { Link } from "react-router-dom";
-import { useCallback, useEffect, useState } from "react";
+﻿import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { PawPrint, Search, Sparkles } from "lucide-react";
 
@@ -107,6 +107,60 @@ interface HomePageSectionsProps {
   products: Product[];
 }
 
+const HeroSearchCard = ({ ctaLink, ctaText }: { ctaLink: string; ctaText: string }) => {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = query.trim();
+    navigate(q ? `/services?q=${encodeURIComponent(q)}` : "/services");
+  };
+
+  return (
+    <div className="rounded-[1.75rem] border border-white/20 bg-card/92 p-5 shadow-xl backdrop-blur-sm sm:p-6">
+      <div className="mb-4 text-right">
+        <p className="text-sm font-medium text-muted-foreground">החיפוש המקצועי של האתר</p>
+        <p className="mt-1 font-display text-2xl font-semibold text-foreground">מי אתם מחפשים היום?</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">מאלף, וטרינר, פנסיון, מטפח — כתבו ונחפש עבורכם.</p>
+      </div>
+      <form onSubmit={handleSubmit} className="mb-4">
+        <div className="flex items-center overflow-hidden rounded-2xl border border-border bg-background shadow-sm transition-shadow focus-within:shadow-md focus-within:ring-2 focus-within:ring-primary/40">
+          <input
+            ref={inputRef}
+            type="text"
+            dir="rtl"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="לדוגמה: מאלף בתל אביב, פנסיון עם חצר..."
+            className="min-w-0 flex-1 bg-transparent px-5 py-5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+            aria-label="חפשו נותן שירות"
+          />
+          <button
+            type="submit"
+            className="m-1.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/85"
+            aria-label="חפש"
+          >
+            <Search className="h-5 w-5" />
+          </button>
+        </div>
+      </form>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="cta" size="lg" onClick={() => {
+          const q = query.trim();
+          navigate(q ? `/services?q=${encodeURIComponent(q)}` : "/services");
+        }}>
+          למציאת השירות
+        </Button>
+        <Button variant="outline" size="lg" asChild>
+          <Link to={ctaLink}>{ctaText}</Link>
+        </Button>
+      </div>
+    </div>
+  );
+};
+
 export const HomePageSections = ({ sections, articles, products }: HomePageSectionsProps) => {
   const getArticlesForSection = (slugs: string[]) => slugs.length === 0
     ? articles.slice(0, 3)
@@ -147,32 +201,7 @@ export const HomePageSections = ({ sections, articles, products }: HomePageSecti
                       </ScrollReveal>
 
                       <ScrollReveal delay={0.1}>
-                        <div className="rounded-[1.75rem] border border-white/20 bg-card/92 p-5 shadow-xl backdrop-blur-sm sm:p-6">
-                          <div className="mb-4 text-right">
-                            <p className="text-sm font-medium text-muted-foreground">החיפוש המקצועי של האתר</p>
-                            <p className="mt-1 font-display text-2xl font-semibold text-foreground">מי אתם מחפשים היום?</p>
-                            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">כתבו תחום, שם מקצועי, עיר או צורך כמו מאלף, וטרינר, פנסיון או גזירה.</p>
-                          </div>
-                          <Link to="/services" className="mb-4 block">
-                            <div className="flex min-h-[88px] items-center overflow-hidden rounded-2xl border border-border bg-background px-5 shadow-sm transition-shadow hover:shadow-md">
-                              <div className="flex-1">
-                                <p className="text-xs text-muted-foreground">לדוגמה: מאלף בתל אביב, מספרת כלבים בצפון, פנסיון עם חצר</p>
-                                <p className="mt-2 font-display text-xl font-semibold text-foreground">חפשו נותן שירות ב־PAWMATE</p>
-                              </div>
-                              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                                <Search className="h-6 w-6" />
-                              </div>
-                            </div>
-                          </Link>
-                          <div className="flex flex-wrap gap-3">
-                            <Button variant="cta" size="lg" asChild>
-                              <Link to="/services">למציאת השירות</Link>
-                            </Button>
-                            <Button variant="outline" size="lg" asChild>
-                              <Link to={section.props.ctaLink}>{section.props.ctaText}</Link>
-                            </Button>
-                          </div>
-                        </div>
+                        <HeroSearchCard ctaLink={section.props.ctaLink} ctaText={section.props.ctaText} />
                       </ScrollReveal>
                     </div>
                   </div>
