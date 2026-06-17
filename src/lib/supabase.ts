@@ -88,6 +88,8 @@ export interface Database {
           neutered_spayed: boolean | null;
           weight: number | null;
           notes: string | null;
+          // PAW-DEF-002 (migration 20260616_pawmate_reactivity_level.sql)
+          reactivity_level: string | null;
         };
         Insert: {
           id?: string;
@@ -111,6 +113,7 @@ export interface Database {
           neutered_spayed?: boolean | null;
           weight?: number | null;
           notes?: string | null;
+          reactivity_level?: string | null;
         };
         Update: {
           dog_name?: string;
@@ -131,6 +134,7 @@ export interface Database {
           neutered_spayed?: boolean | null;
           weight?: number | null;
           notes?: string | null;
+          reactivity_level?: string | null;
         };
       };
       orders: {

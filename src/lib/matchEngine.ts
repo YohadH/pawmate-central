@@ -113,6 +113,22 @@ export function matchProviders(
       warnings.push("הספק לא מקבל כלבים לא מסורסים");
       disqualified = true;
     }
+    // Reactivity check (PAW-DEF-001): if the dog has a reactivity_level recorded
+    // (currently only collected by the walker category) AND the provider has
+    // declared which reactivity levels it accepts, the dog's level must be in
+    // the accepted set. An undeclared provider (accepts_reactivity_levels =
+    // undefined) is treated as "unknown stance" → soft warning, not disq.
+    if (
+      profile.reactivity_level &&
+      Array.isArray(p.accepts_reactivity_levels) &&
+      p.accepts_reactivity_levels.length > 0 &&
+      !p.accepts_reactivity_levels.includes(profile.reactivity_level)
+    ) {
+      warnings.push(
+        `הספק לא מקבל כלבים ברמת ריאקטיביות ${profile.reactivity_level === "high" ? "גבוהה" : profile.reactivity_level === "moderate" ? "בינונית" : "נמוכה"}`,
+      );
+      disqualified = true;
+    }
 
     // ── Soft warnings (provider still shown, just flagged) ──
     if (Array.isArray(p.avoids_dog_types) && p.avoids_dog_types.length > 0) {
@@ -152,6 +168,15 @@ export function matchProviders(
     ) {
       score += 10;
       reasons.push("מתאים לרמת האנרגיה");
+    }
+
+    if (
+      profile.reactivity_level &&
+      Array.isArray(p.accepts_reactivity_levels) &&
+      p.accepts_reactivity_levels.includes(profile.reactivity_level)
+    ) {
+      score += 10;
+      reasons.push("מתאים לרמת הריאקטיביות");
     }
 
     if (p.accepts_anxious_dogs && isAnxious(profile)) {

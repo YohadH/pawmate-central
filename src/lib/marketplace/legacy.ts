@@ -160,6 +160,11 @@ export interface DogProfile {
   sensitivities?: ("touch" | "allergies" | "meds_difficulty" | "none")[];
   main_problem?: "escapes" | "no_touch" | "destroys" | "barks" | "pulls" | "anxiety" | "dog_conflict" | "people_conflict" | "other";
   neutered_spayed?: boolean;
+  // Derived from the walker-category wizard reactivity Y/N answers
+  // (reactiveToDogs / reactiveToPeople / reactiveToVehicles). Any "yes" → "high",
+  // otherwise → "low". The match engine cross-checks this against
+  // provider.accepts_reactivity_levels to disqualify or warn.
+  reactivity_level?: "low" | "moderate" | "high";
   notes?: string;
   // Legacy field (keep for backwards compatibility)
   behaviorIssues?: string[];
@@ -1471,6 +1476,7 @@ export async function getDogProfiles(): Promise<DogProfile[]> {
     neutered_spayed: profile.neutered_spayed ?? undefined,
     weight: profile.weight ?? undefined,
     notes: profile.notes ?? undefined,
+    reactivity_level: (profile.reactivity_level ?? undefined) as DogProfile["reactivity_level"],
   }));
 }
 
@@ -1513,6 +1519,7 @@ export async function saveDogProfiles(profiles: DogProfile[]): Promise<void> {
         neutered_spayed: profile.neutered_spayed ?? null,
         weight: profile.weight ?? null,
         notes: profile.notes ?? null,
+        reactivity_level: profile.reactivity_level ?? null,
       })),
     );
 
@@ -1568,6 +1575,7 @@ export async function addDogProfile(profile: Omit<DogProfile, "id" | "createdAt"
       neutered_spayed: profile.neutered_spayed ?? null,
       weight: profile.weight ?? null,
       notes: profile.notes ?? null,
+      reactivity_level: profile.reactivity_level ?? null,
     })
     .select("*")
     .single();
@@ -1597,6 +1605,7 @@ export async function addDogProfile(profile: Omit<DogProfile, "id" | "createdAt"
     neutered_spayed: data.neutered_spayed ?? undefined,
     weight: data.weight ?? undefined,
     notes: data.notes ?? undefined,
+    reactivity_level: (data.reactivity_level ?? undefined) as DogProfile["reactivity_level"],
   };
 }
 
@@ -1628,6 +1637,7 @@ export async function updateDogProfile(id: string, updates: Partial<DogProfile>)
     if (updates.neutered_spayed !== undefined) payload.neutered_spayed = updates.neutered_spayed;
     if (updates.weight !== undefined) payload.weight = updates.weight;
     if (updates.notes !== undefined) payload.notes = updates.notes;
+    if (updates.reactivity_level !== undefined) payload.reactivity_level = updates.reactivity_level ?? null;
 
     const { error } = await supabase
       .from("dog_profiles")

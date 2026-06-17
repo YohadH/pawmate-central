@@ -331,6 +331,26 @@ const MatchingWizard = () => {
     return lines.join("\n");
   };
 
+  // Map walker-category reactivity Y/N answers into the DogProfile.reactivity_level
+  // enum the match engine checks against provider.accepts_reactivity_levels.
+  // Reactivity is walker-specific — leave undefined for other categories so the
+  // engine does not score against a field that wasn't actually collected.
+  const deriveReactivityLevel = (): DogProfile["reactivity_level"] => {
+    if (categorySlug !== "walker") return undefined;
+    const anyReactive =
+      providerAnswers.reactiveToDogs === "yes" ||
+      providerAnswers.reactiveToPeople === "yes" ||
+      providerAnswers.reactiveToVehicles === "yes";
+    if (anyReactive) return "high";
+    // Only mark "low" if the user actually answered at least one question;
+    // otherwise leave undefined (we can't claim "low" from no data).
+    const anyAnswered =
+      providerAnswers.reactiveToDogs !== undefined ||
+      providerAnswers.reactiveToPeople !== undefined ||
+      providerAnswers.reactiveToVehicles !== undefined;
+    return anyAnswered ? "low" : undefined;
+  };
+
   const handleSubmit = async () => {
     if (submitting) return;
     setSubmitting(true);
@@ -351,6 +371,7 @@ const MatchingWizard = () => {
         sensitivities: profile.sensitivities,
         main_problem: profile.main_problem,
         neutered_spayed: profile.neutered_spayed,
+        reactivity_level: deriveReactivityLevel(),
         notes: buildNotesBlob(),
         // legacy compatibility — DB column is NOT NULL
         behaviorIssues: needs,
