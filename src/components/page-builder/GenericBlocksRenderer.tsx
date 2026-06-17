@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import useEmblaCarousel from "embla-carousel-react";
-import { Code2, Columns2, Image as ImageIcon, Mail, Newspaper, Package2, PanelTop, PawPrint, Sparkles } from "lucide-react";
+import { Code2, Columns2, Image as ImageIcon, Mail, Newspaper, Package2, PanelTop, PawPrint, Search, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -297,6 +297,8 @@ function PawCarousel({
 }
 
 export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
+  const navigate = useNavigate();
+  const [heroSearchQuery, setHeroSearchQuery] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [articles, setArticles] = useState<BlogArticle[]>([]);
   const [contactForm, setContactForm] = useState({
@@ -383,6 +385,26 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
                   >
                     {block.props.description}
                   </p>
+                  <form
+                    dir="rtl"
+                    className="mt-2 mb-6 flex w-full gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      navigate(`/services?q=${encodeURIComponent(heroSearchQuery.trim())}`);
+                    }}
+                  >
+                    <input
+                      type="search"
+                      value={heroSearchQuery}
+                      onChange={(e) => setHeroSearchQuery(e.target.value)}
+                      placeholder="חפשו מטפל לכלב שלכם..."
+                      className="flex-1 rounded-xl border border-white/20 bg-white/15 px-4 py-3 text-sm text-primary-foreground placeholder:text-primary-foreground/60 backdrop-blur-sm outline-none focus:bg-white/20"
+                      dir="rtl"
+                    />
+                    <Button type="submit" variant="cta" size="lg">
+                      <Search className="h-5 w-5" />
+                    </Button>
+                  </form>
                   {block.props.buttonText ? (
                     <Button variant="cta" size="lg" asChild>
                       <Link to={block.props.buttonLink || "/"} style={responsiveFontSizeStyle(block.ui.buttonTextMobile, block.ui.buttonTextDesktop)}>
