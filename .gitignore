@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Temp / seed data (may contain PII)
+temp/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
