@@ -157,7 +157,7 @@ const LoginPage = () => {
                 setPassword("");
               }}
             >
-              {mode === "login" ? "Create new account" : "Back to login"}
+              {mode === "login" ? "יצירת חשבון חדש" : "חזרה להתחברות"}
             </Button>
           </div>
 
