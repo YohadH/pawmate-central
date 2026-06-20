@@ -406,6 +406,21 @@ const htmlToContentBlocks = (html: string): string[] =>
     .map((item) => item.trim())
     .filter(Boolean);
 
+const contentBlocksToHtml = (content: string[]): string =>
+  content
+    .map((block) => {
+      if (block.startsWith("## ")) {
+        const [headingLine, ...rest] = block.split("\n");
+        const heading = headingLine.replace(/^## /, "");
+        const body = rest.join("\n").trim();
+        return body
+          ? `<h2>${heading}</h2><p>${body.replace(/\n/g, "<br />")}</p>`
+          : `<h2>${heading}</h2>`;
+      }
+      return `<p>${block.replace(/\n/g, "<br />")}</p>`;
+    })
+    .join("");
+
 export const BlogTab = () => {
   const [articles, setArticles] = useState<BlogArticle[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
@@ -430,7 +445,7 @@ export const BlogTab = () => {
     setDraft({
       ...emptyArticle,
       ...article,
-      contentHtml: article.contentHtml || article.content.map((paragraph) => `<p>${paragraph}</p>`).join(""),
+      contentHtml: article.contentHtml || contentBlocksToHtml(article.content),
     });
     setIsNew(false);
     setEditing(article.slug);
