@@ -105,6 +105,7 @@ const AppShell = () => {
           <Route path="/shop" element={<ShopPage />} />
           <Route path="/shop/:slug" element={<ProductDetailPage />} />
           <Route path="/blog" element={<BlogPage />} />
+          <Route path="/blog/summer-origin-story" element={<Navigate to="/blog/summer-notknow" replace />} />
           <Route path="/blog/:slug" element={<BlogArticlePage />} />
           <Route path="/services" element={<ServicesPage />} />
           <Route path="/services/:slug" element={<ProviderPage />} />
