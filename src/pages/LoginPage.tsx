@@ -182,13 +182,13 @@ const LoginPage = () => {
 
             {mode === "signup" ? (
               <div>
-                <label className="block text-sm font-display font-medium text-foreground mb-1">First name</label>
+                <label className="block text-sm font-display font-medium text-foreground mb-1">שם פרטי</label>
                 <input
                   type="text"
                   value={firstName}
                   onChange={(event) => setFirstName(event.target.value)}
                   className={inputCls}
-                  placeholder="First name"
+                  placeholder="שם פרטי"
                   autoFocus
                 />
               </div>
@@ -196,7 +196,7 @@ const LoginPage = () => {
             <div>
               <EditableText
                 contentKey="login_username_label"
-                fallback="Email"
+                fallback="אימייל"
                 as="label"
                 className="block text-sm font-display font-medium text-foreground mb-1"
               />
@@ -205,7 +205,7 @@ const LoginPage = () => {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 className={inputCls}
-                placeholder={getContent("login_username_label", "Email")}
+                placeholder={getContent("login_username_label", "אימייל")}
                 autoFocus={mode === "login"}
                 dir="ltr"
               />
@@ -213,7 +213,7 @@ const LoginPage = () => {
             <div>
               <EditableText
                 contentKey="login_password_label"
-                fallback="Password"
+                fallback="סיסמה"
                 as="label"
                 className="block text-sm font-display font-medium text-foreground mb-1"
               />
@@ -222,17 +222,17 @@ const LoginPage = () => {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 className={inputCls}
-                placeholder={getContent("login_password_label", "Password")}
+                placeholder={getContent("login_password_label", "סיסמה")}
               />
             </div>
             <Button type="submit" variant="cta" className="w-full" disabled={submitting}>
               {submitting
                 ? mode === "login"
-                  ? "Signing in..."
-                  : "Creating account..."
+                  ? "מתחברים..."
+                  : "יוצרים חשבון..."
                 : mode === "login"
-                  ? getContent("login_button", "Login")
-                  : "Create account"}
+                  ? getContent("login_button", "התחברות")
+                  : "יצירת חשבון"}
             </Button>
             {mode === "login" && needsConfirmation ? (
               <Button
