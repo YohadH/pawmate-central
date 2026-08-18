@@ -30,6 +30,19 @@ describe("normalizeWaNumber", () => {
     expect(normalizeWaNumber("00972501234567")).toBe("972501234567");
   });
 
+  it("strips a leftover trunk 0 after the 972 country code", () => {
+    // "+972 (0)50-123-4567" and "972-050-1234567" both reduce to digits
+    // "9720501234567" (13 digits) — the extra trunk "0" after 972 is invalid and
+    // must be dropped so the wa.me link resolves to the real "972501234567".
+    expect(normalizeWaNumber("+972 (0)50-123-4567")).toBe("972501234567");
+    expect(normalizeWaNumber("972-050-1234567")).toBe("972501234567");
+    expect(normalizeWaNumber("9720501234567")).toBe("972501234567");
+    expect(normalizeWaNumber("00972 (0)54-987-6543")).toBe("972549876543");
+    // The already-correct 12-digit 972 form must NOT be altered (no over-stripping).
+    expect(normalizeWaNumber("972501234567")).toBe("972501234567");
+    expect(normalizeWaNumber("972041234567")).toBe("972041234567");
+  });
+
   it("prefixes 972 for a mobile missing its trunk 0 (9 digits starting 5)", () => {
     expect(normalizeWaNumber("501234567")).toBe("972501234567");
   });

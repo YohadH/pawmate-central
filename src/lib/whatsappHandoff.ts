@@ -33,7 +33,10 @@ const IL_CC = "972";
  *
  * Rules (applied to the digits-only value):
  *  - leading "00"           → international access prefix, dropped first.
- *  - starts with "972"      → already international, left as-is.
+ *  - starts with "972"      → already international; but strip a leftover trunk "0"
+ *                             (e.g. "9720501234567" from a "+972 (0)50…" source → drop
+ *                             the "0" → "972501234567"). A correct 12-digit "972XXXXXXXXX"
+ *                             is left as-is.
  *  - "0" + 9 digits (05x…)  → drop the leading trunk "0", prepend "972".
  *  - 9 digits starting "5"   → Israeli mobile missing its trunk "0", prepend "972".
  *  - anything else           → returned cleaned but unchanged (can't safely guess a
@@ -46,7 +49,16 @@ export function normalizeWaNumber(raw: string | undefined | null): string {
   // "00" international access prefix (e.g. "00972501234567") → drop it.
   const num = digits.startsWith("00") ? digits.slice(2) : digits;
   // Already international (e.g. "972501234567", or "+972…" after stripping "+").
-  if (num.startsWith(IL_CC)) return num;
+  if (num.startsWith(IL_CC)) {
+    // Strip a leftover trunk "0" left over from a "+972 (0)50…" / "972-050-…" source:
+    // "972" + "0" + 9 digits (13 total) is invalid — drop the "0" → valid 12-digit form.
+    // A correct 12-digit "972XXXXXXXXX" (remainder does NOT start with "0") is untouched.
+    const rest = num.slice(IL_CC.length);
+    if (rest.length === 10 && rest.startsWith("0")) {
+      return IL_CC + rest.slice(1);
+    }
+    return num;
+  }
   // Local trunk form "0XXXXXXXXX" (10 digits): drop the "0", add country code.
   if (num.length === 10 && num.startsWith("0")) {
     return IL_CC + num.slice(1);
