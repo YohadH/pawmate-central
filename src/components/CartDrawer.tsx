@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Minus, Plus, ShoppingBag, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,17 @@ import { useCart } from "@/contexts/CartContext";
 
 const CartDrawer = () => {
   const { items, isCartOpen, setIsCartOpen, removeItem, updateQuantity, totalItems, totalPrice } = useCart();
+  const location = useLocation();
+
+  // Close the drawer on any route change (in-app link, browser back/forward, or programmatic
+  // navigation). The drawer + its full-page backdrop live above <Routes>, so without this the
+  // backdrop stays mounted after navigation and intercepts all clicks on the new page. See
+  // PAW-DEF-014.
+  useEffect(() => {
+    if (isCartOpen) setIsCartOpen(false);
+    // Intentionally keyed only on pathname: fire when the route changes, not when the cart opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!isCartOpen) return;
