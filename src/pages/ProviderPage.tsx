@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  HelpCircle,
   MapPin,
   MessageCircle,
   MousePointer,
@@ -18,6 +19,7 @@ import Layout from "@/components/Layout";
 import AppLoader from "@/components/AppLoader";
 import ScrollReveal from "@/components/ScrollReveal";
 import ProviderCard from "@/components/ProviderCard";
+import ClaimBusinessDialog from "@/components/ClaimBusinessDialog";
 import { Button } from "@/components/ui/button";
 import {
   getCategories,
@@ -46,6 +48,7 @@ const ProviderPage = () => {
   const [galleryIdx, setGalleryIdx] = useState(0);
   const [showPhoneConfirm, setShowPhoneConfirm] = useState(false);
   const [phoneRevealed, setPhoneRevealed] = useState(false);
+  const [showClaimDialog, setShowClaimDialog] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -141,6 +144,7 @@ const ProviderPage = () => {
   const showPublicProfileImage = provider.featureAccess?.showPublicProfileImage !== false;
   const displayContactName = showPublicContactName ? (provider.contactName || [provider.firstName, provider.lastName].filter(Boolean).join(" ")) : "";
   const hasAnalytics = providerHasFeature(provider, "profile_analytics");
+  const isUnclaimed = provider.claimStatus === "unclaimed";
   const selectedImage = allImages[galleryIdx] || provider.coverImage || provider.businessLogo || "/placeholder.svg";
 
   return (
@@ -169,6 +173,15 @@ const ProviderPage = () => {
                         <span className="inline-flex items-center gap-1 rounded-full bg-cta px-2.5 py-1 text-xs font-bold text-cta-foreground">
                           <Sparkles className="h-3 w-3" />
                           מומלץ
+                        </span>
+                      )}
+                      {isUnclaimed && (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700"
+                          title="הרישום נוצר מנתונים ציבוריים וטרם אומת על ידי בעל העסק"
+                        >
+                          <HelpCircle className="h-3.5 w-3.5" />
+                          עסק לא מאומת — טרם נתבע
                         </span>
                       )}
                     </div>
@@ -342,6 +355,23 @@ const ProviderPage = () => {
                     </a>
                   )}
 
+                  {isUnclaimed && (
+                    <div className="space-y-2 rounded-xl border border-amber-300/60 bg-amber-50/70 p-4">
+                      <p className="text-sm font-semibold text-amber-800">זה העסק שלך?</p>
+                      <p className="text-xs leading-5 text-amber-700">
+                        הרישום נוצר מנתונים ציבוריים וטרם אומת. תבעו בעלות כדי לנהל את הפרופיל ולעדכן פרטים.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setShowClaimDialog(true)}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-400 bg-white px-4 py-2.5 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100"
+                      >
+                        <HelpCircle className="h-4 w-4" />
+                        זה העסק שלי — לתבוע בעלות
+                      </button>
+                    </div>
+                  )}
+
                   {hasAnalytics && (
                     <div className="space-y-3 border-t border-border pt-4">
                       <h4 className="text-sm font-medium text-muted-foreground">נתוני פרופיל</h4>
@@ -441,6 +471,12 @@ const ProviderPage = () => {
         )}
       </div>
       <div className="h-24 lg:hidden" />
+
+      <ClaimBusinessDialog
+        provider={{ id: provider.id, slug: provider.slug, name: provider.name }}
+        open={showClaimDialog}
+        onOpenChange={setShowClaimDialog}
+      />
     </Layout>
   );
 };
