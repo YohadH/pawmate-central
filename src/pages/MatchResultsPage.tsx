@@ -20,12 +20,15 @@ import {
   getCategories,
   getDogProfiles,
   getProviders,
+  logProviderInteraction,
   type DogProfile,
   type MarketplaceProvider,
   type MatchResult,
   type ServiceCategory,
 } from "@/lib/marketplaceData";
+import { buildWhatsappHandoffUrl } from "@/lib/whatsappHandoff";
 import { matchProviders } from "@/lib/matchEngine";
+import { logger } from "@/lib/logger";
 
 // ───────────────────────────────────────────────
 // Score styling
@@ -313,10 +316,16 @@ const ProviderResultCard = ({
   const band = scoreBand(result.score);
   const isDisqualified = result.score === 0;
 
-  const whatsappHref = provider.whatsapp
-    ? `https://wa.me/${provider.whatsapp.replace(/[^\d]/g, "")}`
-    : null;
+  // Customer-initiated handoff with the PawMate Hebrew greeting prefilled (no custom
+  // note here — the match card has no message box; the greeting is the attribution).
+  const whatsappHref = buildWhatsappHandoffUrl(provider.whatsapp);
   const phoneHref = provider.phone ? `tel:${provider.phone}` : null;
+
+  const handleWhatsappClick = () => {
+    void logProviderInteraction(provider, "whatsapp_click").catch((error) => {
+      logger.warn("MatchResults.whatsappAnalytics", "WhatsApp analytics unavailable", error);
+    });
+  };
 
   return (
     <article
@@ -472,6 +481,7 @@ const ProviderResultCard = ({
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={handleWhatsappClick}
                 aria-label={`WhatsApp ל${provider.name}`}
               >
                 <MessageCircle className="w-4 h-4" />
