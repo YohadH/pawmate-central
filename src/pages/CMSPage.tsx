@@ -17,7 +17,7 @@ import { ImageUploadField } from "@/components/admin/ImageUploadField";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import {
   getProducts, addProduct, updateProduct, deleteProduct,
-  getArticles, addArticle, updateArticle, deleteArticle,
+  getArticles, addArticle, updateArticle, deleteArticle, validateBlogSlug,
   getServices, addService, updateService, deleteService,
   type ServiceProvider,
 } from "@/lib/cmsData";
@@ -459,6 +459,12 @@ export const BlogTab = () => {
   const save = async () => {
     if (!draft.title || !draft.slug) {
       toast.error("יש להזין גם slug וגם כותרת");
+      return;
+    }
+
+    const slugError = validateBlogSlug(draft.slug);
+    if (slugError) {
+      toast.error(slugError);
       return;
     }
 
