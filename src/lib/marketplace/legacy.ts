@@ -61,6 +61,9 @@ export interface AnalyticsEvent {
   type: "view" | "phone_click" | "whatsapp_click";
   timestamp: string;
   visitorKey?: string;
+  // PAW-WA-HANDOFF / PAW-REVEAL-TRACK: optional demand context captured at click time.
+  category?: string;
+  city?: string;
 }
 
 export interface ProviderFeatureAssignment {
@@ -1342,6 +1345,26 @@ function isMissingVisitorKeyError(error: { code?: string; message?: string } | n
   return error?.code === "PGRST204" && error.message?.includes("visitor_key");
 }
 
+/**
+ * True when Supabase rejects the insert because the `category`/`city` context columns
+ * are not present yet (the 20260818_analytics_event_context migration has not been
+ * applied to the live DB). PGRST204 is PostgREST's "column not found in schema cache"
+ * error. Lets trackEvent() retry without the context columns so a click is never lost
+ * while the additive migration is pending. See memory/developer-notes.md (AP-T71/drift).
+ */
+function isMissingContextColumnError(error: { code?: string; message?: string } | null | undefined) {
+  return (
+    error?.code === "PGRST204" &&
+    (error.message?.includes("category") || error.message?.includes("city")) === true
+  );
+}
+
+/** Optional context logged alongside a provider interaction (PAW-WA-HANDOFF / PAW-REVEAL-TRACK). */
+export interface ProviderInteractionContext {
+  category?: string;
+  city?: string;
+}
+
 function getAnalyticsVisitorKey(): string {
   if (typeof window === "undefined") return "server-render";
 
@@ -1356,28 +1379,48 @@ function getAnalyticsVisitorKey(): string {
   return generated;
 }
 
-export async function trackEvent(providerId: string, type: AnalyticsEvent["type"]): Promise<void> {
+export async function trackEvent(
+  providerId: string,
+  type: AnalyticsEvent["type"],
+  context?: ProviderInteractionContext,
+): Promise<void> {
   const visitorKey = getAnalyticsVisitorKey();
+  // Only include context keys that actually carry a value, so the graceful-degrade
+  // retry (below) and the pre-migration DB both stay happy.
+  const contextCols: Record<string, string> = {};
+  if (context?.category) contextCols.category = context.category;
+  if (context?.city) contextCols.city = context.city;
+
   if (isSupabaseConfigured && supabase) {
     const { error } = await supabase.from("analytics_events").upsert({
       id: generateId(),
       provider_id: providerId,
       event_type: type,
       visitor_key: visitorKey,
+      ...contextCols,
     }, {
       onConflict: "provider_id,event_type,visitor_key",
       ignoreDuplicates: true,
     });
     if (error) {
+      // Live DB missing the additive category/city columns → retry without them so
+      // the click is still recorded (the migration is applied by the owner separately).
+      if (isMissingContextColumnError(error) && Object.keys(contextCols).length > 0) {
+        return trackEvent(providerId, type);
+      }
       if (isMissingVisitorKeyError(error)) {
         const fallbackInsert = await supabase.from("analytics_events").insert({
           id: generateId(),
           provider_id: providerId,
           event_type: type,
           created_at: new Date().toISOString(),
+          ...contextCols,
         });
 
         if (fallbackInsert.error) {
+          if (isMissingContextColumnError(fallbackInsert.error) && Object.keys(contextCols).length > 0) {
+            return trackEvent(providerId, type);
+          }
           logger.error("marketplace.trackEvent", "Failed to track analytics event with fallback schema", fallbackInsert.error);
           throw fallbackInsert.error;
         }
@@ -1396,8 +1439,30 @@ export async function trackEvent(providerId: string, type: AnalyticsEvent["type"
     type,
     timestamp: new Date().toISOString(),
     visitorKey,
-  });
+    ...(contextCols.category ? { category: contextCols.category } : {}),
+    ...(contextCols.city ? { city: contextCols.city } : {}),
+  } as AnalyticsEvent);
   await saveCollection(KEYS.analytics, events);
+}
+
+/**
+ * Shared server-side interaction logger for provider contact actions
+ * (PAW-WA-HANDOFF WhatsApp click; reused by PAW-REVEAL-TRACK phone/whatsapp reveal).
+ *
+ * Logs (provider_id, event_type, category, city, timestamp) into analytics_events by
+ * pulling category + city off the provider object the caller already holds — so both
+ * features write the SAME row shape and the reporting/recruitment queries work
+ * identically regardless of which action fired. Never throws into the click handler's
+ * critical path: the deep-link navigation must proceed even if logging fails.
+ */
+export async function logProviderInteraction(
+  provider: Pick<MarketplaceProvider, "id" | "categoryId" | "city">,
+  type: AnalyticsEvent["type"],
+): Promise<void> {
+  await trackEvent(provider.id, type, {
+    category: provider.categoryId,
+    city: provider.city,
+  });
 }
 
 export async function getProviderStats(providerId: string): Promise<{ views: number; phoneClicks: number; whatsappClicks: number }> {
