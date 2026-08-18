@@ -17,17 +17,46 @@
 /** The fixed Hebrew greeting that attributes the lead to PawMate. */
 export const HANDOFF_GREETING = "היי, הגעתי אליך דרך PawMate";
 
+/** Israel country calling code (no `+`), as wa.me expects. */
+const IL_CC = "972";
+
 /**
- * Normalise a stored phone/whatsapp value into the digits-only form wa.me expects.
- * wa.me requires an international number with no `+`, spaces, or dashes. Providers
- * store values inconsistently ("972501234567", "+972 50-123-4567", "050-1234567"),
- * so strip every non-digit. (Local "05x" numbers are stored in the `whatsapp` column
- * already in 972-prefixed form by the provider onboarding flow; this function does not
- * invent a country code — it only cleans formatting.)
+ * Normalise a stored phone/whatsapp value into the international, digits-only form
+ * wa.me expects (no `+`, spaces, or dashes).
+ *
+ * Providers store values inconsistently ("972501234567", "+972 50-123-4567",
+ * "050-1234567", "0501234567") and — critically — the onboarding flow does NOT
+ * prefix a country code: `JoinAsProviderPage` writes `form.whatsapp || form.phone`
+ * as free text and `addProvider` persists it verbatim. So this function must both
+ * clean formatting AND supply the Israeli country code for bare local numbers,
+ * otherwise a stored "0501234567" yields a broken `wa.me/0501234567` link.
+ *
+ * Rules (applied to the digits-only value):
+ *  - leading "00"           → international access prefix, dropped first.
+ *  - starts with "972"      → already international, left as-is.
+ *  - "0" + 9 digits (05x…)  → drop the leading trunk "0", prepend "972".
+ *  - 9 digits starting "5"   → Israeli mobile missing its trunk "0", prepend "972".
+ *  - anything else           → returned cleaned but unchanged (can't safely guess a
+ *                              country code; caller still gets a digits-only value).
  */
 export function normalizeWaNumber(raw: string | undefined | null): string {
   if (!raw) return "";
-  return raw.replace(/\D/g, "");
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return "";
+  // "00" international access prefix (e.g. "00972501234567") → drop it.
+  const num = digits.startsWith("00") ? digits.slice(2) : digits;
+  // Already international (e.g. "972501234567", or "+972…" after stripping "+").
+  if (num.startsWith(IL_CC)) return num;
+  // Local trunk form "0XXXXXXXXX" (10 digits): drop the "0", add country code.
+  if (num.length === 10 && num.startsWith("0")) {
+    return IL_CC + num.slice(1);
+  }
+  // Israeli mobile without the trunk "0" (9 digits starting "5"): add country code.
+  if (num.length === 9 && num.startsWith("5")) {
+    return IL_CC + num;
+  }
+  // Unknown format — return cleaned digits without inventing a country code.
+  return num;
 }
 
 /**

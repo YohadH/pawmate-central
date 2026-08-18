@@ -12,6 +12,28 @@ describe("normalizeWaNumber", () => {
     expect(normalizeWaNumber("972501234567")).toBe("972501234567");
   });
 
+  it("prefixes 972 for bare local Israeli mobile numbers (05x, 10 digits)", () => {
+    // The onboarding flow stores raw local numbers (no country code); wa.me needs
+    // the international form, so a stored "0501234567" must become "972501234567".
+    expect(normalizeWaNumber("0501234567")).toBe("972501234567");
+    expect(normalizeWaNumber("050-123-4567")).toBe("972501234567");
+    expect(normalizeWaNumber("050 123 4567")).toBe("972501234567");
+    // Other 05x prefixes too (052, 054, 058, …).
+    expect(normalizeWaNumber("054-9876543")).toBe("972549876543");
+  });
+
+  it("does NOT double-prefix numbers already in 972 / +972 form", () => {
+    expect(normalizeWaNumber("972501234567")).toBe("972501234567");
+    expect(normalizeWaNumber("+972501234567")).toBe("972501234567");
+    expect(normalizeWaNumber("+972 50-123-4567")).toBe("972501234567");
+    // 00 international access prefix is stripped, not treated as a local trunk 0.
+    expect(normalizeWaNumber("00972501234567")).toBe("972501234567");
+  });
+
+  it("prefixes 972 for a mobile missing its trunk 0 (9 digits starting 5)", () => {
+    expect(normalizeWaNumber("501234567")).toBe("972501234567");
+  });
+
   it("returns empty string for missing/empty input", () => {
     expect(normalizeWaNumber(undefined)).toBe("");
     expect(normalizeWaNumber(null)).toBe("");
@@ -58,6 +80,16 @@ describe("buildWhatsappHandoffUrl", () => {
     );
     const text = new URL(url!).searchParams.get("text");
     expect(text).toBe(`${HANDOFF_GREETING}\nמתי אפשר לתאם?`);
+  });
+
+  it("produces a valid 972 wa.me link from a stored bare local number", () => {
+    // Reproduces the false-972-prefix bug: onboarding stores "0501234567" verbatim.
+    const url = buildWhatsappHandoffUrl("0501234567");
+    expect(url).toBe(
+      "https://wa.me/972501234567?text=" + encodeURIComponent(HANDOFF_GREETING),
+    );
+    // The wa.me path segment must be the international number, never "0501234567".
+    expect(new URL(url!).pathname).toBe("/972501234567");
   });
 
   it("never produces an api.whatsapp.com / Business-API URL (customer-initiated only)", () => {
