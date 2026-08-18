@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode, useCallback } from "react";
+import { createContext, useContext, useState, ReactNode, useCallback, useEffect } from "react";
 
 export interface CartItem {
   slug: string;
@@ -6,6 +6,31 @@ export interface CartItem {
   price: string;
   image: string;
   quantity: number;
+}
+
+const CART_STORAGE_KEY = "pawmate_cart";
+
+function loadStoredCart(): CartItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    // Keep only well-formed items so a corrupt/legacy entry can't break checkout.
+    return parsed.filter(
+      (i): i is CartItem =>
+        i != null &&
+        typeof i.slug === "string" &&
+        typeof i.title === "string" &&
+        typeof i.price === "string" &&
+        typeof i.image === "string" &&
+        typeof i.quantity === "number" &&
+        i.quantity > 0
+    );
+  } catch {
+    return [];
+  }
 }
 
 interface CartContextType {
@@ -27,8 +52,20 @@ function parsePrice(price: string): number {
 }
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const [items, setItems] = useState<CartItem[]>([]);
+  // Hydrate from localStorage on first render so the cart survives a full page
+  // reload / hard navigation to /checkout (the PAW-DEF-012 empty-cart bug).
+  const [items, setItems] = useState<CartItem[]>(loadStoredCart);
   const [isCartOpen, setIsCartOpen] = useState(false);
+
+  // Persist on every change so the next mount rehydrates the same cart.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // Ignore quota/private-mode write failures — the in-memory cart still works.
+    }
+  }, [items]);
 
   const addItem = useCallback((item: Omit<CartItem, "quantity">) => {
     setItems((prev) => {
