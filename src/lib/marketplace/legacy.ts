@@ -719,9 +719,16 @@ export async function saveProviders(providers: MarketplaceProvider[]): Promise<v
   if (error) throw error;
 }
 
+// PAW-DEF-015: Public slug lookup MUST NOT expose unpublished providers.
+// getProviders() returns every row (admin needs drafts too), so filtering
+// here mirrors the public list pages (ServicesPage / matchEngine), which all
+// gate on `isPublished`. An unpublished provider hit via a direct
+// /services/<slug> URL now returns null → ProviderPage renders "not found".
 export async function getProviderBySlug(slug: string): Promise<MarketplaceProvider | null> {
   const providers = await getProviders();
-  return providers.find((p) => p.slug === slug) || null;
+  const match = providers.find((p) => p.slug === slug);
+  if (!match || !match.isPublished) return null;
+  return match;
 }
 
 export async function addProvider(provider: Omit<MarketplaceProvider, "id" | "createdAt">): Promise<MarketplaceProvider> {
