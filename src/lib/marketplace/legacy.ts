@@ -1483,6 +1483,17 @@ function isMissingVisitorKeyError(error: { code?: string; message?: string } | n
   return error?.code === "PGRST204" && error.message?.includes("visitor_key");
 }
 
+// Postgres 42P10: "there is no unique or exclusion constraint matching the ON CONFLICT
+// specification". Thrown when analytics_events lacks the unique index on
+// (provider_id, event_type, visitor_key) that the upsert's onConflict clause targets —
+// i.e. the 20260321_unique_analytics migration has not (yet) been applied to the live DB.
+// Graceful degrade: fall back to a plain insert so the click is never dropped pre-migration.
+function isMissingConflictConstraintError(error: { code?: string; message?: string } | null | undefined) {
+  if (error?.code === "42P10") return true;
+  const message = error?.message?.toLowerCase() ?? "";
+  return message.includes("no unique or exclusion constraint");
+}
+
 function getAnalyticsVisitorKey(): string {
   if (typeof window === "undefined") return "server-render";
 
@@ -1520,6 +1531,22 @@ export async function trackEvent(providerId: string, type: AnalyticsEvent["type"
 
         if (fallbackInsert.error) {
           logger.error("marketplace.trackEvent", "Failed to track analytics event with fallback schema", fallbackInsert.error);
+          throw fallbackInsert.error;
+        }
+      } else if (isMissingConflictConstraintError(error)) {
+        // The unique index backing the onConflict clause is not present on the live DB
+        // (20260321_unique_analytics migration unapplied). Retry as a plain insert so the
+        // event is still recorded. De-dup is best-effort and returns once the index lands.
+        const fallbackInsert = await supabase.from("analytics_events").insert({
+          id: generateId(),
+          provider_id: providerId,
+          event_type: type,
+          visitor_key: visitorKey,
+          created_at: new Date().toISOString(),
+        });
+
+        if (fallbackInsert.error) {
+          logger.error("marketplace.trackEvent", "Failed to track analytics event without conflict constraint", fallbackInsert.error);
           throw fallbackInsert.error;
         }
       } else {
