@@ -1,6 +1,16 @@
 -- PawMate marketplace categories seed.
 -- Apply in Supabase SQL Editor BEFORE running scripts/seed-pawmate-providers.mjs.
--- Idempotent: safe to re-run.
+-- Idempotent AND self-healing: safe to re-run. Re-running syncs drift-prone
+-- columns (name, slug, search_mode, is_active, display_order) onto any rows that
+-- already exist in production, so the DB stays aligned with the canonical
+-- defaultCategories in src/lib/marketplace/legacy.ts.
+--
+-- IMPORTANT: search_mode is the source of truth for search/matching behavior
+-- (see CategoriesAdmin.tsx + matchEngine). training/boarding/sport/exhibitions
+-- are 'region' (matched across a wider area), NOT 'city'. An earlier version of
+-- this seed shipped training/boarding as 'city' + ON CONFLICT DO NOTHING, which
+-- silently left production stuck on 'city' for those two categories. The
+-- ON CONFLICT DO UPDATE below repairs that (and any future drift) on re-run.
 --
 -- These 8 rows MUST stay in sync with the canonical `defaultCategories` list in
 -- src/lib/marketplace/legacy.ts (same id / name / slug / search_mode / display_order).
@@ -26,4 +36,9 @@ VALUES
   ('exhibitions',  'תחרויות ותצוגות',        'exhibitions',  'region', true, 6),
   ('walker',       'טיולון',                 'walker',       'city',   true, 7),
   ('pet-sitter',   'מטפל ביתי (פט סיטר)',    'pet-sitter',   'city',   true, 8)
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+  name          = EXCLUDED.name,
+  slug          = EXCLUDED.slug,
+  search_mode   = EXCLUDED.search_mode,
+  is_active     = EXCLUDED.is_active,
+  display_order = EXCLUDED.display_order;
