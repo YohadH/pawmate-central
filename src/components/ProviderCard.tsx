@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpLeft, BadgeCheck, CircleUserRound, GraduationCap, MapPin, PawPrint, Sparkles } from "lucide-react";
+import { ArrowUpLeft, BadgeCheck, CircleUserRound, GraduationCap, HelpCircle, MapPin, PawPrint, Sparkles } from "lucide-react";
 
 import type { MarketplaceProvider, ProfessionalTag, ServiceCategory } from "@/lib/marketplaceData";
 import {
@@ -35,6 +35,7 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
   const personalSentence = getProviderPersonalSentence(provider, mainCategory, providerTags);
   const learningInstitution = getProviderLearningInstitution(provider);
   const isFeatured = provider.isFeatured || provider.features?.highlighted_card?.enabled;
+  const isUnclaimed = provider.claimStatus === "unclaimed";
   const { isInWishlist, toggleWishlist } = useWishlist();
   const wishlisted = isInWishlist(provider.id);
   const showPublicProfileImage = provider.featureAccess?.showPublicProfileImage !== false;
@@ -100,6 +101,15 @@ const ProviderCard = ({ provider, tags, categories, matchScore, matchReasons }: 
               {provider.isVerified && <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-label="נותן שירות מאומת" />}
             </div>
             <p className="text-sm font-medium text-primary">{mainCategoryLabel}</p>
+            {isUnclaimed && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700"
+                aria-label={getContent("services_card_unclaimed_label", "עסק לא מאומת — טרם נתבע")}
+              >
+                <HelpCircle className="h-3 w-3" />
+                {getContent("services_card_unclaimed_label", "טרם נתבע")}
+              </span>
+            )}
           </div>
 
           {matchScore !== undefined && (

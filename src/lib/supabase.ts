@@ -435,6 +435,14 @@ export interface Database {
           accepts_unneutered: boolean | null;
           accepts_anxious_dogs: boolean | null;
           avoids_dog_types: string[] | null;
+          // PAW-CLAIM-MODEL ownership/provenance columns
+          // (migration 20260818_pawmate_provider_claims.sql).
+          claim_status: "unclaimed" | "pending" | "claimed";
+          source: string | null;
+          source_ref: string | null;
+          claimed_by: string | null;
+          claim_token: string | null;
+          claimed_at: string | null;
         };
         Insert: {
           id?: string;
@@ -484,6 +492,12 @@ export interface Database {
           accepts_unneutered?: boolean | null;
           accepts_anxious_dogs?: boolean | null;
           avoids_dog_types?: string[] | null;
+          claim_status?: "unclaimed" | "pending" | "claimed";
+          source?: string | null;
+          source_ref?: string | null;
+          claimed_by?: string | null;
+          claim_token?: string | null;
+          claimed_at?: string | null;
         };
         Update: {
           slug?: string;
@@ -531,6 +545,51 @@ export interface Database {
           accepts_unneutered?: boolean | null;
           accepts_anxious_dogs?: boolean | null;
           avoids_dog_types?: string[] | null;
+          claim_status?: "unclaimed" | "pending" | "claimed";
+          source?: string | null;
+          source_ref?: string | null;
+          claimed_by?: string | null;
+          claim_token?: string | null;
+          claimed_at?: string | null;
+        };
+      };
+      marketplace_provider_claims: {
+        Row: {
+          id: string;
+          provider_id: string;
+          provider_slug: string | null;
+          claimant_name: string;
+          contact_email: string | null;
+          contact_phone: string | null;
+          verification_method: string;
+          message: string | null;
+          status: "pending" | "approved" | "rejected";
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          provider_id: string;
+          provider_slug?: string | null;
+          claimant_name: string;
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          verification_method: string;
+          message?: string | null;
+          status?: "pending" | "approved" | "rejected";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          provider_id?: string;
+          provider_slug?: string | null;
+          claimant_name?: string;
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          verification_method?: string;
+          message?: string | null;
+          status?: "pending" | "approved" | "rejected";
+          updated_at?: string;
         };
       };
       marketplace_subscription_plans: {

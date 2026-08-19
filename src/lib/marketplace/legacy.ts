@@ -129,6 +129,30 @@ export interface MarketplaceProvider {
   accepts_unneutered?: boolean;
   accepts_anxious_dogs?: boolean;
   avoids_dog_types?: string[];   // free text, e.g. "not suitable for very large dogs"
+  // PAW-CLAIM-MODEL: ownership / provenance. Defaults to 'unclaimed' for rows
+  // seeded from public data (Google Places); onboarded providers are 'claimed'.
+  claimStatus?: "unclaimed" | "pending" | "claimed";
+  source?: string;          // e.g. 'google_places', 'manual', 'onboarding'
+  sourceRef?: string;       // external reference (e.g. Google Places place_id)
+  claimedBy?: string;       // profile/user id that verified ownership
+  claimToken?: string;      // one-time verification token (issued during claim flow)
+  claimedAt?: string;       // ISO timestamp ownership was confirmed
+}
+
+// PAW-CLAIM-MODEL: a "this is my business — claim it" request. Verification
+// backend (approve/reject) is out of scope for the capture task; status starts
+// 'pending'.
+export interface ProviderClaim {
+  id: string;
+  providerId: string;
+  providerSlug?: string;
+  claimantName: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  verificationMethod: string;
+  message?: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt?: string;
 }
 
 export interface MatchResult {
@@ -183,10 +207,51 @@ const KEYS = {
   reviews: "mp_reviews",
   analytics: "mp_analytics",
   dogProfiles: "mp_dog_profiles",
+  claims: "mp_provider_claims",
 };
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+// PAW-CLAIM-MODEL — SECURITY: identifiers/tokens that gate ownership must be
+// cryptographically unguessable (never Date.now()+Math.random(), which is
+// predictable/sequential). Uses crypto.randomUUID() when available (all target
+// browsers + Node 19+), with a getRandomValues()-based UUIDv4 fallback. There is
+// NO Math.random() path here on purpose.
+function secureUuid(): string {
+  const c: Crypto | undefined =
+    typeof globalThis !== "undefined" ? (globalThis.crypto as Crypto | undefined) : undefined;
+  if (c && typeof c.randomUUID === "function") {
+    return c.randomUUID();
+  }
+  if (c && typeof c.getRandomValues === "function") {
+    const bytes = new Uint8Array(16);
+    c.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+    bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant 10
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0"));
+    return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex
+      .slice(6, 8)
+      .join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10, 16).join("")}`;
+  }
+  // Last-resort: no Web Crypto at all (should never happen in a browser or modern
+  // Node). Throw rather than silently fall back to a guessable token — a weak
+  // ownership token is worse than a hard failure the caller must handle.
+  throw new Error("secureUuid: Web Crypto API unavailable — cannot mint an unguessable token");
+}
+
+/**
+ * Mint a single-use, cryptographically-unguessable claim verification token.
+ * The unclaimed→pending→claimed transition on a provider may ONLY be advanced by
+ * the token holder via a token-verified server/admin path (RLS on
+ * marketplace_providers restricts UPDATE to admins). This helper exists so any
+ * such path (seed/admin/future verify endpoint) uses an unguessable token and
+ * never a predictable id. Single-use is enforced by clearing claim_token when a
+ * claim is confirmed (claimed_at set) — a stored null token can never re-verify.
+ */
+export function generateClaimToken(): string {
+  return secureUuid();
 }
 
 function slugify(text: string): string {
@@ -544,6 +609,13 @@ function mapProviderRow(row: {
   accepts_unneutered?: boolean | null;
   accepts_anxious_dogs?: boolean | null;
   avoids_dog_types?: string[] | null;
+  // PAW-CLAIM-MODEL ownership columns (migration 20260818). All nullable/defaulted.
+  claim_status?: string | null;
+  source?: string | null;
+  source_ref?: string | null;
+  claimed_by?: string | null;
+  claim_token?: string | null;
+  claimed_at?: string | null;
 }): MarketplaceProvider {
   return {
     id: row.id,
@@ -611,6 +683,18 @@ function mapProviderRow(row: {
     accepts_unneutered: row.accepts_unneutered ?? undefined,
     accepts_anxious_dogs: row.accepts_anxious_dogs ?? undefined,
     avoids_dog_types: Array.isArray(row.avoids_dog_types) ? row.avoids_dog_types : undefined,
+    // PAW-CLAIM-MODEL: ownership / provenance. claim_status defaults to
+    // 'unclaimed' in the DB; a missing value (older row read pre-migration) also
+    // reads as 'unclaimed' so the badge/CTA behaves consistently.
+    claimStatus:
+      row.claim_status === "pending" || row.claim_status === "claimed"
+        ? row.claim_status
+        : "unclaimed",
+    source: row.source ?? undefined,
+    sourceRef: row.source_ref ?? undefined,
+    claimedBy: row.claimed_by ?? undefined,
+    claimToken: row.claim_token ?? undefined,
+    claimedAt: row.claimed_at ?? undefined,
   };
 }
 
@@ -713,6 +797,15 @@ export async function saveProviders(providers: MarketplaceProvider[]): Promise<v
       accepts_unneutered: provider.accepts_unneutered ?? null,
       accepts_anxious_dogs: provider.accepts_anxious_dogs ?? null,
       avoids_dog_types: provider.avoids_dog_types ?? null,
+      // PAW-CLAIM-MODEL: ownership / provenance. Default an unset provider to
+      // 'claimed' (a provider created in-app is owned content, not a lead) —
+      // only the public-data seed sets 'unclaimed'.
+      claim_status: provider.claimStatus ?? "claimed",
+      source: provider.source ?? null,
+      source_ref: provider.sourceRef ?? null,
+      claimed_by: provider.claimedBy ?? null,
+      claim_token: provider.claimToken ?? null,
+      claimed_at: provider.claimedAt ?? null,
     })),
   );
 
@@ -776,6 +869,13 @@ export async function addProvider(provider: Omit<MarketplaceProvider, "id" | "cr
         accepts_unneutered: provider.accepts_unneutered ?? null,
         accepts_anxious_dogs: provider.accepts_anxious_dogs ?? null,
         avoids_dog_types: provider.avoids_dog_types ?? null,
+        // PAW-CLAIM-MODEL: see saveProviders for the 'claimed' default rationale.
+        claim_status: provider.claimStatus ?? "claimed",
+        source: provider.source ?? null,
+        source_ref: provider.sourceRef ?? null,
+        claimed_by: provider.claimedBy ?? null,
+        claim_token: provider.claimToken ?? null,
+        claimed_at: provider.claimedAt ?? null,
       })
       .select("*")
       .single();
@@ -848,6 +948,14 @@ export async function updateProvider(id: string, updates: Partial<MarketplacePro
     if (updates.accepts_unneutered !== undefined) payload.accepts_unneutered = updates.accepts_unneutered ?? null;
     if (updates.accepts_anxious_dogs !== undefined) payload.accepts_anxious_dogs = updates.accepts_anxious_dogs ?? null;
     if (updates.avoids_dog_types !== undefined) payload.avoids_dog_types = updates.avoids_dog_types ?? null;
+    // PAW-CLAIM-MODEL: ownership / provenance. Conditional on `!== undefined` so a
+    // partial update that omits claim fields does NOT wipe existing DB values.
+    if (updates.claimStatus !== undefined) payload.claim_status = updates.claimStatus;
+    if (updates.source !== undefined) payload.source = updates.source ?? null;
+    if (updates.sourceRef !== undefined) payload.source_ref = updates.sourceRef ?? null;
+    if (updates.claimedBy !== undefined) payload.claimed_by = updates.claimedBy ?? null;
+    if (updates.claimToken !== undefined) payload.claim_token = updates.claimToken ?? null;
+    if (updates.claimedAt !== undefined) payload.claimed_at = updates.claimedAt ?? null;
 
     const { error } = await supabase.from("marketplace_providers").update(payload).eq("id", id);
     if (error) throw error;
@@ -1306,6 +1414,104 @@ export async function deleteReview(id: string): Promise<void> {
 
   const reviews = await getReviews();
   await saveReviews(reviews.filter((r) => r.id !== id));
+}
+
+// ═══════════════════════════════════════════
+// PROVIDER CLAIMS (PAW-CLAIM-MODEL)
+// ═══════════════════════════════════════════
+
+function mapClaimRow(row: {
+  id: string;
+  provider_id: string;
+  provider_slug: string | null;
+  claimant_name: string;
+  contact_email: string | null;
+  contact_phone: string | null;
+  verification_method: string;
+  message: string | null;
+  status: string;
+  created_at: string;
+}): ProviderClaim {
+  return {
+    id: row.id,
+    providerId: row.provider_id,
+    providerSlug: row.provider_slug ?? undefined,
+    claimantName: row.claimant_name,
+    contactEmail: row.contact_email ?? undefined,
+    contactPhone: row.contact_phone ?? undefined,
+    verificationMethod: row.verification_method,
+    message: row.message ?? undefined,
+    status:
+      row.status === "approved" || row.status === "rejected" ? row.status : "pending",
+    createdAt: row.created_at,
+  };
+}
+
+/**
+ * Submit a "this is my business — claim it" request. Always starts as 'pending'.
+ * The verification backend (approve/reject, token issuance) is intentionally out
+ * of scope — this only captures the request. Falls back to localStorage when
+ * Supabase is not configured (same pattern as reviews/providers).
+ */
+export async function submitProviderClaim(
+  claim: Omit<ProviderClaim, "id" | "status" | "createdAt">,
+): Promise<ProviderClaim> {
+  // SECURITY: this is a public (anon-insertable) request capture ONLY. It writes
+  // to marketplace_provider_claims and NEVER to marketplace_providers — it cannot
+  // advance a provider's claim_status (RLS restricts that UPDATE to admins). Status
+  // is hard-pinned to 'pending' here regardless of caller input; approval happens
+  // out-of-band on the admin/server path. The record id is an unguessable UUID so a
+  // submitter cannot enumerate or reference other claimants' request ids.
+  const record: ProviderClaim = {
+    ...claim,
+    id: secureUuid(),
+    status: "pending",
+    createdAt: new Date().toISOString(),
+  };
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from("marketplace_provider_claims")
+      .insert({
+        id: record.id,
+        provider_id: record.providerId,
+        provider_slug: record.providerSlug || null,
+        claimant_name: record.claimantName,
+        contact_email: record.contactEmail || null,
+        contact_phone: record.contactPhone || null,
+        verification_method: record.verificationMethod,
+        message: record.message || null,
+        status: "pending",
+      })
+      .select("*")
+      .single();
+
+    if (error) throw error;
+    return mapClaimRow(data);
+  }
+
+  const list = await getCollection(KEYS.claims, [] as ProviderClaim[]);
+  list.push(record);
+  await saveCollection(KEYS.claims, list);
+  return record;
+}
+
+/** Admin-only in practice (RLS gates reads); localStorage fallback for offline dev. */
+export async function getProviderClaims(): Promise<ProviderClaim[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return getCollection(KEYS.claims, [] as ProviderClaim[]);
+  }
+
+  const { data, error } = await supabase
+    .from("marketplace_provider_claims")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) {
+    logger.error("marketplace.getProviderClaims", "Failed to load provider claims", error);
+    return [];
+  }
+  if (!data || data.length === 0) return [];
+  return data.map(mapClaimRow);
 }
 
 // ═══════════════════════════════════════════
