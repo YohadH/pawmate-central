@@ -106,6 +106,12 @@ const AppShell = () => {
           <Route path="/shop/:slug" element={<ProductDetailPage />} />
           <Route path="/blog" element={<BlogPage />} />
           <Route path="/blog/summer-origin-story" element={<Navigate to="/blog/summer-notknow" replace />} />
+          {/* PAW-SEO-SLUGS: 301-style redirects from old keyword-stuffed comma/space Hebrew slugs to clean single-topic slugs. Must precede the /blog/:slug catch-all. */}
+          <Route path="/blog/פנסיון, פנסיון אילוף, פנסיון ביתי" element={<Navigate to="/blog/dog-boarding" replace />} />
+          <Route path="/blog/אילוף כלבים, מאלף כלבים, מאלפת כלבים" element={<Navigate to="/blog/choosing-dog-trainer" replace />} />
+          <Route path="/blog/אילוף חיובי, אילוף שלילי אילוף משולב , השיטה המשולבת" element={<Navigate to="/blog/training-methods" replace />} />
+          <Route path="/blog/אילוף גורים, חינוך גורים, גור כלבים" element={<Navigate to="/blog/puppy-training" replace />} />
+          <Route path="/blog/חנות חיות" element={<Navigate to="/blog/choosing-pet-store" replace />} />
           <Route path="/blog/:slug" element={<BlogArticlePage />} />
           <Route path="/services" element={<ServicesPage />} />
           <Route path="/services/:slug" element={<ProviderPage />} />

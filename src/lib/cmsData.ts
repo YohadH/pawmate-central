@@ -199,6 +199,25 @@ export async function deleteProduct(slug: string): Promise<void> {
   if (error) throw error;
 }
 
+// PAW-SEO-SLUGS: reject keyword-stuffed comma/space slugs so they can never recur.
+// A URL-safe slug never contains a comma or whitespace. Single-word non-ASCII
+// (e.g. Hebrew "וטרינר") is allowed; the multi-topic comma/space pattern is not.
+const SLUG_INVALID_CHARS = /[,\s]/;
+
+export function validateBlogSlug(slug: string): string | null {
+  const value = (slug ?? "").trim();
+  if (!value) return "יש להזין slug";
+  if (SLUG_INVALID_CHARS.test(value)) {
+    return "ה-slug לא יכול להכיל פסיקים או רווחים — יש להשתמש ב-slug קצר בנושא אחד (למשל dog-boarding)";
+  }
+  return null;
+}
+
+function assertValidBlogSlug(slug: string): void {
+  const err = validateBlogSlug(slug);
+  if (err) throw new Error(err);
+}
+
 export async function getArticles(): Promise<BlogArticle[]> {
   if (!isSupabaseConfigured || !supabase) {
     const stored = await contentStore.get<BlogArticle[]>(ARTICLES_KEY);
@@ -241,6 +260,7 @@ export async function saveArticles(articles: BlogArticle[]): Promise<void> {
 }
 
 export async function addArticle(article: BlogArticle): Promise<void> {
+  assertValidBlogSlug(article.slug);
   if (!isSupabaseConfigured || !supabase) {
     const articles = await getArticles();
     articles.push(article);
@@ -266,6 +286,7 @@ export async function addArticle(article: BlogArticle): Promise<void> {
 }
 
 export async function updateArticle(slug: string, updates: Partial<BlogArticle>): Promise<void> {
+  if (updates.slug !== undefined) assertValidBlogSlug(updates.slug);
   if (!isSupabaseConfigured || !supabase) {
     const articles = await getArticles();
     const idx = articles.findIndex((a) => a.slug === slug);
