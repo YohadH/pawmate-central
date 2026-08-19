@@ -10,8 +10,11 @@ import { MemoryRouter } from "react-router-dom";
  * tel: link. BOTH must be hidden behind a reveal so the provider's real number never
  * reaches the DOM / view-source before the customer explicitly asks for it:
  *  (a) before reveal: only a "הצג מספר" button — no wa.me href, no raw phone/whatsapp text;
- *  (b) on reveal: the real wa.me link + phone appear AND logProviderInteraction() fires
- *      server-side (the reveal is the real demand metric + provider-recruitment pitch).
+ *  (b) on reveal: the real wa.me link + phone appear. Reveal itself does NOT log — it
+ *      exposes BOTH channels at once, so logging a channel on reveal misattributed every
+ *      WhatsApp-configured provider to whatsapp_click and double-counted against the wa.me
+ *      handler (fix: pawmate-fix-matchresults-reveal-analytics-double-count). Each channel
+ *      is instead logged on its OWN click, once, with the channel the customer chose.
  */
 
 const { logProviderInteraction, provider, matchResult } = vi.hoisted(() => {
@@ -90,7 +93,7 @@ describe("MatchResultsPage — PAW-WA-HANDOFF reveal gating", () => {
     expect(screen.queryByText(/050-1234567/)).not.toBeInTheDocument();
   });
 
-  it("on reveal: shows the real wa.me link + phone and logs the reveal server-side", async () => {
+  it("on reveal: shows the real wa.me link + phone but does NOT log (reveal is not a channel event)", async () => {
     renderPage();
     const revealBtn = await screen.findByRole("button", { name: /הצג מספר של דני המאלף/ });
 
@@ -104,10 +107,37 @@ describe("MatchResultsPage — PAW-WA-HANDOFF reveal gating", () => {
     expect(links.length).toBeGreaterThanOrEqual(1);
     links.forEach((a) => expect(a.getAttribute("href") ?? "").toContain("wa.me/972501234567"));
 
-    // Server-side reveal logged with the full provider (category + city travel with it).
+    // Reveal exposes both channels — it must NOT log any channel click (that was the
+    // double-count/misattribution bug). Nothing is logged until an actual channel click.
+    expect(logProviderInteraction).not.toHaveBeenCalled();
+  });
+
+  it("logs whatsapp_click ONCE (and no phone_click) when only the WhatsApp link is clicked", async () => {
+    renderPage();
+    const revealBtn = await screen.findByRole("button", { name: /הצג מספר של דני המאלף/ });
+    fireEvent.click(revealBtn);
+    await waitFor(() => expect(screen.getByText(/050-1234567/)).toBeInTheDocument());
+
+    const waLink = waLinks()[0];
+    fireEvent.click(waLink);
+
     expect(logProviderInteraction).toHaveBeenCalledTimes(1);
     const [loggedProvider, eventType] = logProviderInteraction.mock.calls[0];
     expect(loggedProvider).toMatchObject({ id: "prov-42", categoryId: "training", city: "תל אביב" });
-    expect(["whatsapp_click", "phone_click"]).toContain(eventType);
+    expect(eventType).toBe("whatsapp_click");
+  });
+
+  it("logs phone_click ONCE (and no whatsapp_click) when only the phone link is clicked", async () => {
+    renderPage();
+    const revealBtn = await screen.findByRole("button", { name: /הצג מספר של דני המאלף/ });
+    fireEvent.click(revealBtn);
+
+    const phoneLink = await screen.findByRole("link", { name: /התקשרו ל דני המאלף|התקשרו לדני המאלף/ });
+    fireEvent.click(phoneLink);
+
+    expect(logProviderInteraction).toHaveBeenCalledTimes(1);
+    const [loggedProvider, eventType] = logProviderInteraction.mock.calls[0];
+    expect(loggedProvider).toMatchObject({ id: "prov-42", categoryId: "training", city: "תל אביב" });
+    expect(eventType).toBe("phone_click");
   });
 });

@@ -328,16 +328,23 @@ const ProviderResultCard = ({
   const hasContact = Boolean(whatsappHref || phoneHref);
 
   const handleReveal = () => {
-    // Log first (never block the reveal on it), then show the numbers.
-    void logProviderInteraction(provider, whatsappHref ? "whatsapp_click" : "phone_click").catch(
-      (error) => logger.warn("MatchResults.revealAnalytics", "Reveal analytics unavailable", error),
-    );
+    // Reveal is NOT an analytics event: it exposes both channels at once, so logging a
+    // channel here (previously whatsapp_click if configured, else phone_click) always
+    // misattributed WhatsApp-configured providers to whatsapp_click and double-counted
+    // against the per-channel wa.me handler. Each channel is logged on its OWN click
+    // below, so the reveal only toggles visibility.
     setContactRevealed(true);
   };
 
   const handleWhatsappClick = () => {
     void logProviderInteraction(provider, "whatsapp_click").catch((error) => {
       logger.warn("MatchResults.whatsappAnalytics", "WhatsApp analytics unavailable", error);
+    });
+  };
+
+  const handlePhoneClick = () => {
+    void logProviderInteraction(provider, "phone_click").catch((error) => {
+      logger.warn("MatchResults.phoneAnalytics", "Phone analytics unavailable", error);
     });
   };
 
@@ -521,7 +528,11 @@ const ProviderResultCard = ({
 
           {hasContact && contactRevealed && phoneHref ? (
             <Button asChild variant="outline" className="flex-1 min-w-[140px]">
-              <a href={phoneHref} aria-label={`התקשרו ל${provider.name}`}>
+              <a
+                href={phoneHref}
+                onClick={handlePhoneClick}
+                aria-label={`התקשרו ל${provider.name}`}
+              >
                 <Phone className="w-4 h-4" />
                 {provider.phone}
               </a>
