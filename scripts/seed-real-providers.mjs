@@ -229,7 +229,32 @@ function buildPayload(provider, categoryId) {
     accepts_unneutered: true,
     accepts_anxious_dogs: true,
     avoids_dog_types: [],
+    // PAW-REMOVE-FAKES / PAW-CLAIM-MODEL provenance. Every seeded provider MUST
+    // trace to a real business. `source` records the origin (audited seed list);
+    // `source_ref` is the concrete reference (website / verification note) that
+    // proves this is a real business. The requireSourceRef() guard below refuses
+    // to insert any row where this is empty.
+    source: "seed:real-providers",
+    source_ref: provider.source || provider.website || null,
+    claim_status: "claimed",
   };
+}
+
+// PAW-REMOVE-FAKES — SEED POLICY GUARD (OWNER DECISION 2026-08-18: NO FAKE
+// PROVIDERS, ever). Every provider row inserted into marketplace_providers MUST
+// carry a non-empty source_ref that traces it to a real business. This guard is
+// the code-level enforcement: a payload that fails it is REFUSED, not silently
+// inserted, so a placeholder / demo provider can never be seeded again.
+export function requireSourceRef(payload, providerName) {
+  const ref = payload.source_ref;
+  if (typeof ref !== "string" || ref.trim() === "") {
+    throw new Error(
+      `SEED POLICY VIOLATION: provider "${providerName}" has no source_ref ` +
+        `(no source/website in the seed record). Every provider must trace to a ` +
+        `real business with a source reference — refusing to seed a sourceless ` +
+        `(potentially fake) row. Add a "source" or "website" to the seed record.`,
+    );
+  }
 }
 
 // ---------- main ----------
@@ -325,6 +350,17 @@ async function main() {
 
     const payload = buildPayload(provider, categoryId);
 
+    // PAW-REMOVE-FAKES: enforce the seed policy BEFORE any insert/update (applies
+    // in dry-run too, so violations surface during preview). A sourceless row is
+    // refused outright rather than seeded.
+    try {
+      requireSourceRef(payload, provider.name);
+    } catch (policyError) {
+      console.error(`[refused] ${policyError.message}`);
+      errors += 1;
+      continue;
+    }
+
     if (DRY_RUN) {
       console.log(
         `[dry-run] would upsert: ${payload.slug}  (${provider.name} | ${categoryId} | ${provider.city})`,
@@ -394,7 +430,14 @@ async function main() {
   if (errors > 0) process.exit(2);
 }
 
-main().catch((error) => {
-  console.error("Fatal error:", error);
-  process.exit(1);
-});
+// Only run the seeder when this file is executed directly (node scripts/...),
+// NOT when it is imported (e.g. by a unit test that exercises requireSourceRef).
+const INVOKED_DIRECTLY =
+  process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+
+if (INVOKED_DIRECTLY) {
+  main().catch((error) => {
+    console.error("Fatal error:", error);
+    process.exit(1);
+  });
+}
