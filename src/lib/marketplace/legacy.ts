@@ -134,9 +134,17 @@ export interface MarketplaceProvider {
   claimStatus?: "unclaimed" | "pending" | "claimed";
   source?: string;          // e.g. 'google_places', 'manual', 'onboarding'
   sourceRef?: string;       // external reference (e.g. Google Places place_id)
-  claimedBy?: string;       // profile/user id that verified ownership
-  claimToken?: string;      // one-time verification token (issued during claim flow)
   claimedAt?: string;       // ISO timestamp ownership was confirmed
+  // PAW-SEC-CLAIM-TOKEN-LEAK — SECURITY: these two are WRITE-ONLY from the client.
+  // The write-paths (addProvider/saveProviders/updateProvider) may SET them (e.g.
+  // an admin/seed issuing a claim token), but the public read-path deliberately
+  // NEVER surfaces them: getProviders()/addProvider() select a public-safe column
+  // allowlist that excludes claim_token/claimed_by, and mapProviderRow never maps
+  // them. A reader of a MarketplaceProvider must treat these as always-undefined.
+  // Anything that legitimately needs to READ the token (a future token-verified
+  // claim-confirmation flow) must query it server-side with the service-role key.
+  claimedBy?: string;       // profile/user id that verified ownership (write-only)
+  claimToken?: string;      // one-time verification token (write-only; never read on client)
 }
 
 // PAW-CLAIM-MODEL: a "this is my business — claim it" request. Verification
@@ -610,11 +618,12 @@ function mapProviderRow(row: {
   accepts_anxious_dogs?: boolean | null;
   avoids_dog_types?: string[] | null;
   // PAW-CLAIM-MODEL ownership columns (migration 20260818). All nullable/defaulted.
+  // PAW-SEC-CLAIM-TOKEN-LEAK: claim_token/claimed_by are intentionally NOT in this
+  // row shape — the public read-path never selects them, so they are never mapped
+  // onto a client-facing MarketplaceProvider. Do not add them back here.
   claim_status?: string | null;
   source?: string | null;
   source_ref?: string | null;
-  claimed_by?: string | null;
-  claim_token?: string | null;
   claimed_at?: string | null;
 }): MarketplaceProvider {
   return {
@@ -692,9 +701,12 @@ function mapProviderRow(row: {
         : "unclaimed",
     source: row.source ?? undefined,
     sourceRef: row.source_ref ?? undefined,
-    claimedBy: row.claimed_by ?? undefined,
-    claimToken: row.claim_token ?? undefined,
     claimedAt: row.claimed_at ?? undefined,
+    // PAW-SEC-CLAIM-TOKEN-LEAK: claimToken/claimedBy are intentionally NOT mapped
+    // here — they are write-only from the client and must never appear in a public
+    // provider object. The read-path allowlist (PUBLIC_PROVIDER_COLUMNS) already
+    // omits the underlying columns; leaving them unmapped is defense-in-depth so a
+    // future select("*") slip still cannot surface a token.
   };
 }
 
@@ -722,12 +734,90 @@ function mapReviewRow(row: {
 // PROVIDERS
 // ═══════════════════════════════════════════
 
+// PAW-SEC-CLAIM-TOKEN-LEAK — SECURITY: the marketplace_providers reads below use
+// the anon-key BROWSER client. Supabase RLS controls ROW visibility only, NOT
+// column visibility, so a `select("*")` here would ship EVERY column — including
+// the PAW-CLAIM-MODEL `claim_token` (the single-use, unguessable token that gates
+// the future claim-verification step) and `claimed_by` (the owner's user id) — in
+// the public JSON payload to every anonymous visitor. Leaking `claim_token` would
+// let anyone impersonate the token holder once a verify-claim endpoint exists;
+// `claimed_by` is a PII/identity leak.
+//
+// Fix = an explicit safe-column ALLOWLIST (deny-by-default): only columns the
+// client actually consumes (see mapProviderRow) are selected. A future column is
+// excluded until it is deliberately added here, so a new sensitive column can
+// never silently leak (unlike a deny-list). `claim_token` and `claimed_by` are
+// intentionally absent. `claim_status`/`source`/`source_ref`/`claimed_at` ARE
+// included — they are non-sensitive and drive the public "unclaimed" badge/CTA.
+//
+// Any legitimate need for `claim_token`/`claimed_by` (a future token-verified
+// claim-confirmation flow, admin ownership tooling) MUST run server-side with the
+// service-role key — never through this anon browser client.
+const PUBLIC_PROVIDER_COLUMNS = [
+  "id",
+  "slug",
+  "name",
+  "business_logo",
+  "profile_image",
+  "contact_name",
+  "first_name",
+  "last_name",
+  "slogan",
+  "category_id",
+  "city",
+  "region",
+  "short_description",
+  "full_description",
+  "phone",
+  "whatsapp",
+  "first_meeting_price",
+  "price_range_label",
+  "pricing_options",
+  "cover_image",
+  "gallery_images",
+  "tags",
+  "client_tags",
+  "service_types",
+  "features",
+  "embedded_videos",
+  "feature_access",
+  "plan_key",
+  "pilot_free_until",
+  "hide_availability",
+  "is_verified",
+  "is_featured",
+  "is_recommended_in_city",
+  "is_published",
+  "instagram_embed",
+  "youtube_embed",
+  "recommended_order",
+  "created_at",
+  "accepts_dog_sizes",
+  "accepts_energy_levels",
+  "accepts_reactivity_levels",
+  "accepts_aggression",
+  "accepts_puppies",
+  "accepts_unneutered",
+  "accepts_anxious_dogs",
+  "avoids_dog_types",
+  // PAW-CLAIM-MODEL provenance — safe to expose (public claim UI reads these):
+  "claim_status",
+  "source",
+  "source_ref",
+  "claimed_at",
+  // NOTE: "claim_token" and "claimed_by" are DELIBERATELY excluded — see the
+  // security comment above. Do not add them to this public allowlist.
+].join(", ");
+
 export async function getProviders(): Promise<MarketplaceProvider[]> {
   if (!isSupabaseConfigured || !supabase) {
     return getCollection(KEYS.providers, defaultProviders);
   }
 
-  const { data, error } = await supabase.from("marketplace_providers").select("*").order("created_at", { ascending: true });
+  const { data, error } = await supabase
+    .from("marketplace_providers")
+    .select(PUBLIC_PROVIDER_COLUMNS)
+    .order("created_at", { ascending: true });
   if (error) {
     logger.error("marketplace.getProviders", "Failed to load marketplace providers", error);
     return [];
@@ -877,7 +967,11 @@ export async function addProvider(provider: Omit<MarketplaceProvider, "id" | "cr
         claim_token: provider.claimToken ?? null,
         claimed_at: provider.claimedAt ?? null,
       })
-      .select("*")
+      // PAW-SEC-CLAIM-TOKEN-LEAK: return only the public-safe column allowlist —
+      // this insert also runs through the anon/authed browser client, and the
+      // returned row is mapped by mapProviderRow, which no longer surfaces
+      // claim_token/claimed_by. Nothing reads those two fields on the client.
+      .select(PUBLIC_PROVIDER_COLUMNS)
       .single();
 
     if (error) throw error;
