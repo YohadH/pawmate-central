@@ -28,11 +28,13 @@ import {
   getProviders,
   getTags,
   trackEvent,
+  logProviderInteraction,
   providerHasFeature,
   type MarketplaceProvider,
   type ProfessionalTag,
   type ServiceCategory,
 } from "@/lib/marketplaceData";
+import { buildWhatsappHandoffUrl } from "@/lib/whatsappHandoff";
 import { logger } from "@/lib/logger";
 
 const ProviderPage = () => {
@@ -49,6 +51,7 @@ const ProviderPage = () => {
   const [showPhoneConfirm, setShowPhoneConfirm] = useState(false);
   const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [showClaimDialog, setShowClaimDialog] = useState(false);
+  const [customerMessage, setCustomerMessage] = useState("");
 
   useEffect(() => {
     if (!slug) return;
@@ -98,7 +101,11 @@ const ProviderPage = () => {
 
   const handleWhatsappClick = () => {
     if (!provider) return;
-    void trackEvent(provider.id, "whatsapp_click").catch((error) => {
+    // Customer-initiated handoff: the link opens the customer's OWN WhatsApp. We only
+    // record the click server-side (provider_id, category, city, timestamp) — the send
+    // itself never touches a PawMate number or the WhatsApp API. Logging must not block
+    // the deep-link navigation, so swallow any error.
+    void logProviderInteraction(provider, "whatsapp_click").catch((error) => {
       logger.warn("ProviderPage.whatsappAnalytics", "WhatsApp analytics unavailable", error);
     });
   };
@@ -107,6 +114,13 @@ const ProviderPage = () => {
     if (!provider) return [];
     return [provider.coverImage, ...(provider.galleryImages || [])].filter(Boolean) as string[];
   }, [provider]);
+
+  // Customer-initiated wa.me deep link: provider's number + Hebrew greeting + the
+  // customer's own note. Rebuilds as they type. null when the provider has no number.
+  const whatsappHref = useMemo(
+    () => buildWhatsappHandoffUrl(provider?.whatsapp, customerMessage),
+    [provider?.whatsapp, customerMessage],
+  );
 
   const providerTags = useMemo(() => {
     if (!provider) return [];
@@ -342,17 +356,48 @@ const ProviderPage = () => {
                     {phoneRevealed ? provider.phone : "הצג מספר טלפון"}
                   </button>
 
-                  {provider.whatsapp && (
-                    <a
-                      href={`https://wa.me/${provider.whatsapp}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={handleWhatsappClick}
+                  {/* PAW-WA-HANDOFF: the wa.me link is gated behind the SAME reveal as the
+                      phone number (matching PAW-REVEAL-TRACK). Before reveal we never render
+                      the real wa.me href — no provider number reaches the DOM / view-source —
+                      only a CTA that opens the same confirm modal. One reveal shows phone +
+                      the WhatsApp message box together. */}
+                  {whatsappHref && !phoneRevealed && (
+                    <button
+                      type="button"
+                      onClick={() => setShowPhoneConfirm(true)}
                       className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 font-medium text-white transition-colors hover:bg-green-700"
                     >
                       <MessageCircle className="h-5 w-5" />
-                      שליחת הודעת WhatsApp
-                    </a>
+                      הצג WhatsApp
+                    </button>
+                  )}
+
+                  {whatsappHref && phoneRevealed && (
+                    <div className="space-y-2">
+                      <label htmlFor="wa-handoff-message" className="block text-sm font-medium text-foreground">
+                        מה תרצו לשאול? <span className="font-normal text-muted-foreground">(לא חובה)</span>
+                      </label>
+                      <textarea
+                        id="wa-handoff-message"
+                        value={customerMessage}
+                        onChange={(event) => setCustomerMessage(event.target.value)}
+                        rows={3}
+                        maxLength={600}
+                        placeholder="לדוגמה: יש לי כלב לברדור בן שנה, מתי אפשר לתאם פגישה?"
+                        className="w-full resize-none rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                      />
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={handleWhatsappClick}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 font-medium text-white transition-colors hover:bg-green-700"
+                      >
+                        <MessageCircle className="h-5 w-5" />
+                        שליחת הודעת WhatsApp
+                      </a>
+                      <p className="text-xs text-muted-foreground">ההודעה תישלח מה-WhatsApp שלכם ישירות לספק, עם ברכה קצרה מ-PawMate.</p>
+                    </div>
                   )}
 
                   {isUnclaimed && (
@@ -457,9 +502,21 @@ const ProviderPage = () => {
           <Phone className="h-5 w-5" />
           {phoneRevealed ? provider.phone : "הצג מספר"}
         </button>
-        {provider.whatsapp && (
+        {/* PAW-WA-HANDOFF: mobile sticky bar — same reveal gate as desktop; no wa.me
+            link in the DOM until phoneRevealed. */}
+        {whatsappHref && !phoneRevealed && (
+          <button
+            type="button"
+            onClick={() => setShowPhoneConfirm(true)}
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-green-600 py-3 font-medium text-white"
+          >
+            <MessageCircle className="h-5 w-5" />
+            WhatsApp
+          </button>
+        )}
+        {whatsappHref && phoneRevealed && (
           <a
-            href={`https://wa.me/${provider.whatsapp}`}
+            href={whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleWhatsappClick}

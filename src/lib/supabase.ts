@@ -668,6 +668,9 @@ export interface Database {
           event_type: "view" | "phone_click" | "whatsapp_click";
           visitor_key: string;
           created_at: string;
+          // 20260818_analytics_event_context migration (nullable, additive).
+          category: string | null;
+          city: string | null;
         };
         Insert: {
           id?: string;
@@ -675,11 +678,15 @@ export interface Database {
           event_type: "view" | "phone_click" | "whatsapp_click";
           visitor_key: string;
           created_at?: string;
+          category?: string | null;
+          city?: string | null;
         };
         Update: {
           provider_id?: string;
           event_type?: "view" | "phone_click" | "whatsapp_click";
           visitor_key?: string;
+          category?: string | null;
+          city?: string | null;
         };
       };
       contact_submissions: {

@@ -20,12 +20,15 @@ import {
   getCategories,
   getDogProfiles,
   getProviders,
+  logProviderInteraction,
   type DogProfile,
   type MarketplaceProvider,
   type MatchResult,
   type ServiceCategory,
 } from "@/lib/marketplaceData";
+import { buildWhatsappHandoffUrl } from "@/lib/whatsappHandoff";
 import { matchProviders } from "@/lib/matchEngine";
+import { logger } from "@/lib/logger";
 
 // ───────────────────────────────────────────────
 // Score styling
@@ -310,13 +313,40 @@ const ProviderResultCard = ({
   isTop,
 }: ProviderResultCardProps) => {
   const [reasonsOpen, setReasonsOpen] = useState(rank <= 3);
+  // PAW-WA-HANDOFF / PAW-REVEAL-TRACK: contact (phone + wa.me) is hidden until the
+  // customer clicks reveal — before reveal the real number never reaches the DOM /
+  // view-source. Revealing logs a server-side event (the real demand metric + the
+  // provider-recruitment pitch).
+  const [contactRevealed, setContactRevealed] = useState(false);
   const band = scoreBand(result.score);
   const isDisqualified = result.score === 0;
 
-  const whatsappHref = provider.whatsapp
-    ? `https://wa.me/${provider.whatsapp.replace(/[^\d]/g, "")}`
-    : null;
+  // Customer-initiated handoff with the PawMate Hebrew greeting prefilled (no custom
+  // note here — the match card has no message box; the greeting is the attribution).
+  const whatsappHref = buildWhatsappHandoffUrl(provider.whatsapp);
   const phoneHref = provider.phone ? `tel:${provider.phone}` : null;
+  const hasContact = Boolean(whatsappHref || phoneHref);
+
+  const handleReveal = () => {
+    // Reveal is NOT an analytics event: it exposes both channels at once, so logging a
+    // channel here (previously whatsapp_click if configured, else phone_click) always
+    // misattributed WhatsApp-configured providers to whatsapp_click and double-counted
+    // against the per-channel wa.me handler. Each channel is logged on its OWN click
+    // below, so the reveal only toggles visibility.
+    setContactRevealed(true);
+  };
+
+  const handleWhatsappClick = () => {
+    void logProviderInteraction(provider, "whatsapp_click").catch((error) => {
+      logger.warn("MatchResults.whatsappAnalytics", "WhatsApp analytics unavailable", error);
+    });
+  };
+
+  const handlePhoneClick = () => {
+    void logProviderInteraction(provider, "phone_click").catch((error) => {
+      logger.warn("MatchResults.phoneAnalytics", "Phone analytics unavailable", error);
+    });
+  };
 
   return (
     <article
@@ -466,12 +496,28 @@ const ProviderResultCard = ({
 
         {/* ── Actions ── */}
         <div className="flex flex-wrap gap-2.5 pt-2 border-t border-border/60 mt-2">
-          {whatsappHref ? (
+          {/* PAW-WA-HANDOFF: numbers hidden until the customer reveals them — the real
+              wa.me href / tel: number never reaches the DOM before reveal. */}
+          {hasContact && !contactRevealed ? (
+            <Button
+              type="button"
+              variant="cta"
+              className="flex-1 min-w-[160px]"
+              onClick={handleReveal}
+              aria-label={`הצג מספר של ${provider.name}`}
+            >
+              <Phone className="w-4 h-4" />
+              הצג מספר
+            </Button>
+          ) : null}
+
+          {hasContact && contactRevealed && whatsappHref ? (
             <Button asChild variant="cta" className="flex-1 min-w-[160px]">
               <a
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={handleWhatsappClick}
                 aria-label={`WhatsApp ל${provider.name}`}
               >
                 <MessageCircle className="w-4 h-4" />
@@ -480,9 +526,13 @@ const ProviderResultCard = ({
             </Button>
           ) : null}
 
-          {phoneHref ? (
+          {hasContact && contactRevealed && phoneHref ? (
             <Button asChild variant="outline" className="flex-1 min-w-[140px]">
-              <a href={phoneHref} aria-label={`התקשרו ל${provider.name}`}>
+              <a
+                href={phoneHref}
+                onClick={handlePhoneClick}
+                aria-label={`התקשרו ל${provider.name}`}
+              >
                 <Phone className="w-4 h-4" />
                 {provider.phone}
               </a>
