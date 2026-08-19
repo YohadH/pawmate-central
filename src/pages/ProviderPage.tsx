@@ -343,7 +343,23 @@ const ProviderPage = () => {
                     {phoneRevealed ? provider.phone : "הצג מספר טלפון"}
                   </button>
 
-                  {whatsappHref && (
+                  {/* PAW-WA-HANDOFF: the wa.me link is gated behind the SAME reveal as the
+                      phone number (matching PAW-REVEAL-TRACK). Before reveal we never render
+                      the real wa.me href — no provider number reaches the DOM / view-source —
+                      only a CTA that opens the same confirm modal. One reveal shows phone +
+                      the WhatsApp message box together. */}
+                  {whatsappHref && !phoneRevealed && (
+                    <button
+                      type="button"
+                      onClick={() => setShowPhoneConfirm(true)}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 font-medium text-white transition-colors hover:bg-green-700"
+                    >
+                      <MessageCircle className="h-5 w-5" />
+                      הצג WhatsApp
+                    </button>
+                  )}
+
+                  {whatsappHref && phoneRevealed && (
                     <div className="space-y-2">
                       <label htmlFor="wa-handoff-message" className="block text-sm font-medium text-foreground">
                         מה תרצו לשאול? <span className="font-normal text-muted-foreground">(לא חובה)</span>
@@ -456,7 +472,19 @@ const ProviderPage = () => {
           <Phone className="h-5 w-5" />
           {phoneRevealed ? provider.phone : "הצג מספר"}
         </button>
-        {whatsappHref && (
+        {/* PAW-WA-HANDOFF: mobile sticky bar — same reveal gate as desktop; no wa.me
+            link in the DOM until phoneRevealed. */}
+        {whatsappHref && !phoneRevealed && (
+          <button
+            type="button"
+            onClick={() => setShowPhoneConfirm(true)}
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-green-600 py-3 font-medium text-white"
+          >
+            <MessageCircle className="h-5 w-5" />
+            WhatsApp
+          </button>
+        )}
+        {whatsappHref && phoneRevealed && (
           <a
             href={whatsappHref}
             target="_blank"

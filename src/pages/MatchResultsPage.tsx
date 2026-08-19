@@ -313,6 +313,11 @@ const ProviderResultCard = ({
   isTop,
 }: ProviderResultCardProps) => {
   const [reasonsOpen, setReasonsOpen] = useState(rank <= 3);
+  // PAW-WA-HANDOFF / PAW-REVEAL-TRACK: contact (phone + wa.me) is hidden until the
+  // customer clicks reveal — before reveal the real number never reaches the DOM /
+  // view-source. Revealing logs a server-side event (the real demand metric + the
+  // provider-recruitment pitch).
+  const [contactRevealed, setContactRevealed] = useState(false);
   const band = scoreBand(result.score);
   const isDisqualified = result.score === 0;
 
@@ -320,6 +325,15 @@ const ProviderResultCard = ({
   // note here — the match card has no message box; the greeting is the attribution).
   const whatsappHref = buildWhatsappHandoffUrl(provider.whatsapp);
   const phoneHref = provider.phone ? `tel:${provider.phone}` : null;
+  const hasContact = Boolean(whatsappHref || phoneHref);
+
+  const handleReveal = () => {
+    // Log first (never block the reveal on it), then show the numbers.
+    void logProviderInteraction(provider, whatsappHref ? "whatsapp_click" : "phone_click").catch(
+      (error) => logger.warn("MatchResults.revealAnalytics", "Reveal analytics unavailable", error),
+    );
+    setContactRevealed(true);
+  };
 
   const handleWhatsappClick = () => {
     void logProviderInteraction(provider, "whatsapp_click").catch((error) => {
@@ -475,7 +489,22 @@ const ProviderResultCard = ({
 
         {/* ── Actions ── */}
         <div className="flex flex-wrap gap-2.5 pt-2 border-t border-border/60 mt-2">
-          {whatsappHref ? (
+          {/* PAW-WA-HANDOFF: numbers hidden until the customer reveals them — the real
+              wa.me href / tel: number never reaches the DOM before reveal. */}
+          {hasContact && !contactRevealed ? (
+            <Button
+              type="button"
+              variant="cta"
+              className="flex-1 min-w-[160px]"
+              onClick={handleReveal}
+              aria-label={`הצג מספר של ${provider.name}`}
+            >
+              <Phone className="w-4 h-4" />
+              הצג מספר
+            </Button>
+          ) : null}
+
+          {hasContact && contactRevealed && whatsappHref ? (
             <Button asChild variant="cta" className="flex-1 min-w-[160px]">
               <a
                 href={whatsappHref}
@@ -490,7 +519,7 @@ const ProviderResultCard = ({
             </Button>
           ) : null}
 
-          {phoneHref ? (
+          {hasContact && contactRevealed && phoneHref ? (
             <Button asChild variant="outline" className="flex-1 min-w-[140px]">
               <a href={phoneHref} aria-label={`התקשרו ל${provider.name}`}>
                 <Phone className="w-4 h-4" />
