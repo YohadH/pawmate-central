@@ -1,0 +1,99 @@
+-- PAW-SEC-UNPUBLISHED-PROVIDER-LEAK (P2) — 2026-08-22
+--
+-- VULNERABILITY (found incidentally during bug-reviewer review of PAW-CLAIM-
+-- APPROVAL, commit a0db094; site is LIVE — this is a pre-existing gap, NOT
+-- introduced by that change):
+--   The `marketplace_providers_public_read` RLS policy created in
+--   20260316_marketplace_cms_tables.sql:217-218 is
+--     for select to anon, authenticated using (true)
+--   i.e. it authorizes EVERY row for the public anon/authenticated roles with no
+--   `is_published` predicate. Postgres RLS is enforced at the DATA layer, so the
+--   only server-side gate on which providers are readable is this USING clause.
+--   The app pages (ServicesPage.tsx, ProviderPage.tsx, ClaimsAdmin.tsx) filter
+--   `isPublished` in CLIENT code AFTER the fetch — that hides unpublished rows in
+--   the UI but does NOT stop a direct API/PostgREST read. Any anonymous caller can
+--   hit
+--     .../rest/v1/marketplace_providers?select=name,phone,short_description,...
+--   (or call getProviders() with the public anon key) and receive the name, phone,
+--   and description of UNPUBLISHED / self-onboarded providers — businesses that were
+--   deliberately kept off the public marketplace (e.g. the demo rows unpublished in
+--   20260818_pawmate_unpublish_demo_providers.sql, or a provider mid-onboarding).
+--
+-- FIX (defense at the data layer): replace the always-true USING clause with an
+--   `is_published = true` predicate. After this, the public read policy authorizes
+--   ONLY published rows for anon and non-admin authenticated users.
+--
+-- WHY THE ADMIN PANEL STILL SEES UNPUBLISHED PROVIDERS (no regression):
+--   Postgres combines multiple PERMISSIVE policies for the same command with OR.
+--   The sibling `marketplace_providers_admin_manage` policy
+--     for all to authenticated using (exists <caller is admin>)
+--   is a `for all` policy, so it ALSO applies to SELECT. For an authenticated admin
+--   the admin_manage USING is true, so the OR of the two policies is true for EVERY
+--   row — admins keep full visibility of unpublished providers. ProvidersAdmin.tsx /
+--   ClaimsAdmin.tsx / ReviewsAdmin.tsx all read via the same getProviders() using
+--   the logged-in admin session, so their unpublished-provider views are unaffected.
+--   Only anon and non-admin authenticated users are newly restricted to published
+--   rows — exactly the intended behavior.
+--
+-- INTERACTION WITH 20260819 (column-grant lockdown): that migration revoked anon's
+--   table-level SELECT and granted SELECT back on the non-claim columns only, which
+--   INCLUDES `is_published`. RLS USING clauses are evaluated by the policy owner, not
+--   under the caller's column grants, so referencing `is_published` here is safe
+--   regardless; and `is_published` remains anon-selectable in any case.
+--
+-- SCOPE / SAFETY:
+--   * Idempotent: drop-if-exists + recreate of a single named policy. Re-runnable.
+--   * No data is read, written, dropped, renamed, or backfilled — this is purely an
+--     RLS policy change. ADDITIVE/SAFE, not a destructive migration.
+--   * Does NOT touch the admin_manage policy, the column grants (20260819), the
+--     claims policies, or any other table.
+--
+-- RELATED-TABLE AUDIT (same `using(true)` shape, considered but out of THIS task's
+-- scope — the task targets the provider name/phone/description leak specifically):
+--   * marketplace_reviews_public_read is also `using(true)`. Reviews carry
+--     reviewer_name/rating/text keyed by provider_id but NO provider PII; a review
+--     of an unpublished provider could still surface via a direct read. Lower
+--     severity (no provider contact PII). Flagged for a follow-up task rather than
+--     bundled here to keep this fix minimal and isolated.
+--   * products / blog_articles / marketplace_features / marketplace_tags /
+--     marketplace_behavior_tags / marketplace_categories / marketplace_subscription_
+--     plans / site_content public_read policies are all intentionally fully public
+--     content (no per-row publish gate / no PII) — `using(true)` is correct for them.
+
+drop policy if exists "marketplace_providers_public_read" on public.marketplace_providers;
+create policy "marketplace_providers_public_read"
+on public.marketplace_providers
+for select
+to anon, authenticated
+using (is_published = true);
+
+-- ── MANUAL VERIFICATION (run in the Supabase SQL editor / psql) ──────────────
+-- The project's unit tests (vitest + jsdom) cannot exercise Postgres RLS (no live
+-- DB in the test runner), so verify at the DB level after applying:
+--
+-- 0) Precondition: at least one row with is_published = false exists (e.g. the demo
+--    rows from 20260818_pawmate_unpublish_demo_providers.sql):
+--      select count(*) from public.marketplace_providers where is_published = false;
+--    EXPECTED: >= 1.
+--
+-- 1) The leak is CLOSED for anon (simulate the public anon key / PostgREST):
+--      set role anon;
+--      select count(*) from public.marketplace_providers where is_published = false;
+--      reset role;
+--    EXPECTED: 0 (anon can no longer see any unpublished provider).
+--
+-- 2) Published providers are STILL public for anon (no over-restriction):
+--      set role anon;
+--      select count(*) from public.marketplace_providers where is_published = true;
+--      reset role;
+--    EXPECTED: equals the true total of published providers.
+--
+-- 3) An authenticated ADMIN still sees unpublished providers (admin panel intact):
+--    Using an admin user's JWT (anon key + that admin's session):
+--      select count(*) from public.marketplace_providers where is_published = false;
+--    EXPECTED: >= 1 (admin_manage OR public_read → admin sees all rows).
+--
+-- 4) A NON-admin authenticated user does NOT see unpublished providers:
+--    Using an ordinary user's JWT:
+--      select count(*) from public.marketplace_providers where is_published = false;
+--    EXPECTED: 0.
