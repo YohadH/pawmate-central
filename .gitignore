@@ -15,6 +15,9 @@ dist-ssr
 # Temp / seed data (may contain PII)
 temp/
 
+# Supabase CLI local artifacts
+supabase/.temp/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

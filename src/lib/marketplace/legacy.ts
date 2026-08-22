@@ -1452,6 +1452,72 @@ export async function getProviderClaims(): Promise<ProviderClaim[]> {
   return data.map(mapClaimRow);
 }
 
+/**
+ * PAW-CLAIM-APPROVAL: admin approve/reject a seeded-listing claim
+ * (a row in marketplace_provider_claims).
+ *
+ * - On 'approved': flips the CLAIM row to status='approved' AND, when a
+ *   providerId is supplied, advances that provider's ownership lifecycle to
+ *   claim_status='claimed' + claimed_at=now (the unclaimed→claimed transition
+ *   is admin-only per the marketplace_providers RLS UPDATE policy). The provider
+ *   flip runs FIRST so that if it fails (e.g. RLS/permission) we never leave a
+ *   claim marked 'approved' while its provider is still 'unclaimed' — the two
+ *   would then disagree. On success the claim status follows.
+ * - On 'rejected': flips ONLY the claim row; the provider stays 'unclaimed' so
+ *   it remains a claimable lead for a legitimate future owner.
+ *
+ * Reads/writes are gated by admin RLS on both tables (defense-in-depth beyond the
+ * app-level isAdmin gate on the admin page). localStorage fallback mirrors the
+ * behaviour for offline dev (same pattern as submitProviderClaim/updateProvider).
+ */
+export async function updateProviderClaimStatus(
+  claimId: string,
+  status: "approved" | "rejected",
+  providerId?: string,
+): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    // 1) On approval, advance the provider's ownership first (see doc above).
+    if (status === "approved" && providerId) {
+      const { error: providerError } = await supabase
+        .from("marketplace_providers")
+        .update({
+          claim_status: "claimed",
+          claimed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", providerId);
+      if (providerError) throw providerError;
+    }
+
+    // 2) Flip the claim row itself.
+    const { error: claimError } = await supabase
+      .from("marketplace_provider_claims")
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq("id", claimId);
+    if (claimError) throw claimError;
+    return;
+  }
+
+  // localStorage fallback (offline dev): mirror both writes.
+  if (status === "approved" && providerId) {
+    const providers = await getCollection(KEYS.providers, [] as MarketplaceProvider[]);
+    await saveCollection(
+      KEYS.providers,
+      providers.map((provider) =>
+        provider.id === providerId
+          ? { ...provider, claimStatus: "claimed", claimedAt: new Date().toISOString() }
+          : provider,
+      ),
+    );
+  }
+
+  const claims = await getCollection(KEYS.claims, [] as ProviderClaim[]);
+  await saveCollection(
+    KEYS.claims,
+    claims.map((claim) => (claim.id === claimId ? { ...claim, status } : claim)),
+  );
+}
+
 // ═══════════════════════════════════════════
 // ANALYTICS
 // ═══════════════════════════════════════════

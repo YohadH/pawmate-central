@@ -15,6 +15,7 @@ import {
   Settings,
   ShoppingBag,
   Tag,
+  UserCheck,
   Users,
 } from "lucide-react";
 
@@ -29,6 +30,7 @@ import CategoriesAdmin from "@/components/admin/CategoriesAdmin";
 import UniversalBlocksAdmin from "@/components/admin/UniversalBlocksAdmin";
 import SubscriptionPlansAdmin from "@/components/admin/SubscriptionPlansAdmin";
 import ContactSubmissionsAdmin from "@/components/admin/ContactSubmissionsAdmin";
+import ClaimsAdmin from "@/components/admin/ClaimsAdmin";
 import SiteLogsAdmin from "@/components/admin/SiteLogsAdmin";
 import { useCMS } from "@/contexts/CMSContext";
 import { ContentTab, ProductsTab, BlogTab, ImagesTab } from "./CMSPage";
@@ -625,6 +627,7 @@ const AdminPage = () => {
               <TabsTrigger value="products" className="gap-1.5"><ShoppingBag className="h-4 w-4" />מוצרים</TabsTrigger>
               <TabsTrigger value="blog" className="gap-1.5"><FileText className="h-4 w-4" />בלוג</TabsTrigger>
               <TabsTrigger value="providers" className="gap-1.5"><Users className="h-4 w-4" />נותני שירות</TabsTrigger>
+              <TabsTrigger value="claims" className="gap-1.5"><UserCheck className="h-4 w-4" />אישור בקשות</TabsTrigger>
               <TabsTrigger value="tags" className="gap-1.5"><Tag className="h-4 w-4" />תגיות</TabsTrigger>
               <TabsTrigger value="categories" className="gap-1.5"><FolderOpen className="h-4 w-4" />קטגוריות</TabsTrigger>
               <TabsTrigger value="images" className="gap-1.5"><ImageIcon className="h-4 w-4" />תמונות</TabsTrigger>
@@ -645,6 +648,7 @@ const AdminPage = () => {
             <TabsContent value="products"><ProductsTab /></TabsContent>
             <TabsContent value="blog"><BlogTab /></TabsContent>
             <TabsContent value="providers"><ProvidersAdmin /></TabsContent>
+            <TabsContent value="claims"><ClaimsAdmin /></TabsContent>
             <TabsContent value="plans"><SubscriptionPlansAdmin /></TabsContent>
             <TabsContent value="submissions"><ContactSubmissionsAdmin /></TabsContent>
             <TabsContent value="logs"><SiteLogsAdmin /></TabsContent>
