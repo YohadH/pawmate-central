@@ -1,0 +1,112 @@
+-- pawmate-pawmate-marketplace-reviews-public-read (P3) — 2026-08-22
+--
+-- FOLLOW-UP to PAW-SEC-UNPUBLISHED-PROVIDER-LEAK (P2, migration
+-- 20260822_pawmate_fix_unpublished_provider_public_read.sql). That task fixed the
+-- same always-true-RLS shape on marketplace_providers and explicitly flagged
+-- marketplace_reviews for a follow-up (see its RELATED-TABLE AUDIT note). This is
+-- that follow-up.
+--
+-- VULNERABILITY (site is LIVE; pre-existing gap since 20260316_marketplace_cms_
+-- tables.sql:227-228):
+--   The `marketplace_reviews_public_read` RLS policy is
+--     for select to anon, authenticated using (true)
+--   i.e. it authorizes EVERY review row for the public anon/authenticated roles
+--   with no `published` predicate. Postgres RLS is enforced at the DATA layer, so
+--   this USING clause is the only server-side gate on which reviews are readable.
+--
+--   The app gates publish state in CLIENT code, NOT at the data layer:
+--     - getReviews() (src/lib/marketplace/legacy.ts:1264) runs
+--         .from("marketplace_reviews").select("*")   -- no published filter
+--     - getReviewsByProvider() (legacy.ts:1298) then filters `r.published` in JS
+--       AFTER the fetch.
+--   That hides unpublished reviews in the UI but does NOT stop a direct API read.
+--   Any anonymous caller can hit
+--     .../rest/v1/marketplace_reviews?select=reviewer_name,text,rating,provider_id
+--   with the public anon key and receive UNPUBLISHED reviews — reviews an admin
+--   deliberately hid via the ReviewsAdmin "הסתר" (hide) toggle
+--   (ReviewsAdmin.tsx:146, togglePublished(r.id, false)).
+--
+-- WHY THIS IS WORTH A GATE (re-verified against the actual schema, not assumed):
+--   The prior provider-leak task described reviews as "lower severity, no PII."
+--   That is only partly right, and a gate IS warranted:
+--     * `reviewer_name` (20260316:99) is a person's name — PII-adjacent.
+--     * `text` (20260316:102) is free-text. `published=false` is an ACTIVE
+--       moderation decision made through the admin hide toggle — the exact reason
+--       an admin hides a review is often that it is abusive, defamatory, spam, or
+--       fake. Exposing that hidden text via a direct read defeats the moderation.
+--     * A review of an UNPUBLISHED provider (see 20260818_pawmate_unpublish_demo_
+--       providers.sql) can also still surface here, re-linking to a business
+--       deliberately kept off the marketplace.
+--   Severity is lower than the provider leak (no provider CONTACT PII — no phone),
+--   but the unmoderated-content exposure is real, so we close it at the data layer
+--   for defense-in-depth, matching the provider fix.
+--
+-- FIX (defense at the data layer): replace the always-true USING clause with a
+--   `published = true` predicate. After this, the public read policy authorizes
+--   ONLY published reviews for anon and non-admin authenticated users.
+--
+-- WHY THE ADMIN PANEL STILL SEES HIDDEN REVIEWS (no regression):
+--   Postgres combines multiple PERMISSIVE policies for the same command with OR.
+--   The sibling `marketplace_reviews_admin_manage` policy
+--     for all to authenticated using (exists <caller is admin>)
+--   is a `for all` policy, so it ALSO applies to SELECT. For an authenticated admin
+--   the admin_manage USING is true, so the OR of the two policies is true for EVERY
+--   row — admins keep full visibility of hidden reviews. ReviewsAdmin.tsx reads via
+--   the same getReviews() using the logged-in admin session, so its hidden-review
+--   view (the "מוסתר" badge + הסתר/פרסם toggle) is unaffected.
+--
+-- COLUMN-GRANT NOTE: the 20260819 column-grant lockdown targeted marketplace_
+--   providers ONLY; it did not touch marketplace_reviews. So marketplace_reviews
+--   keeps its standard Supabase bootstrap table-level anon SELECT grant, and
+--   `published` is anon-selectable. (RLS USING clauses are evaluated by the policy
+--   owner, not under the caller's column grants, so referencing `published` here is
+--   safe regardless.)
+--
+-- SCOPE / SAFETY:
+--   * Idempotent: drop-if-exists + recreate of a single named policy. Re-runnable.
+--   * No data is read, written, dropped, renamed, or backfilled — this is purely an
+--     RLS policy change. ADDITIVE/SAFE, not a destructive migration.
+--   * Does NOT touch the admin_manage policy, any column grants, or any other table.
+--
+-- LOCAL-ONLY: this project is local-only. The owner applies migrations manually via
+--   the Supabase SQL Editor — do NOT apply this from an agent. See the owner-gated
+--   board cards (e.g. pawmate-owner-apply-supabase-migrations) for that pattern.
+
+drop policy if exists "marketplace_reviews_public_read" on public.marketplace_reviews;
+create policy "marketplace_reviews_public_read"
+on public.marketplace_reviews
+for select
+to anon, authenticated
+using (published = true);
+
+-- ── MANUAL VERIFICATION (run in the Supabase SQL editor / psql) ──────────────
+-- The project's unit tests (vitest + jsdom) cannot exercise Postgres RLS (no live
+-- DB in the test runner), so verify at the DB level after applying:
+--
+-- 0) Precondition: at least one hidden review exists (create one via the admin
+--    "הסתר" toggle if none, or:  update public.marketplace_reviews set published =
+--    false where id = '<some id>';):
+--      select count(*) from public.marketplace_reviews where published = false;
+--    EXPECTED: >= 1.
+--
+-- 1) The leak is CLOSED for anon (simulate the public anon key / PostgREST):
+--      set role anon;
+--      select count(*) from public.marketplace_reviews where published = false;
+--      reset role;
+--    EXPECTED: 0 (anon can no longer see any hidden review).
+--
+-- 2) Published reviews are STILL public for anon (no over-restriction):
+--      set role anon;
+--      select count(*) from public.marketplace_reviews where published = true;
+--      reset role;
+--    EXPECTED: equals the true total of published reviews.
+--
+-- 3) An authenticated ADMIN still sees hidden reviews (admin panel intact).
+--    Using an admin user's JWT (anon key + that admin's session):
+--      select count(*) from public.marketplace_reviews where published = false;
+--    EXPECTED: >= 1 (admin_manage OR public_read → admin sees all rows).
+--
+-- 4) A NON-admin authenticated user does NOT see hidden reviews.
+--    Using an ordinary user's JWT:
+--      select count(*) from public.marketplace_reviews where published = false;
+--    EXPECTED: 0.
