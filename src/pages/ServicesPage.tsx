@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Search, Sparkles, X } from "lucide-react";
+import { AlertTriangle, Loader2, RefreshCw, Search, Sparkles, X } from "lucide-react";
 
 import Layout from "@/components/Layout";
 import SEOHead from "@/components/SEOHead";
@@ -12,7 +12,7 @@ import { useCMS } from "@/contexts/CMSContext";
 import defaultServicesHero from "@/assets/services-hero.jpg";
 import {
   getCategories,
-  getProviders,
+  getProvidersResult,
   getTags,
   type MarketplaceProvider,
   type ProfessionalTag,
@@ -72,15 +72,39 @@ const ServicesPage = () => {
   const [providers, setProviders] = useState<MarketplaceProvider[]>([]);
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [tags, setTags] = useState<ProfessionalTag[]>([]);
+  // PAW-SERVICES-LOADING-HARDEN: "loading" while the fetch is in flight, "error"
+  // when the providers fetch itself failed (distinct from a genuine empty result),
+  // "ready" once a successful load resolved. Only "ready" + zero results renders
+  // the empty state — an error no longer masquerades as "0 providers".
+  const [loadStatus, setLoadStatus] = useState<"loading" | "error" | "ready">("loading");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    void Promise.all([getProviders(), getCategories(), getTags()]).then(([loadedProviders, loadedCategories, loadedTags]) => {
-      setProviders(loadedProviders.filter((provider) => provider.isPublished));
-      setCategories(loadedCategories.filter((category) => category.isActive));
-      setTags(loadedTags);
-    });
+  const loadData = useCallback(async () => {
+    setLoadStatus("loading");
+    const [providersResult, loadedCategories, loadedTags] = await Promise.all([
+      getProvidersResult(),
+      getCategories(),
+      getTags(),
+    ]);
+
+    setCategories(loadedCategories.filter((category) => category.isActive));
+    setTags(loadedTags);
+
+    if (!providersResult.ok) {
+      // Genuine fetch failure — surface an error/retry state, do NOT fall back to
+      // an empty list (which would be indistinguishable from "0 providers").
+      setProviders([]);
+      setLoadStatus("error");
+      return;
+    }
+
+    setProviders(providersResult.providers.filter((provider) => provider.isPublished));
+    setLoadStatus("ready");
   }, []);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
 
   const uniqueCategories = useMemo(
     () => dedupeByKey(categories, (category) => category.id || category.slug || category.name),
@@ -206,7 +230,7 @@ const ServicesPage = () => {
             <div>
               <p className="text-sm font-medium text-primary">{getContent("services_results_label", "נותני שירות")}</p>
               <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">
-                {resultCountText}
+                {loadStatus === "ready" ? resultCountText : "…"}
               </h2>
             </div>
             <p className="max-w-md text-sm leading-6 text-muted-foreground">
@@ -217,22 +241,62 @@ const ServicesPage = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-7 md:grid-cols-2 xl:grid-cols-3">
-            {filteredProviders.map((provider, index) => (
-              <ScrollReveal key={`${provider.id}-${provider.slug}`} delay={index * 0.05} className="h-full">
-                <ProviderCard provider={provider} tags={uniqueTags} categories={uniqueCategories} />
-              </ScrollReveal>
-            ))}
-          </div>
+          {/* PAW-SERVICES-LOADING-HARDEN: four visually-distinct states —
+              loading (spinner) / error (retry) / genuine-empty / populated. */}
+          {loadStatus === "loading" && (
+            <div
+              className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card/70 px-6 py-16 text-center"
+              role="status"
+              aria-live="polite"
+            >
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <p className="font-display text-lg text-muted-foreground">
+                {getContent("services_loading_state", "טוענים נותני שירות...")}
+              </p>
+            </div>
+          )}
 
-          {filteredProviders.length === 0 && (
-            <ScrollReveal>
-              <div className="rounded-2xl border border-dashed border-border bg-card/70 px-6 py-14 text-center">
-                <p className="font-display text-lg text-muted-foreground">
-                  {getContent("services_empty_state", "לא נמצאו נותני שירות מתאימים. נסו חיפוש רחב יותר או קטגוריה אחרת.")}
+          {loadStatus === "error" && (
+            <div
+              className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-destructive/40 bg-destructive/5 px-6 py-16 text-center"
+              role="alert"
+            >
+              <AlertTriangle className="h-8 w-8 text-destructive" />
+              <div>
+                <p className="font-display text-lg font-semibold text-foreground">
+                  {getContent("services_error_title", "לא הצלחנו לטעון את נותני השירות")}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {getContent("services_error_description", "משהו השתבש בטעינה. בדקו את החיבור ונסו שוב.")}
                 </p>
               </div>
-            </ScrollReveal>
+              <Button type="button" variant="cta" onClick={() => void loadData()} className="gap-2">
+                <RefreshCw className="h-4 w-4" />
+                {getContent("services_error_retry", "נסו שוב")}
+              </Button>
+            </div>
+          )}
+
+          {loadStatus === "ready" && (
+            <>
+              <div className="grid grid-cols-1 gap-7 md:grid-cols-2 xl:grid-cols-3">
+                {filteredProviders.map((provider, index) => (
+                  <ScrollReveal key={`${provider.id}-${provider.slug}`} delay={index * 0.05} className="h-full">
+                    <ProviderCard provider={provider} tags={uniqueTags} categories={uniqueCategories} />
+                  </ScrollReveal>
+                ))}
+              </div>
+
+              {filteredProviders.length === 0 && (
+                <ScrollReveal>
+                  <div className="rounded-2xl border border-dashed border-border bg-card/70 px-6 py-14 text-center">
+                    <p className="font-display text-lg text-muted-foreground">
+                      {getContent("services_empty_state", "לא נמצאו נותני שירות מתאימים. נסו חיפוש רחב יותר או קטגוריה אחרת.")}
+                    </p>
+                  </div>
+                </ScrollReveal>
+              )}
+            </>
           )}
         </div>
       </section>

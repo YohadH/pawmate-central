@@ -670,6 +670,44 @@ export async function getProviders(): Promise<MarketplaceProvider[]> {
   return data.map(mapProviderRow);
 }
 
+/**
+ * PAW-SERVICES-LOADING-HARDEN — a discriminated-result variant of getProviders().
+ *
+ * getProviders() swallows a fetch error to `[]`, which is indistinguishable from a
+ * genuine "0 providers" result. UI that needs to show a real error state (vs an
+ * empty-results state) cannot tell the two apart. This variant preserves the
+ * legacy `[]`-swallowing getProviders() for its many existing callers/tests and
+ * instead returns a tagged result the ServicesPage (and any future caller) can
+ * branch on:
+ *   - `{ ok: true, providers }`  — a successful load (providers may be empty; that
+ *     is a *genuine* empty result, not a failure).
+ *   - `{ ok: false, error }`     — the fetch itself failed (Supabase error). The
+ *     caller should render an error/retry state, NOT the empty state.
+ *
+ * The localStorage-fallback branch (no Supabase configured) is always treated as a
+ * success — it cannot "fail to fetch" the way a network call can.
+ */
+export type ProvidersResult =
+  | { ok: true; providers: MarketplaceProvider[] }
+  | { ok: false; error: unknown };
+
+export async function getProvidersResult(): Promise<ProvidersResult> {
+  if (!isSupabaseConfigured || !supabase) {
+    const providers = await getCollection(KEYS.providers, defaultProviders);
+    return { ok: true, providers };
+  }
+
+  const { data, error } = await supabase
+    .from("marketplace_providers")
+    .select(PUBLIC_PROVIDER_COLUMNS)
+    .order("created_at", { ascending: true });
+  if (error) {
+    logger.error("marketplace.getProvidersResult", "Failed to load marketplace providers", error);
+    return { ok: false, error };
+  }
+  return { ok: true, providers: (data ?? []).map(mapProviderRow) };
+}
+
 export async function saveProviders(providers: MarketplaceProvider[]): Promise<void> {
   if (!isSupabaseConfigured || !supabase) {
     await saveCollection(KEYS.providers, providers);
