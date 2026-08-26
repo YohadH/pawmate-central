@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Local env (may hold Supabase URL/keys — do not commit)
+.env
+.env.*
+!.env.example
+
 # Temp / seed data (may contain PII)
 temp/
 
