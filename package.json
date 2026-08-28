@@ -11,6 +11,8 @@
         "preview": "vite preview",
         "test": "vitest run",
         "test:watch": "vitest",
+        "deploy": "node scripts/deploy.mjs",
+        "deploy:dry": "node scripts/deploy.mjs --dry-run",
         "supabase:seed": "node scripts/seed-supabase-mock-data.mjs",
         "supabase:seed:content": "node scripts/seed-supabase-site-content.mjs",
         "supabase:seed:services:list": "node scripts/seed-supabase-services-from-list.mjs",

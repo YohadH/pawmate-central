@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# TypeScript incremental build cache (emitted by `tsc -b`, e.g. by scripts/deploy.mjs)
+*.tsbuildinfo
+
 # Local env (may hold Supabase URL/keys — do not commit)
 .env
 .env.*
