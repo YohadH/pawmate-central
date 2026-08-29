@@ -62,12 +62,19 @@ export type HomePageSectionPropsMap = {
   ad: AdSectionProps;
 };
 
-export type HomePageSection<T extends HomePageSectionType = HomePageSectionType> = {
+type HomePageSectionOf<T extends HomePageSectionType> = {
   id: string;
   type: T;
   enabled: boolean;
   props: HomePageSectionPropsMap[T];
 };
+
+// Distributive discriminated union: narrowing on `type` narrows `props`.
+// `HomePageSection<"hero">` still yields the single hero variant, while the
+// default `HomePageSection` is the full union of all variants (not a single
+// object whose `props` is the union of every prop shape).
+export type HomePageSection<T extends HomePageSectionType = HomePageSectionType> =
+  T extends HomePageSectionType ? HomePageSectionOf<T> : never;
 
 export interface LegacyHomePageContent {
   heroTitle?: string;
@@ -210,8 +217,8 @@ export function createHomePageSection(
     id: createSectionId(type),
     type,
     enabled: true,
-    props: getDefaultSectionProps(type, legacy) as HomePageSectionPropsMap[typeof type],
-  };
+    props: getDefaultSectionProps(type, legacy),
+  } as HomePageSection;
 }
 
 export function normalizeHomePageSections(
@@ -256,11 +263,16 @@ export function convertHomeSectionsToGenericBlocks(sections: HomePageSection[]):
 
   sections.filter((section) => section.enabled).forEach((section) => {
     switch (section.type) {
-      case "hero":
+      case "hero": {
+        const heroBlock = createGenericBlock("hero_banner");
         blocks.push({
-          ...createGenericBlock("hero_banner"),
+          ...heroBlock,
           enabled: true,
           props: {
+            // Preserve the layout defaults (heightPreset, textPosition,
+            // imageFocusX/Y, desktopTextSize) from the template, then override
+            // the content fields from the home section.
+            ...heroBlock.props,
             title: section.props.title,
             subtitle: section.props.subtitle,
             description: section.props.description,
@@ -271,6 +283,7 @@ export function convertHomeSectionsToGenericBlocks(sections: HomePageSection[]):
           },
         });
         break;
+      }
       case "blog":
         blocks.push({
           ...createGenericBlock("featured_articles"),

@@ -182,6 +182,11 @@ export type GenericBlock =
   | SpacerBlock
   | CustomCssBlock;
 
+// Maps each block type to its exact block variant, so `createGenericBlock`
+// can return the precise variant instead of the whole union — this lets
+// callers spread it and override `props` without losing the discriminant.
+export type GenericBlockOf<T extends GenericBlockType> = Extract<GenericBlock, { type: T }>;
+
 export type GenericBlockDefinition = {
   internalId: GenericBlockType;
   displayName: string;
@@ -363,6 +368,7 @@ function createBaseBlock<TType extends GenericBlockType, TProps>(
   };
 }
 
+export function createGenericBlock<T extends GenericBlockType>(type: T): GenericBlockOf<T>;
 export function createGenericBlock(type: GenericBlockType): GenericBlock {
   switch (type) {
     case "hero_banner":
@@ -372,24 +378,24 @@ export function createGenericBlock(type: GenericBlockType): GenericBlock {
         description: "הבית של כל מה שבעלי כלבים צריכים - מוצרים, שירותים, ידע וקהילה.",
         imageUrl: "",
         imageAlt: "Hero image",
-        heightPreset: "medium",
-        textPosition: "center_left",
-        imageFocusX: "center",
-        imageFocusY: "center",
-        desktopTextSize: "lg",
+        heightPreset: "medium" as const,
+        textPosition: "center_left" as const,
+        imageFocusX: "center" as const,
+        imageFocusY: "center" as const,
+        desktopTextSize: "lg" as const,
         buttonText: "לגלות את העולם הכלבי",
         buttonLink: "/shop",
       });
     case "headline":
-      return createBaseBlock(type, { text: "New headline", align: "center" });
+      return createBaseBlock(type, { text: "New headline", align: "center" as const });
     case "subheadline":
-      return createBaseBlock(type, { text: "Supporting subheadline", align: "center" });
+      return createBaseBlock(type, { text: "Supporting subheadline", align: "center" as const });
     case "rich_text":
-      return createBaseBlock(type, { text: "Write your content here.", align: "center" });
+      return createBaseBlock(type, { text: "Write your content here.", align: "center" as const });
     case "image":
       return createBaseBlock(type, { imageUrl: "", alt: "", caption: "" });
     case "button":
-      return createBaseBlock(type, { text: "Learn more", href: "/", variant: "cta", align: "center" });
+      return createBaseBlock(type, { text: "Learn more", href: "/", variant: "cta" as const, align: "center" as const });
     case "featured_articles":
       return createBaseBlock(type, {
         title: "Featured articles",
@@ -412,7 +418,7 @@ export function createGenericBlock(type: GenericBlockType): GenericBlock {
         text: "Use this block for brand story, service explanation, or a founder note.",
         imageUrl: "",
         imageAlt: "",
-        imageSide: "left",
+        imageSide: "left" as const,
         buttonText: "",
         buttonLink: "/",
       });
@@ -447,7 +453,7 @@ export function createGenericBlock(type: GenericBlockType): GenericBlock {
         embedCode: "",
       });
     case "spacer":
-      return createBaseBlock(type, { size: "md" });
+      return createBaseBlock(type, { size: "md" as const });
     case "custom_css":
       return createBaseBlock(type, { css: "" });
   }

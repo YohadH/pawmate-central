@@ -86,6 +86,21 @@ const labelCls = "mb-1 block text-xs font-display font-medium text-foreground";
 const cardCls = "rounded-xl border border-border bg-card p-5";
 const badgeCls = "inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground";
 
+// Immutably patch the `props` of the one section whose id matches `id`, keeping
+// the array's element (discriminated-union) type intact. Spreading a union
+// member inline (`{ ...item, props: { ...item.props, ... } }`) widens `props`
+// so TS can no longer see it as a valid union variant; doing the merge behind
+// this generic keeps the discriminant and stays type-safe for callers.
+function patchSectionProps<T extends { id: string; props: object }>(
+  sections: T[],
+  id: string,
+  patch: (props: T["props"]) => Partial<T["props"]>,
+): T[] {
+  return sections.map((item) =>
+    item.id === id ? ({ ...item, props: { ...item.props, ...patch(item.props) } } as T) : item,
+  );
+}
+
 type BuilderPage = SitePageId;
 type BuilderSectionState = HomePageSection[] | AboutSection[] | ServicesMarketingSection[] | ContactSection[];
 
@@ -335,7 +350,7 @@ export default function HomePageBuilderTab() {
 
   const onDrop = (targetId: string) => {
     if (!draggedSectionId || !isManagedBuilderPage(activePage)) return;
-    setBuilderState(activePage, moveByDrag(builderState[activePage] as { id: string }[], draggedSectionId, targetId));
+    setBuilderState(activePage, moveByDrag(builderState[activePage] as { id: string }[], draggedSectionId, targetId) as BuilderSectionState);
     setDraggedSectionId(null);
   };
 
@@ -381,18 +396,18 @@ export default function HomePageBuilderTab() {
           <div className="grid gap-4 sm:grid-cols-2">
             {section.type === "hero" && (
               <>
-                <Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} />
-                <Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, subtitle: value } } : item))} />
-                <div className="sm:col-span-2"><Field label="תיאור" value={section.props.description} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, description: value } } : item))} textarea /></div>
-                <Field label="טקסט כפתור" value={section.props.ctaText} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, ctaText: value } } : item))} />
-                <Field label="קישור כפתור" value={section.props.ctaLink} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, ctaLink: value } } : item))} dir="ltr" />
-                <div className="sm:col-span-2"><ImageUploadField label="תמונת רקע" value={section.props.imageUrl} folder="page-builder/home" onChange={(imageUrl) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, imageUrl } } : item))} /></div>
+                <Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} />
+                <Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} />
+                <div className="sm:col-span-2"><Field label="תיאור" value={section.props.description} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ description: value })))} textarea /></div>
+                <Field label="טקסט כפתור" value={section.props.ctaText} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ ctaText: value })))} />
+                <Field label="קישור כפתור" value={section.props.ctaLink} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ ctaLink: value })))} dir="ltr" />
+                <div className="sm:col-span-2"><ImageUploadField label="תמונת רקע" value={section.props.imageUrl} folder="page-builder/home" onChange={(imageUrl) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ imageUrl })))} /></div>
               </>
             )}
             {section.type === "blog" && (
               <>
-                <Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} />
-                <Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, subtitle: value } } : item))} />
+                <Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} />
+                <Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} />
                 <div className="sm:col-span-2 rounded-lg border border-border bg-background p-3">
                   {articles.map((article) => (
                     <label key={article.slug} className="flex items-center gap-2 text-sm">
@@ -405,10 +420,10 @@ export default function HomePageBuilderTab() {
             )}
             {section.type === "shop" && (
               <>
-                <Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} />
-                <Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, subtitle: value } } : item))} />
-                <Field label="טקסט כפתור" value={section.props.buttonText} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, buttonText: value } } : item))} />
-                <Field label="קישור כפתור" value={section.props.buttonLink} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, buttonLink: value } } : item))} dir="ltr" />
+                <Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} />
+                <Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} />
+                <Field label="טקסט כפתור" value={section.props.buttonText} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ buttonText: value })))} />
+                <Field label="קישור כפתור" value={section.props.buttonLink} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ buttonLink: value })))} dir="ltr" />
                 <div className="sm:col-span-2 rounded-lg border border-border bg-background p-3">
                   {products.map((product) => (
                     <label key={product.slug} className="flex items-center gap-2 text-sm">
@@ -421,25 +436,25 @@ export default function HomePageBuilderTab() {
             )}
             {section.type === "services" && (
               <>
-                <Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} />
-                <Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, subtitle: value } } : item))} />
-                <Field label="Placeholder חיפוש" value={section.props.placeholder} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, placeholder: value } } : item))} />
-                <Field label="טקסט כפתור" value={section.props.buttonText} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, buttonText: value } } : item))} />
-                <div className="sm:col-span-2"><Field label="קישור כפתור" value={section.props.buttonLink} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, buttonLink: value } } : item))} dir="ltr" /></div>
+                <Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} />
+                <Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} />
+                <Field label="Placeholder חיפוש" value={section.props.placeholder} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ placeholder: value })))} />
+                <Field label="טקסט כפתור" value={section.props.buttonText} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ buttonText: value })))} />
+                <div className="sm:col-span-2"><Field label="קישור כפתור" value={section.props.buttonLink} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ buttonLink: value })))} dir="ltr" /></div>
               </>
             )}
             {section.type === "community" && (
               <>
-                <div className="sm:col-span-2"><Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} /></div>
-                <div className="sm:col-span-2"><Field label="תיאור" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, subtitle: value } } : item))} textarea /></div>
+                <div className="sm:col-span-2"><Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} /></div>
+                <div className="sm:col-span-2"><Field label="תיאור" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} textarea /></div>
               </>
             )}
             {section.type === "ad" && (
               <>
-                <div className="sm:col-span-2"><Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} /></div>
-                <div className="sm:col-span-2"><Field label="תיאור" value={section.props.description} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, description: value } } : item))} /></div>
-                <Field label="טקסט קישור" value={section.props.linkText} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, linkText: value } } : item))} />
-                <Field label="כתובת קישור" value={section.props.linkHref} onChange={(value) => setHomeSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, linkHref: value } } : item))} dir="ltr" />
+                <div className="sm:col-span-2"><Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} /></div>
+                <div className="sm:col-span-2"><Field label="תיאור" value={section.props.description} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ description: value })))} /></div>
+                <Field label="טקסט קישור" value={section.props.linkText} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ linkText: value })))} />
+                <Field label="כתובת קישור" value={section.props.linkHref} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ linkHref: value })))} dir="ltr" />
               </>
             )}
           </div>
@@ -454,10 +469,10 @@ export default function HomePageBuilderTab() {
         <div key={section.id} draggable onDragStart={() => setDraggedSectionId(section.id)} onDragOver={(event) => event.preventDefault()} onDrop={() => onDrop(section.id)} className={cardCls}>
           {renderHeader(aboutBuilderRegistry[section.type], section.id, section.enabled, (enabled) => setAboutSections((current) => current.map((item) => item.id === section.id ? { ...item, enabled } : item)), () => setAboutSections((current) => current.filter((item) => item.id !== section.id)), index)}
           <div className="grid gap-4 sm:grid-cols-2">
-            {section.type === "hero" && (<><Field label="כותרת" value={section.props.title} onChange={(value) => setAboutSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} /><Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setAboutSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, subtitle: value } } : item))} /></>)}
-            {section.type === "story" && (<><div className="sm:col-span-2"><Field label="כותרת" value={section.props.title} onChange={(value) => setAboutSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} /></div><div className="sm:col-span-2"><Field label="תיאור" value={section.props.description} onChange={(value) => setAboutSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, description: value } } : item))} textarea /></div><div className="sm:col-span-2"><ImageUploadField label="תמונה" value={section.props.imageUrl} folder="page-builder/about" onChange={(imageUrl) => setAboutSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, imageUrl } } : item))} /></div></>)}
-            {section.type === "dogs" && (<><div className="sm:col-span-2"><Field label="כותרת סקציה" value={section.props.title} onChange={(value) => setAboutSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} /></div>{section.props.cards.map((card, cardIndex) => <div key={`${section.id}-${cardIndex}`} className="sm:col-span-2 rounded-lg border border-border bg-background p-3"><div className="grid gap-3 sm:grid-cols-3"><Field label="אימוג'י" value={card.emoji} onChange={(value) => setAboutSections((current) => current.map((item) => item.id !== section.id ? item : { ...item, props: { ...item.props, cards: item.props.cards.map((currentCard, currentIndex) => currentIndex === cardIndex ? { ...currentCard, emoji: value } : currentCard) } }))} /><Field label="שם" value={card.name} onChange={(value) => setAboutSections((current) => current.map((item) => item.id !== section.id ? item : { ...item, props: { ...item.props, cards: item.props.cards.map((currentCard, currentIndex) => currentIndex === cardIndex ? { ...currentCard, name: value } : currentCard) } }))} /><div className="sm:col-span-3"><Field label="תיאור" value={card.description} onChange={(value) => setAboutSections((current) => current.map((item) => item.id !== section.id ? item : { ...item, props: { ...item.props, cards: item.props.cards.map((currentCard, currentIndex) => currentIndex === cardIndex ? { ...currentCard, description: value } : currentCard) } }))} textarea /></div></div></div>)}</>)}
-            {section.type === "mission" && (<><div className="sm:col-span-2"><Field label="כותרת" value={section.props.title} onChange={(value) => setAboutSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} /></div><div className="sm:col-span-2"><Field label="תיאור" value={section.props.description} onChange={(value) => setAboutSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, description: value } } : item))} textarea /></div></>)}
+            {section.type === "hero" && (<><Field label="כותרת" value={section.props.title} onChange={(value) => setAboutSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} /><Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setAboutSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} /></>)}
+            {section.type === "story" && (<><div className="sm:col-span-2"><Field label="כותרת" value={section.props.title} onChange={(value) => setAboutSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} /></div><div className="sm:col-span-2"><Field label="תיאור" value={section.props.description} onChange={(value) => setAboutSections((current) => patchSectionProps(current, section.id, () => ({ description: value })))} textarea /></div><div className="sm:col-span-2"><ImageUploadField label="תמונה" value={section.props.imageUrl} folder="page-builder/about" onChange={(imageUrl) => setAboutSections((current) => patchSectionProps(current, section.id, () => ({ imageUrl })))} /></div></>)}
+            {section.type === "dogs" && (<><div className="sm:col-span-2"><Field label="כותרת סקציה" value={section.props.title} onChange={(value) => setAboutSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} /></div>{section.props.cards.map((card, cardIndex) => <div key={`${section.id}-${cardIndex}`} className="sm:col-span-2 rounded-lg border border-border bg-background p-3"><div className="grid gap-3 sm:grid-cols-3"><Field label="אימוג'י" value={card.emoji} onChange={(value) => setAboutSections((current) => current.map((item) => item.id !== section.id || item.type !== "dogs" ? item : { ...item, props: { ...item.props, cards: item.props.cards.map((currentCard, currentIndex) => currentIndex === cardIndex ? { ...currentCard, emoji: value } : currentCard) } }))} /><Field label="שם" value={card.name} onChange={(value) => setAboutSections((current) => current.map((item) => item.id !== section.id || item.type !== "dogs" ? item : { ...item, props: { ...item.props, cards: item.props.cards.map((currentCard, currentIndex) => currentIndex === cardIndex ? { ...currentCard, name: value } : currentCard) } }))} /><div className="sm:col-span-3"><Field label="תיאור" value={card.description} onChange={(value) => setAboutSections((current) => current.map((item) => item.id !== section.id || item.type !== "dogs" ? item : { ...item, props: { ...item.props, cards: item.props.cards.map((currentCard, currentIndex) => currentIndex === cardIndex ? { ...currentCard, description: value } : currentCard) } }))} textarea /></div></div></div>)}</>)}
+            {section.type === "mission" && (<><div className="sm:col-span-2"><Field label="כותרת" value={section.props.title} onChange={(value) => setAboutSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} /></div><div className="sm:col-span-2"><Field label="תיאור" value={section.props.description} onChange={(value) => setAboutSections((current) => patchSectionProps(current, section.id, () => ({ description: value })))} textarea /></div></>)}
           </div>
         </div>
       ))}
@@ -470,8 +485,8 @@ export default function HomePageBuilderTab() {
         <div key={section.id} draggable onDragStart={() => setDraggedSectionId(section.id)} onDragOver={(event) => event.preventDefault()} onDrop={() => onDrop(section.id)} className={cardCls}>
           {renderHeader(servicesBuilderRegistry[section.type], section.id, section.enabled, (enabled) => setServicesSections((current) => current.map((item) => item.id === section.id ? { ...item, enabled } : item)), () => setServicesSections((current) => current.filter((item) => item.id !== section.id)), index)}
           <div className="grid gap-4 sm:grid-cols-2">
-            {section.type === "hero" && (<><Field label="כותרת" value={section.props.title} onChange={(value) => setServicesSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} /><Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setServicesSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, subtitle: value } } : item))} /><div className="sm:col-span-2"><ImageUploadField label="תמונת Hero" value={section.props.imageUrl} folder="page-builder/services" onChange={(imageUrl) => setServicesSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, imageUrl } } : item))} /></div></>)}
-            {section.type === "login_cta" && (<><div className="sm:col-span-2"><Field label="כותרת" value={section.props.title} onChange={(value) => setServicesSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} /></div><div className="sm:col-span-2"><Field label="תיאור" value={section.props.subtitle} onChange={(value) => setServicesSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, subtitle: value } } : item))} textarea /></div><Field label="טקסט כפתור" value={section.props.buttonText} onChange={(value) => setServicesSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, buttonText: value } } : item))} /><Field label="קישור כפתור" value={section.props.buttonLink} onChange={(value) => setServicesSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, buttonLink: value } } : item))} dir="ltr" /></>)}
+            {section.type === "hero" && (<><Field label="כותרת" value={section.props.title} onChange={(value) => setServicesSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} /><Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setServicesSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} /><div className="sm:col-span-2"><ImageUploadField label="תמונת Hero" value={section.props.imageUrl} folder="page-builder/services" onChange={(imageUrl) => setServicesSections((current) => patchSectionProps(current, section.id, () => ({ imageUrl })))} /></div></>)}
+            {section.type === "login_cta" && (<><div className="sm:col-span-2"><Field label="כותרת" value={section.props.title} onChange={(value) => setServicesSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} /></div><div className="sm:col-span-2"><Field label="תיאור" value={section.props.subtitle} onChange={(value) => setServicesSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} textarea /></div><Field label="טקסט כפתור" value={section.props.buttonText} onChange={(value) => setServicesSections((current) => patchSectionProps(current, section.id, () => ({ buttonText: value })))} /><Field label="קישור כפתור" value={section.props.buttonLink} onChange={(value) => setServicesSections((current) => patchSectionProps(current, section.id, () => ({ buttonLink: value })))} dir="ltr" /></>)}
           </div>
         </div>
       ))}
@@ -484,8 +499,8 @@ export default function HomePageBuilderTab() {
         <div key={section.id} draggable onDragStart={() => setDraggedSectionId(section.id)} onDragOver={(event) => event.preventDefault()} onDrop={() => onDrop(section.id)} className={cardCls}>
           {renderHeader(contactBuilderRegistry[section.type], section.id, section.enabled, (enabled) => setContactSections((current) => current.map((item) => item.id === section.id ? { ...item, enabled } : item)), () => setContactSections((current) => current.filter((item) => item.id !== section.id)), index)}
           <div className="grid gap-4 sm:grid-cols-2">
-            {section.type === "hero" && (<><Field label="כותרת" value={section.props.title} onChange={(value) => setContactSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} /><Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setContactSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, subtitle: value } } : item))} /></>)}
-            {section.type === "form" && (<><div className="sm:col-span-2"><Field label="כותרת טופס" value={section.props.title} onChange={(value) => setContactSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, title: value } } : item))} /></div><div className="sm:col-span-2"><Field label="תיאור טופס" value={section.props.subtitle} onChange={(value) => setContactSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, subtitle: value } } : item))} textarea /></div><div className="sm:col-span-2"><Field label="טקסט כפתור" value={section.props.buttonText} onChange={(value) => setContactSections((current) => current.map((item) => item.id === section.id ? { ...item, props: { ...item.props, buttonText: value } } : item))} /></div></>)}
+            {section.type === "hero" && (<><Field label="כותרת" value={section.props.title} onChange={(value) => setContactSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} /><Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setContactSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} /></>)}
+            {section.type === "form" && (<><div className="sm:col-span-2"><Field label="כותרת טופס" value={section.props.title} onChange={(value) => setContactSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} /></div><div className="sm:col-span-2"><Field label="תיאור טופס" value={section.props.subtitle} onChange={(value) => setContactSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} textarea /></div><div className="sm:col-span-2"><Field label="טקסט כפתור" value={section.props.buttonText} onChange={(value) => setContactSections((current) => patchSectionProps(current, section.id, () => ({ buttonText: value })))} /></div></>)}
           </div>
         </div>
       ))}
