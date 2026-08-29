@@ -10,6 +10,15 @@ export type Json =
 
 export interface Database {
   public: {
+    // `Views` and `Functions` satisfy @supabase/supabase-js`s GenericSchema
+    // contract (postgrest-js). Without every key present the client`s typed
+    // helpers collapse every Row/Insert/Update to `never`. We declare none, so
+    // these are the EMPTY object type `{}` (keyof `{}` is `never`) — NOT
+    // `Record<string, never>`, whose `keyof` is `string`: that would make
+    // postgrest`s computed-field detection treat every column as a computed
+    // field and `Omit` them all out, collapsing `.select("*")` results to `{}`.
+    Views: {};
+    Functions: {};
     Tables: {
       profiles: {
         Row: {
@@ -34,6 +43,7 @@ export interface Database {
           role?: "user" | "admin";
           updated_at?: string;
         };
+        Relationships: [];
       };
       user_profiles: {
         Row: {
@@ -63,6 +73,7 @@ export interface Database {
           city?: string | null;
           updated_at?: string;
         };
+        Relationships: [];
       };
       dog_profiles: {
         Row: {
@@ -136,6 +147,7 @@ export interface Database {
           notes?: string | null;
           reactivity_level?: string | null;
         };
+        Relationships: [];
       };
       orders: {
         Row: {
@@ -156,6 +168,7 @@ export interface Database {
           total_price?: number;
           status?: "pending" | "processing" | "shipped" | "delivered";
         };
+        Relationships: [];
       };
       order_items: {
         Row: {
@@ -185,6 +198,7 @@ export interface Database {
           image?: string;
           quantity?: number;
         };
+        Relationships: [];
       };
       products: {
         Row: {
@@ -224,6 +238,7 @@ export interface Database {
           reviews?: Json;
           updated_at?: string;
         };
+        Relationships: [];
       };
       blog_articles: {
         Row: {
@@ -272,6 +287,7 @@ export interface Database {
           checklist_file_url?: string | null;
           updated_at?: string;
         };
+        Relationships: [];
       };
       marketplace_features: {
         Row: {
@@ -308,6 +324,7 @@ export interface Database {
           display_order?: number;
           updated_at?: string;
         };
+        Relationships: [];
       };
       marketplace_tags: {
         Row: {
@@ -329,6 +346,7 @@ export interface Database {
           slug?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       marketplace_behavior_tags: {
         Row: {
@@ -350,6 +368,7 @@ export interface Database {
           slug?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       marketplace_categories: {
         Row: {
@@ -383,6 +402,7 @@ export interface Database {
           display_order?: number;
           updated_at?: string;
         };
+        Relationships: [];
       };
       marketplace_providers: {
         Row: {
@@ -552,6 +572,7 @@ export interface Database {
           claim_token?: string | null;
           claimed_at?: string | null;
         };
+        Relationships: [];
       };
       marketplace_provider_claims: {
         Row: {
@@ -591,6 +612,7 @@ export interface Database {
           status?: "pending" | "approved" | "rejected";
           updated_at?: string;
         };
+        Relationships: [];
       };
       marketplace_subscription_plans: {
         Row: {
@@ -627,6 +649,7 @@ export interface Database {
           feature_rules?: Json;
           updated_at?: string;
         };
+        Relationships: [];
       };
       marketplace_reviews: {
         Row: {
@@ -660,6 +683,7 @@ export interface Database {
           published?: boolean;
           updated_at?: string;
         };
+        Relationships: [];
       };
       analytics_events: {
         Row: {
@@ -688,6 +712,7 @@ export interface Database {
           category?: string | null;
           city?: string | null;
         };
+        Relationships: [];
       };
       contact_submissions: {
         Row: {
@@ -738,6 +763,7 @@ export interface Database {
           status?: "new" | "in_progress" | "closed";
           updated_at?: string;
         };
+        Relationships: [];
       };
       site_content: {
         Row: {
@@ -757,6 +783,7 @@ export interface Database {
           updated_at?: string;
           updated_by?: string | null;
         };
+        Relationships: [];
       };
     };
   };
