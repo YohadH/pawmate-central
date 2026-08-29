@@ -12,7 +12,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-// @ts-expect-error — .mjs seed script has no type declarations; runtime import is fine.
+// The .mjs seed script has no type declarations; allowJs resolves it at build time.
 import { requireSourceRef } from "../../scripts/seed-real-providers.mjs";
 
 describe("requireSourceRef (seed policy: every provider needs a source_ref)", () => {

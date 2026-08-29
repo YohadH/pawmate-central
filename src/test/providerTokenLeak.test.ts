@@ -86,14 +86,22 @@ const rowWithToken = {
 };
 
 vi.mock("@/lib/supabase", () => {
+  // Model the real postgrest-js builder: every filter/modifier returns the
+  // builder itself (chainable), and the builder is the thenable that resolves to
+  // the result. `overrideTypes` is a compile-time-only helper that returns `this`
+  // at runtime — mirror that as a passthrough so the real call chain
+  // `.select().order().overrideTypes()` resolves here exactly as it does in prod.
+  // NOTE: this factory is hoisted above `rowWithToken`, so the result must be
+  // built lazily inside `then` (deferred), never eagerly at factory time.
   const builder: Record<string, unknown> = {};
   builder.select = (cols: string) => {
     lastSelectArg = cols;
     return builder;
   };
-  // .order() resolves the query (thenable) so `await ...select().order()` returns
-  // the fake data set.
-  builder.order = () => Promise.resolve({ data: [rowWithToken], error: null });
+  builder.order = () => builder;
+  builder.overrideTypes = () => builder;
+  builder.then = (onFulfilled: (value: { data: unknown[]; error: null }) => unknown) =>
+    Promise.resolve({ data: [rowWithToken], error: null }).then(onFulfilled);
   return {
     isSupabaseConfigured: true,
     supabase: {
@@ -138,8 +146,8 @@ describe("getProviders — public claim-token leak protection (PAW-SEC-CLAIM-TOK
     expect(provider).toBeDefined();
     expect("claimToken" in provider).toBe(false);
     expect("claimedBy" in provider).toBe(false);
-    expect((provider as Record<string, unknown>).claimToken).toBeUndefined();
-    expect((provider as Record<string, unknown>).claimedBy).toBeUndefined();
+    expect((provider as unknown as Record<string, unknown>).claimToken).toBeUndefined();
+    expect((provider as unknown as Record<string, unknown>).claimedBy).toBeUndefined();
   });
 
   it("still surfaces non-sensitive provenance so the public unclaimed badge/CTA works", async () => {

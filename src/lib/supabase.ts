@@ -198,7 +198,17 @@ export interface Database {
           image?: string;
           quantity?: number;
         };
-        Relationships: [];
+        // FK order_items.order_id -> orders.id. Declared so postgrest can
+        // resolve the embedded `order_items (...)` select in userData.getOrders.
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       products: {
         Row: {

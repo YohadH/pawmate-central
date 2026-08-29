@@ -9,7 +9,7 @@ import { PageZoneRenderer } from "@/components/page-builder/PageZoneRenderer";
 import { Button } from "@/components/ui/button";
 import { useCMS } from "@/contexts/CMSContext";
 import { submitContactSubmission } from "@/lib/contactSubmissions";
-import { CONTACT_PAGE_SECTIONS_KEY, getDefaultContactSections, normalizeContactSections } from "@/lib/marketingPageSections";
+import { CONTACT_PAGE_SECTIONS_KEY, getDefaultContactSections, normalizeContactSections, type ContactFormSection } from "@/lib/marketingPageSections";
 import { fullPageContentKey, normalizeGenericBlocks } from "@/lib/universalBlocks";
 import { logger } from "@/lib/logger";
 
@@ -47,7 +47,10 @@ const ContactPage = () => {
   });
   const universalBlocks = normalizeGenericBlocks(getContent(fullPageContentKey("contact"), null));
 
-  const formSection = sections.find((section) => section.type === "form" && section.enabled) || getDefaultContactSections()[1];
+  const isFormSection = (section: { type: string }): section is ContactFormSection => section.type === "form";
+  const formSection: ContactFormSection =
+    sections.find((section) => isFormSection(section) && section.enabled) as ContactFormSection | undefined ||
+    (getDefaultContactSections().find(isFormSection) as ContactFormSection);
   const selectedType = useMemo(() => typeOptions.find((option) => option.value === form.contactType), [form.contactType]);
 
   const handleSubmit = async (event: React.FormEvent) => {

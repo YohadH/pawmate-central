@@ -2,8 +2,15 @@ import { contentStore } from "./contentStore";
 import { isSupabaseConfigured, supabase } from "./supabase";
 import { resolveAssetUrl } from "./resolveAssetUrl";
 import { logger } from "./logger";
+import type { Json } from "./supabase";
 import type { Product, ProductReview } from "@/data/products";
 import type { BlogArticle } from "@/data/blogArticles";
+
+// The Supabase `reviews` column is typed as `Json`. The app models it with the
+// richer `ProductReview[]` shape, which lacks the string index signature `Json`
+// requires. Cast at the write boundary (the value is JSON-serializable at
+// runtime) — mirrors the `toJson` helper in marketplace/legacy.ts.
+const toJson = (value: unknown): Json => value as Json;
 import { allProducts as defaultProducts } from "@/data/products";
 import { articles as defaultArticles } from "@/data/blogArticles";
 
@@ -132,7 +139,7 @@ export async function saveProducts(products: Product[]): Promise<void> {
       category: product.category,
       long_description: product.longDescription,
       features: product.features,
-      reviews: product.reviews,
+      reviews: toJson(product.reviews),
     })),
   );
   if (error) throw error;
@@ -155,7 +162,7 @@ export async function addProduct(product: Omit<Product, "reviews"> & { reviews?:
     category: product.category,
     long_description: product.longDescription,
     features: product.features,
-    reviews: product.reviews || [],
+    reviews: toJson(product.reviews || []),
   });
   if (error) throw error;
 }

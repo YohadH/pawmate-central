@@ -33,6 +33,7 @@ import {
   type MarketplaceProvider,
   type ProfessionalTag,
   type ServiceCategory,
+  type ProviderEmbeddedVideo,
 } from "@/lib/marketplaceData";
 import { buildWhatsappHandoffUrl } from "@/lib/whatsappHandoff";
 import { logger } from "@/lib/logger";
@@ -130,7 +131,7 @@ const ProviderPage = () => {
   const embeddedVideos = useMemo(() => {
     if (!provider) return [];
     const fromStructured = provider.embeddedVideos || [];
-    const legacy = [provider.youtubeEmbed, provider.instagramEmbed]
+    const legacy: ProviderEmbeddedVideo[] = [provider.youtubeEmbed, provider.instagramEmbed]
       .filter(Boolean)
       .map((url) => ({ url: url as string }));
     return [...fromStructured, ...legacy].slice(0, 10);

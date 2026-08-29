@@ -758,7 +758,7 @@ function BlockEditor({
 
 export default function UniversalBlocksAdmin() {
   const { getContent, setContent } = useCMS();
-  const [selectedPageId, setSelectedPageId] = useState(sitePageRegistry[0]?.id || "home");
+  const [selectedPageId, setSelectedPageId] = useState<string>(sitePageRegistry[0]?.id || "home");
   const [selectedZone, setSelectedZone] = useState<"full" | "before" | "after">("full");
   const [draggedBlockId, setDraggedBlockId] = useState<string | null>(null);
   const [products, setProducts] = useState<Product[]>([]);

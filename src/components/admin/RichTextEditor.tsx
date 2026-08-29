@@ -50,7 +50,7 @@ const RichTextEditor = ({ value, onChange, placeholder }: RichTextEditorProps) =
 
   const applyCommand = (command: string) => {
     editorRef.current?.focus();
-    document.execCommand("styleWithCSS", false, false);
+    document.execCommand("styleWithCSS", false, "false");
 
     if (command === "unordered") {
       document.execCommand("insertUnorderedList", false);

@@ -122,7 +122,9 @@ export function matchProviders(
       profile.reactivity_level &&
       Array.isArray(p.accepts_reactivity_levels) &&
       p.accepts_reactivity_levels.length > 0 &&
-      !p.accepts_reactivity_levels.includes(profile.reactivity_level)
+      // Provider vocabulary (calm|mild|moderate|high) and dog vocabulary
+      // (low|moderate|high) only partially overlap — compare as strings.
+      !(p.accepts_reactivity_levels as readonly string[]).includes(profile.reactivity_level)
     ) {
       warnings.push(
         `הספק לא מקבל כלבים ברמת ריאקטיביות ${profile.reactivity_level === "high" ? "גבוהה" : profile.reactivity_level === "moderate" ? "בינונית" : "נמוכה"}`,
@@ -173,7 +175,7 @@ export function matchProviders(
     if (
       profile.reactivity_level &&
       Array.isArray(p.accepts_reactivity_levels) &&
-      p.accepts_reactivity_levels.includes(profile.reactivity_level)
+      (p.accepts_reactivity_levels as readonly string[]).includes(profile.reactivity_level)
     ) {
       score += 10;
       reasons.push("מתאים לרמת הריאקטיביות");

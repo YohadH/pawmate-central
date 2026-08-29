@@ -1,12 +1,12 @@
 ﻿import { useState, useEffect } from "react";
 import { useCMS } from "@/contexts/CMSContext";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Save, Trash2, Plus, ShoppingBag, FileText, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X, Tag, FolderOpen, Star, Settings } from "lucide-react";
+import { Save, Trash2, Plus, ShoppingBag, FileText, Layout as LayoutIcon, Users, Image as ImageIcon, Pencil, X, Tag, FolderOpen, Star, Settings, ArrowRight } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import ProvidersAdmin from "@/components/admin/ProvidersAdmin";
 import FeaturesAdmin from "@/components/admin/FeaturesAdmin";

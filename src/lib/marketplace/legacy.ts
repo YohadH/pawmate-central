@@ -5,8 +5,26 @@
  */
 
 import { contentStore } from "../contentStore";
-import { getAuthenticatedUserId, isSupabaseConfigured, supabase } from "../supabase";
+import { getAuthenticatedUserId, isSupabaseConfigured, supabase, type Json, type Database } from "../supabase";
 import { logger } from "../logger";
+
+// Pre-migration fallback shape for analytics_events: the live DB may predate the
+// required `visitor_key` column, so the fallback insert deliberately omits it.
+// Cast (via `unknown`) to the current Insert type to represent that legacy-schema
+// shape without weakening the generated type for the primary insert path.
+type AnalyticsEventInsert = Database["public"]["Tables"]["analytics_events"]["Insert"];
+
+/**
+ * Boundary helper for the four provider columns typed `Json` in the DB schema
+ * (pricing_options, features, embedded_videos, feature_access). The app models
+ * these with richer named shapes (ProviderPricingOption[], ProviderEmbeddedVideo[],
+ * Record<string, ProviderFeatureAssignment>, Record<string, any>) that carry `any`
+ * members and no index signature, so TS cannot structurally prove them assignable
+ * to `Json` even though every value here is plain JSON-serializable data at runtime.
+ * This single, explicit boundary conversion keeps the write sites honest without
+ * disabling type checking (no `as any` / `@ts-ignore`).
+ */
+const toJson = (value: unknown): Json => value as Json;
 
 // ═══════════════════════════════════════════
 // TYPE DEFINITIONS
@@ -413,7 +431,12 @@ function mapCategoryRow(row: {
   };
 }
 
-function mapProviderRow(row: {
+// The public-safe provider row shape as SELECTed via PUBLIC_PROVIDER_COLUMNS.
+// PUBLIC_PROVIDER_COLUMNS is a runtime-joined string, so postgrest-js cannot infer
+// the result shape from it at compile time (it yields GenericStringError). We name
+// the shape here and hand it to `.overrideTypes<PublicProviderReadRow[]>()` at each
+// dynamic-select call site so the result is correctly typed without any suppression.
+export type PublicProviderReadRow = {
   id: string;
   slug: string;
   name: string;
@@ -469,7 +492,9 @@ function mapProviderRow(row: {
   source?: string | null;
   source_ref?: string | null;
   claimed_at?: string | null;
-}): MarketplaceProvider {
+};
+
+function mapProviderRow(row: PublicProviderReadRow): MarketplaceProvider {
   return {
     id: row.id,
     slug: row.slug,
@@ -661,7 +686,8 @@ export async function getProviders(): Promise<MarketplaceProvider[]> {
   const { data, error } = await supabase
     .from("marketplace_providers")
     .select(PUBLIC_PROVIDER_COLUMNS)
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: true })
+    .overrideTypes<PublicProviderReadRow[], { merge: false }>();
   if (error) {
     logger.error("marketplace.getProviders", "Failed to load marketplace providers", error);
     return [];
@@ -700,7 +726,8 @@ export async function getProvidersResult(): Promise<ProvidersResult> {
   const { data, error } = await supabase
     .from("marketplace_providers")
     .select(PUBLIC_PROVIDER_COLUMNS)
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: true })
+    .overrideTypes<PublicProviderReadRow[], { merge: false }>();
   if (error) {
     logger.error("marketplace.getProvidersResult", "Failed to load marketplace providers", error);
     return { ok: false, error };
@@ -737,15 +764,15 @@ export async function saveProviders(providers: MarketplaceProvider[]): Promise<v
       whatsapp: provider.whatsapp || null,
       first_meeting_price: provider.firstMeetingPrice || null,
       price_range_label: provider.priceRangeLabel || null,
-      pricing_options: provider.pricingOptions || [],
+      pricing_options: toJson(provider.pricingOptions || []),
       cover_image: provider.coverImage || null,
       gallery_images: provider.galleryImages,
       tags: provider.tags,
       client_tags: provider.clientTags || [],
       service_types: provider.serviceTypes,
-      features: provider.features,
-      embedded_videos: provider.embeddedVideos || [],
-      feature_access: provider.featureAccess || {},
+      features: toJson(provider.features),
+      embedded_videos: toJson(provider.embeddedVideos || []),
+      feature_access: toJson(provider.featureAccess || {}),
       plan_key: provider.planKey || "pilot-free",
       pilot_free_until: provider.pilotFreeUntil || null,
       hide_availability: provider.hideAvailability ?? true,
@@ -813,15 +840,15 @@ export async function addProvider(provider: Omit<MarketplaceProvider, "id" | "cr
         whatsapp: provider.whatsapp || null,
         first_meeting_price: provider.firstMeetingPrice || null,
         price_range_label: provider.priceRangeLabel || null,
-        pricing_options: provider.pricingOptions || [],
+        pricing_options: toJson(provider.pricingOptions || []),
         cover_image: provider.coverImage || null,
         gallery_images: provider.galleryImages,
         tags: provider.tags,
         client_tags: provider.clientTags || [],
         service_types: provider.serviceTypes,
-        features: provider.features,
-        embedded_videos: provider.embeddedVideos || [],
-        feature_access: provider.featureAccess || {},
+        features: toJson(provider.features),
+        embedded_videos: toJson(provider.embeddedVideos || []),
+        feature_access: toJson(provider.featureAccess || {}),
         plan_key: provider.planKey || "pilot-free",
         pilot_free_until: provider.pilotFreeUntil || null,
         hide_availability: provider.hideAvailability ?? true,
@@ -854,7 +881,8 @@ export async function addProvider(provider: Omit<MarketplaceProvider, "id" | "cr
       // returned row is mapped by mapProviderRow, which no longer surfaces
       // claim_token/claimed_by. Nothing reads those two fields on the client.
       .select(PUBLIC_PROVIDER_COLUMNS)
-      .single();
+      .single()
+      .overrideTypes<PublicProviderReadRow, { merge: false }>();
 
     if (error) throw error;
     return mapProviderRow(data);
@@ -1671,7 +1699,7 @@ export async function trackEvent(
           event_type: type,
           created_at: new Date().toISOString(),
           ...contextCols,
-        });
+        } as unknown as AnalyticsEventInsert);
 
         if (fallbackInsert.error) {
           if (isMissingContextColumnError(fallbackInsert.error) && Object.keys(contextCols).length > 0) {
@@ -1804,12 +1832,12 @@ export async function getDogProfiles(): Promise<DogProfile[]> {
     region: profile.region ?? "",
     ownerName: profile.owner_name ?? "",
     createdAt: profile.created_at,
-    energy_level: profile.energy_level ?? undefined,
-    sleep_place: profile.sleep_place ?? undefined,
-    stranger_behavior: profile.stranger_behavior ?? undefined,
-    dog_behavior: profile.dog_behavior ?? undefined,
-    sensitivities: profile.sensitivities ?? undefined,
-    main_problem: profile.main_problem ?? undefined,
+    energy_level: (profile.energy_level ?? undefined) as DogProfile["energy_level"],
+    sleep_place: (profile.sleep_place ?? undefined) as DogProfile["sleep_place"],
+    stranger_behavior: (profile.stranger_behavior ?? undefined) as DogProfile["stranger_behavior"],
+    dog_behavior: (profile.dog_behavior ?? undefined) as DogProfile["dog_behavior"],
+    sensitivities: (profile.sensitivities ?? undefined) as DogProfile["sensitivities"],
+    main_problem: (profile.main_problem ?? undefined) as DogProfile["main_problem"],
     neutered_spayed: profile.neutered_spayed ?? undefined,
     weight: profile.weight ?? undefined,
     notes: profile.notes ?? undefined,
@@ -1933,12 +1961,12 @@ export async function addDogProfile(profile: Omit<DogProfile, "id" | "createdAt"
     region: data.region ?? "",
     ownerName: data.owner_name ?? "",
     createdAt: data.created_at,
-    energy_level: data.energy_level ?? undefined,
-    sleep_place: data.sleep_place ?? undefined,
-    stranger_behavior: data.stranger_behavior ?? undefined,
-    dog_behavior: data.dog_behavior ?? undefined,
-    sensitivities: data.sensitivities ?? undefined,
-    main_problem: data.main_problem ?? undefined,
+    energy_level: (data.energy_level ?? undefined) as DogProfile["energy_level"],
+    sleep_place: (data.sleep_place ?? undefined) as DogProfile["sleep_place"],
+    stranger_behavior: (data.stranger_behavior ?? undefined) as DogProfile["stranger_behavior"],
+    dog_behavior: (data.dog_behavior ?? undefined) as DogProfile["dog_behavior"],
+    sensitivities: (data.sensitivities ?? undefined) as DogProfile["sensitivities"],
+    main_problem: (data.main_problem ?? undefined) as DogProfile["main_problem"],
     neutered_spayed: data.neutered_spayed ?? undefined,
     weight: data.weight ?? undefined,
     notes: data.notes ?? undefined,

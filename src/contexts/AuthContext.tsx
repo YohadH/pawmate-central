@@ -40,7 +40,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 const AUTH_KEY = "auth_user";
 const LOCAL_USERS_KEY = "auth_users";
 
-const USERS: Record<string, { password: string; role: "user" | "admin" }> = {
+const USERS: Record<string, { password: string; role: "user" | "admin"; username?: string }> = {
   "asd@example.com": { password: "123", role: "admin" },
 };
 
