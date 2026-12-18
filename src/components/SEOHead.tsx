@@ -1,4 +1,5 @@
 import { Helmet } from "react-helmet-async";
+import { serializeJsonLd } from "@/lib/jsonLd";
 
 interface SEOHeadProps {
   title?: string;
@@ -48,7 +49,7 @@ const SEOHead = ({
       <meta name="twitter:image" content={image} />
 
       {jsonLd && (
-        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+        <script type="application/ld+json">{serializeJsonLd(jsonLd)}</script>
       )}
     </Helmet>
   );

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { HelmetProvider } from "react-helmet-async";
 
 /**
  * PAW-WA-HANDOFF — ProviderPage WhatsApp-handoff reveal gating.
@@ -58,12 +59,15 @@ vi.mock("@/components/Layout", () => ({
 import ProviderPage from "@/pages/ProviderPage";
 
 function renderPage() {
+  // HelmetProvider: ProviderPage renders SEOHead (PAW-SEO-1); App.tsx always provides it.
   return render(
-    <MemoryRouter initialEntries={["/services/rina-groomer"]}>
-      <Routes>
-        <Route path="/services/:slug" element={<ProviderPage />} />
-      </Routes>
-    </MemoryRouter>,
+    <HelmetProvider>
+      <MemoryRouter initialEntries={["/services/rina-groomer"]}>
+        <Routes>
+          <Route path="/services/:slug" element={<ProviderPage />} />
+        </Routes>
+      </MemoryRouter>
+    </HelmetProvider>,
   );
 }
 

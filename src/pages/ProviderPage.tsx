@@ -17,6 +17,7 @@ import {
 
 import Layout from "@/components/Layout";
 import AppLoader from "@/components/AppLoader";
+import SEOHead from "@/components/SEOHead";
 import ScrollReveal from "@/components/ScrollReveal";
 import ProviderCard from "@/components/ProviderCard";
 import ClaimBusinessDialog from "@/components/ClaimBusinessDialog";
@@ -166,6 +167,7 @@ const ProviderPage = () => {
   if (!provider) {
     return (
       <Layout>
+        <SEOHead title="העסק לא נמצא" noindex />
         <div className="section-padding">
           <div className="container-main py-20 text-center">
             <h1 className="mb-4 font-display text-3xl font-bold text-foreground">העסק לא נמצא</h1>
@@ -186,8 +188,41 @@ const ProviderPage = () => {
   const isUnclaimed = provider.claimStatus === "unclaimed";
   const selectedImage = allImages[galleryIdx] || provider.coverImage || provider.businessLogo || "/placeholder.svg";
 
+  // PAW-SEO-1 (ported from paw-seo-prerender): per-provider SEO head + JSON-LD.
+  const seoDescription = (provider.shortDescription || provider.fullDescription || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 160);
+  const seoImage = provider.coverImage || provider.profileImage || provider.businessLogo || undefined;
+  const seoTitle = category ? `${provider.name} — ${category.name}` : provider.name;
+  // PAW-REVEAL-TRACK: phone/whatsapp are gated behind an explicit, server-logged
+  // reveal. JSON-LD is crawlable with no reveal state, so it must NEVER carry
+  // `telephone` (guarded by src/test/providerPageSeoNoPhoneLeak.test.ts).
+  const providerJsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: provider.name,
+    description: provider.fullDescription || provider.shortDescription || undefined,
+    image: seoImage,
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: provider.city || undefined,
+      addressRegion: provider.region || undefined,
+      addressCountry: "IL",
+    },
+    url: `https://pawmate.co.il/services/${provider.slug}`,
+  };
+
   return (
     <Layout>
+      <SEOHead
+        title={seoTitle}
+        description={seoDescription || undefined}
+        canonical={`/services/${provider.slug}`}
+        type="profile"
+        image={seoImage}
+        jsonLd={providerJsonLd}
+      />
       <section className="overflow-x-hidden border-b border-border bg-card">
         <div className="container-main section-padding">
           <ScrollReveal>

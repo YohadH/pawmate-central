@@ -1,0 +1,27 @@
+{
+  "_comment": "PAW-SEO-1 single source of truth for /find/:category/:city landing pages. Read by src/lib/seoLanding.ts (app) and scripts/generate-sitemap.mjs (sitemap). Category slugs MUST match defaultCategories ids in src/lib/marketplace/legacy.ts and supabase/seed/pawmate-categories.sql.",
+  "categories": [
+    { "slug": "training", "name": "אילוף וחינוך" },
+    { "slug": "boarding", "name": "פנסיון ובית יום" },
+    { "slug": "health-rehab", "name": "בריאות ושיקום" },
+    { "slug": "sport", "name": "ספורט ופעילות" },
+    { "slug": "grooming", "name": "טיפוח ויופי" },
+    { "slug": "exhibitions", "name": "תחרויות ותצוגות" },
+    { "slug": "walker", "name": "טיולון" },
+    { "slug": "pet-sitter", "name": "מטפל ביתי (פט סיטר)" }
+  ],
+  "cities": [
+    { "slug": "tel-aviv", "name": "תל אביב-יפו", "region": "מרכז", "aliases": ["תל אביב", "תל אביב יפו", "יפו"] },
+    { "slug": "rishon-lezion", "name": "ראשון לציון", "region": "מרכז", "aliases": [] },
+    { "slug": "haifa", "name": "חיפה", "region": "צפון", "aliases": [] },
+    { "slug": "beer-sheva", "name": "באר שבע", "region": "דרום", "aliases": [] },
+    { "slug": "jerusalem", "name": "ירושלים", "region": "ירושלים", "aliases": [] },
+    { "slug": "netanya", "name": "נתניה", "region": "שרון", "aliases": [] },
+    { "slug": "petah-tikva", "name": "פתח תקווה", "region": "מרכז", "aliases": ["פתח תקוה"] },
+    { "slug": "ramat-gan", "name": "רמת גן", "region": "מרכז", "aliases": [] },
+    { "slug": "herzliya", "name": "הרצליה", "region": "שרון", "aliases": [] },
+    { "slug": "raanana", "name": "רעננה", "region": "שרון", "aliases": [] },
+    { "slug": "kfar-saba", "name": "כפר סבא", "region": "שרון", "aliases": [] },
+    { "slug": "holon", "name": "חולון", "region": "מרכז", "aliases": [] }
+  ]
+}
