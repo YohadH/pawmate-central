@@ -26,6 +26,12 @@ temp/
 # Supabase CLI local artifacts
 supabase/.temp/
 
+# Playwright e2e output + local QA scratch files
+test-results/
+playwright-report/
+.qa-scratch-*
+.qa-shot-*
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
