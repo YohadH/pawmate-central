@@ -27,6 +27,7 @@ import {
   type ServiceCategory,
 } from "@/lib/marketplaceData";
 import { buildWhatsappHandoffUrl } from "@/lib/whatsappHandoff";
+import { buildDogSummary, formatDogSummaryHebrew, recordLead, type LeadDogSummary } from "@/lib/leads";
 import { matchProviders } from "@/lib/matchEngine";
 import { logger } from "@/lib/logger";
 
@@ -128,6 +129,10 @@ const MatchResultsPage = () => {
     const c = categories.find((x) => x.slug === categorySlug);
     return c?.name ?? "";
   }, [categories, categorySlug]);
+
+  // PAW-LEADS-1: dog traits only (no owner data) — sent with the lead and shown to the
+  // provider as one line in the WhatsApp greeting.
+  const dogSummary = useMemo(() => buildDogSummary(profile, categorySlug), [profile, categorySlug]);
 
   const dogName = profile?.dogName?.trim() ?? "";
   const visibleCount = showAll ? results.length : Math.min(5, results.length);
@@ -236,6 +241,7 @@ const MatchResultsPage = () => {
                         provider={provider}
                         rank={idx + 1}
                         isTop={idx === 0 && result.score >= 70}
+                        dogSummary={dogSummary}
                       />
                     </ScrollReveal>
                   );
@@ -304,6 +310,7 @@ interface ProviderResultCardProps {
   provider: MarketplaceProvider;
   rank: number;
   isTop: boolean;
+  dogSummary: LeadDogSummary | null;
 }
 
 const ProviderResultCard = ({
@@ -311,6 +318,7 @@ const ProviderResultCard = ({
   provider,
   rank,
   isTop,
+  dogSummary,
 }: ProviderResultCardProps) => {
   const [reasonsOpen, setReasonsOpen] = useState(rank <= 3);
   // PAW-WA-HANDOFF / PAW-REVEAL-TRACK: contact (phone + wa.me) is hidden until the
@@ -323,7 +331,7 @@ const ProviderResultCard = ({
 
   // Customer-initiated handoff with the PawMate Hebrew greeting prefilled (no custom
   // note here — the match card has no message box; the greeting is the attribution).
-  const whatsappHref = buildWhatsappHandoffUrl(provider.whatsapp);
+  const whatsappHref = buildWhatsappHandoffUrl(provider.whatsapp, null, formatDogSummaryHebrew(dogSummary));
   const phoneHref = provider.phone ? `tel:${provider.phone}` : null;
   const hasContact = Boolean(whatsappHref || phoneHref);
 
@@ -333,10 +341,15 @@ const ProviderResultCard = ({
     // misattributed WhatsApp-configured providers to whatsapp_click and double-counted
     // against the per-channel wa.me handler. Each channel is logged on its OWN click
     // below, so the reveal only toggles visibility.
+    // PAW-LEADS-1: the reveal IS the billable lead (phone shown). recordLead() never
+    // rejects and is fire-and-forget; a later WhatsApp click for the same provider
+    // reuses this call (one lead).
+    void recordLead(provider.id, "phone_reveal", dogSummary);
     setContactRevealed(true);
   };
 
   const handleWhatsappClick = () => {
+    void recordLead(provider.id, "whatsapp_click", dogSummary);
     void logProviderInteraction(provider, "whatsapp_click").catch((error) => {
       logger.warn("MatchResults.whatsappAnalytics", "WhatsApp analytics unavailable", error);
     });

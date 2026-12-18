@@ -36,6 +36,13 @@ import {
   type ProviderEmbeddedVideo,
 } from "@/lib/marketplaceData";
 import { buildWhatsappHandoffUrl } from "@/lib/whatsappHandoff";
+import {
+  buildDogSummary,
+  formatDogSummaryHebrew,
+  loadLatestDogProfile,
+  recordLead,
+  type LeadDogSummary,
+} from "@/lib/leads";
 import { logger } from "@/lib/logger";
 
 const ProviderPage = () => {
@@ -53,6 +60,19 @@ const ProviderPage = () => {
   const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [showClaimDialog, setShowClaimDialog] = useState(false);
   const [customerMessage, setCustomerMessage] = useState("");
+  const [dogSummary, setDogSummary] = useState<LeadDogSummary | null>(null);
+
+  // PAW-LEADS-1: the visitor's most recent questionnaire profile (if any) gives the
+  // lead its dog summary. Best-effort only — never blocks the page.
+  useEffect(() => {
+    let cancelled = false;
+    void loadLatestDogProfile().then((profile) => {
+      if (!cancelled) setDogSummary(buildDogSummary(profile));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!slug) return;
@@ -91,6 +111,9 @@ const ProviderPage = () => {
 
   const handlePhoneReveal = async () => {
     if (!provider) return;
+    // PAW-LEADS-1: billable lead. Fire-and-forget, never rejects; a later WhatsApp click
+    // for this provider reuses the same call (one lead).
+    void recordLead(provider.id, "phone_reveal", dogSummary);
     try {
       await trackEvent(provider.id, "phone_click");
     } catch (error) {
@@ -106,6 +129,7 @@ const ProviderPage = () => {
     // record the click server-side (provider_id, category, city, timestamp) — the send
     // itself never touches a PawMate number or the WhatsApp API. Logging must not block
     // the deep-link navigation, so swallow any error.
+    void recordLead(provider.id, "whatsapp_click", dogSummary);
     void logProviderInteraction(provider, "whatsapp_click").catch((error) => {
       logger.warn("ProviderPage.whatsappAnalytics", "WhatsApp analytics unavailable", error);
     });
@@ -119,8 +143,8 @@ const ProviderPage = () => {
   // Customer-initiated wa.me deep link: provider's number + Hebrew greeting + the
   // customer's own note. Rebuilds as they type. null when the provider has no number.
   const whatsappHref = useMemo(
-    () => buildWhatsappHandoffUrl(provider?.whatsapp, customerMessage),
-    [provider?.whatsapp, customerMessage],
+    () => buildWhatsappHandoffUrl(provider?.whatsapp, customerMessage, formatDogSummaryHebrew(dogSummary)),
+    [provider?.whatsapp, customerMessage, dogSummary],
   );
 
   const providerTags = useMemo(() => {

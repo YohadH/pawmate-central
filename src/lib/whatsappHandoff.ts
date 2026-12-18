@@ -72,12 +72,14 @@ export function normalizeWaNumber(raw: string | undefined | null): string {
 }
 
 /**
- * Build the full message text: the fixed Hebrew greeting, optionally followed by the
- * customer's own note (from the provider-page message box) on a new line.
+ * Build the full message text: the fixed Hebrew greeting, then (PAW-LEADS-1) an optional
+ * one-line dog summary so the provider sees the context, then the customer's own note
+ * (from the provider-page message box). Each on its own line; empty parts are skipped.
  */
-export function buildHandoffMessage(customerText?: string | null): string {
-  const extra = (customerText ?? "").trim();
-  return extra ? `${HANDOFF_GREETING}\n${extra}` : HANDOFF_GREETING;
+export function buildHandoffMessage(customerText?: string | null, dogSummaryLine?: string | null): string {
+  return [HANDOFF_GREETING, (dogSummaryLine ?? "").trim(), (customerText ?? "").trim()]
+    .filter(Boolean)
+    .join("\n");
 }
 
 /**
@@ -89,9 +91,10 @@ export function buildHandoffMessage(customerText?: string | null): string {
 export function buildWhatsappHandoffUrl(
   providerWhatsapp: string | undefined | null,
   customerText?: string | null,
+  dogSummaryLine?: string | null,
 ): string | null {
   const number = normalizeWaNumber(providerWhatsapp);
   if (!number) return null;
-  const text = buildHandoffMessage(customerText);
+  const text = buildHandoffMessage(customerText, dogSummaryLine);
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }

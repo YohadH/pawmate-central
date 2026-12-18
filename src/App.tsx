@@ -42,6 +42,7 @@ const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage.tsx"));
 const CustomPage = lazy(() => import("./pages/CustomPage.tsx"));
 const JoinAsProviderPage = lazy(() => import("./pages/JoinAsProviderPage.tsx"));
 const EmergencyPage = lazy(() => import("./pages/EmergencyPage.tsx"));
+const ProviderLeadsPage = lazy(() => import("./pages/ProviderLeadsPage.tsx"));
 
 // Apply saved color overrides immediately
 void applyColorOverrides();
@@ -132,6 +133,7 @@ const AppShell = () => {
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/join-as-provider" element={<JoinAsProviderPage />} />
           <Route path="/emergency" element={<EmergencyPage />} />
+          <Route path="/provider/leads" element={<ProviderLeadsPage />} />
           <Route path="/pages/:slug" element={<CustomPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
