@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { HelmetProvider } from "react-helmet-async";
 
 /**
  * PAW-LEADS-1 — the pages record a lead at reveal / WhatsApp without double counting,
@@ -127,12 +128,15 @@ describe("ProviderPage lead recording", () => {
   beforeEach(() => window.localStorage.clear());
 
   const renderPage = () =>
+    // HelmetProvider: ProviderPage renders SEOHead (PAW-SEO-1); App.tsx always provides it.
     render(
-      <MemoryRouter initialEntries={["/services/dani-dog-trainer"]}>
-        <Routes>
-          <Route path="/services/:slug" element={<ProviderPage />} />
-        </Routes>
-      </MemoryRouter>,
+      <HelmetProvider>
+        <MemoryRouter initialEntries={["/services/dani-dog-trainer"]}>
+          <Routes>
+            <Route path="/services/:slug" element={<ProviderPage />} />
+          </Routes>
+        </MemoryRouter>
+      </HelmetProvider>,
     );
 
   it("phone reveal + WhatsApp click = one lead call, with the latest dog profile's summary", async () => {
