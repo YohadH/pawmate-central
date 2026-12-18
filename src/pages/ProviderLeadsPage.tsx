@@ -6,16 +6,18 @@ import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import {
+  LEAD_PAGE_SIZE,
   LEAD_PRICE_NIS,
   LEAD_SOURCE_LABEL_HE,
   LEAD_STATUS_LABEL_HE,
-  computeBalanceNis,
-  countLeadsInMonth,
   formatDogSummaryHebrew,
-  getLeadCredits,
-  getLeads,
+  getLeadTotals,
+  getLeadsPage,
   getMyLeadProviders,
+  monthKey,
+  sumLeadTotals,
   type Lead,
+  type ProviderLeadTotals,
 } from "@/lib/leads";
 import { logger } from "@/lib/logger";
 
@@ -44,7 +46,10 @@ const ProviderLeadsPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [providers, setProviders] = useState<{ id: string; name: string; slug: string }[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
-  const [credits, setCredits] = useState<Record<string, number>>({});
+  const [leadCount, setLeadCount] = useState(0);
+  const [page, setPage] = useState(0);
+  const [pageLoading, setPageLoading] = useState(false);
+  const [totals, setTotals] = useState<ProviderLeadTotals[]>([]);
 
   useEffect(() => {
     if (!user) {
@@ -60,11 +65,10 @@ const ProviderLeadsPage = () => {
         if (cancelled) return;
         setProviders(owned);
         if (owned.length === 0) return;
-        const ids = owned.map((p) => p.id);
-        const [rows, creditMap] = await Promise.all([getLeads(ids), getLeadCredits(ids)]);
+        // Counts (this month) and lifetime balance come from the DB, not from summing rows.
+        const monthTotals = await getLeadTotals(monthKey(new Date()));
         if (cancelled) return;
-        setLeads(rows);
-        setCredits(creditMap);
+        setTotals(monthTotals);
       } catch (err) {
         logger.error("ProviderLeadsPage.load", "Failed to load provider leads", err);
         if (!cancelled) setError("לא הצלחנו לטעון את הלידים. נסו לרענן את הדף.");
@@ -82,9 +86,33 @@ const ProviderLeadsPage = () => {
     return (id: string) => map.get(id) ?? id;
   }, [providers]);
 
-  const totalCredits = useMemo(() => Object.values(credits).reduce((sum, value) => sum + value, 0), [credits]);
-  const balance = computeBalanceNis(totalCredits, leads);
-  const thisMonth = countLeadsInMonth(leads);
+  // Lead list, one page at a time.
+  useEffect(() => {
+    if (!user || providers.length === 0) return;
+    let cancelled = false;
+    setPageLoading(true);
+    void getLeadsPage({ page, providerIds: providers.map((p) => p.id) })
+      .then(({ leads: rows, total }) => {
+        if (cancelled) return;
+        setLeads(rows);
+        setLeadCount(total);
+      })
+      .catch((err) => {
+        logger.error("ProviderLeadsPage.page", "Failed to load lead page", err);
+        if (!cancelled) setError("לא הצלחנו לטעון את הלידים. נסו לרענן את הדף.");
+      })
+      .finally(() => {
+        if (!cancelled) setPageLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, providers, page]);
+
+  const summary = useMemo(() => sumLeadTotals(totals), [totals]);
+  const balance = summary.balanceNis;
+  const thisMonth = summary.total;
+  const pageCount = Math.max(1, Math.ceil(leadCount / LEAD_PAGE_SIZE));
 
   if (!user) return null;
 
@@ -146,7 +174,9 @@ const ProviderLeadsPage = () => {
               </div>
 
               <div className="overflow-hidden rounded-2xl border border-border bg-card">
-                {leads.length === 0 ? (
+                {pageLoading && leads.length === 0 ? (
+                  <p className="p-6 text-sm text-muted-foreground">טוען...</p>
+                ) : leads.length === 0 ? (
                   <p className="p-6 text-sm text-muted-foreground">עדיין אין לידים. ברגע שבעל כלב ייצור קשר — הוא יופיע כאן.</p>
                 ) : (
                   <ul className="divide-y divide-border">
@@ -177,6 +207,20 @@ const ProviderLeadsPage = () => {
                   </ul>
                 )}
               </div>
+
+              {leadCount > LEAD_PAGE_SIZE && (
+                <div className="flex items-center justify-center gap-3 text-sm">
+                  <Button variant="outline" size="sm" disabled={page === 0 || pageLoading} onClick={() => setPage((p) => p - 1)}>
+                    הקודם
+                  </Button>
+                  <span className="text-muted-foreground">
+                    עמוד {page + 1} מתוך {pageCount} · {leadCount} לידים
+                  </span>
+                  <Button variant="outline" size="sm" disabled={page + 1 >= pageCount || pageLoading} onClick={() => setPage((p) => p + 1)}>
+                    הבא
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </div>

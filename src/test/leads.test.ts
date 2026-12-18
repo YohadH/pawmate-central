@@ -1,20 +1,17 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 import {
-  LEAD_PRICE_NIS,
   LEAD_VISITOR_KEY,
   __setRecordLeadRpcForTests,
-  billableTotalNis,
   buildDogSummary,
-  computeBalanceNis,
-  countLeadsInMonth,
-  filterLeads,
   formatDogSummaryHebrew,
   getLeadVisitorId,
+  mapLeadTotalsRow,
+  monthBounds,
   monthKey,
+  recentMonths,
   recordLead,
-  summarizeLeadsByProvider,
-  type Lead,
+  sumLeadTotals,
 } from "@/lib/leads";
 import { buildHandoffMessage, buildWhatsappHandoffUrl, HANDOFF_GREETING } from "@/lib/whatsappHandoff";
 
@@ -151,55 +148,48 @@ describe("recordLead — per-session dedupe and failure isolation", () => {
   });
 });
 
-const lead = (overrides: Partial<Lead>): Lead => ({
-  id: Math.random().toString(36).slice(2),
-  providerId: "p1",
-  source: "phone_reveal",
-  dogSummary: {},
-  status: "billable",
-  priceNis: LEAD_PRICE_NIS,
-  refundReason: null,
-  createdAt: "2026-12-10T12:00:00Z",
-  ...overrides,
-});
-
-describe("admin / provider totals", () => {
-  const leads: Lead[] = [
-    lead({ providerId: "p1" }),
-    lead({ providerId: "p1" }),
-    lead({ providerId: "p1", status: "refunded", refundReason: "wrong number" }),
-    lead({ providerId: "p1", status: "free" }),
-    lead({ providerId: "p2" }),
-    lead({ providerId: "p2", createdAt: "2026-11-05T12:00:00Z" }),
+describe("admin / provider totals (rows come from the DB's lead_totals())", () => {
+  const rows = [
+    mapLeadTotalsRow({
+      provider_id: "p1", total_leads: 4, billable_leads: 2, free_leads: 1, refunded_leads: 1, needs_review_leads: 1,
+      billable_nis: 120, credits_nis: 600, lifetime_billable_nis: 300, balance_nis: 300,
+    }),
+    mapLeadTotalsRow({
+      provider_id: "p2", total_leads: 2, billable_leads: 2, free_leads: 0, refunded_leads: 0, needs_review_leads: 0,
+      billable_nis: 120, credits_nis: 0, lifetime_billable_nis: 1200, balance_nis: -1200,
+    }),
   ];
 
-  it("billable total counts only billable leads at 60 NIS", () => {
-    expect(billableTotalNis(leads)).toBe(4 * 60);
+  it("maps a DB row (billable count × 60 = billable NIS is computed server-side)", () => {
+    expect(rows[0]).toEqual({
+      providerId: "p1", total: 4, billable: 2, free: 1, refunded: 1, needsReview: 1,
+      billableNis: 120, creditsNis: 600, lifetimeBillableNis: 300, balanceNis: 300,
+    });
+    expect(rows[0].billableNis).toBe(rows[0].billable * 60);
   });
 
-  it("per-provider billable count × 60", () => {
-    const rows = summarizeLeadsByProvider(leads);
-    expect(rows).toEqual([
-      { providerId: "p1", total: 4, billable: 2, free: 1, refunded: 1, billableNis: 120 },
-      { providerId: "p2", total: 2, billable: 2, free: 0, refunded: 0, billableNis: 120 },
-    ]);
+  it("sums several providers' rows (grand total / owner with 2 providers)", () => {
+    expect(sumLeadTotals(rows)).toEqual({
+      total: 6, billable: 4, free: 1, refunded: 1, needsReview: 1,
+      billableNis: 240, creditsNis: 600, lifetimeBillableNis: 1500, balanceNis: -900,
+    });
+    expect(sumLeadTotals([]).balanceNis).toBe(0);
+  });
+});
+
+describe("Israel-time months (match lead_totals' Asia/Jerusalem month)", () => {
+  it("monthKey uses Israel time, not UTC", () => {
+    // 22:30 UTC on 31 Dec = 00:30 on 1 Jan in Israel (UTC+2).
+    expect(monthKey("2026-12-31T22:30:00Z")).toBe("2027-01");
+    expect(monthKey("2026-12-31T21:30:00Z")).toBe("2026-12");
   });
 
-  it("filters by provider and month", () => {
-    expect(filterLeads(leads, { providerId: "p2" })).toHaveLength(2);
-    expect(filterLeads(leads, { month: "2026-11" })).toHaveLength(1);
-    expect(filterLeads(leads, { providerId: "p2", month: "2026-12" })).toHaveLength(1);
-    expect(summarizeLeadsByProvider(filterLeads(leads, { month: "2026-12" })).find((r) => r.providerId === "p2")?.billableNis).toBe(60);
+  it("monthBounds gives UTC bounds of the Israel month (winter +2, summer +3)", () => {
+    expect(monthBounds("2026-12")).toEqual({ from: "2026-11-30T22:00:00.000Z", to: "2026-12-31T22:00:00.000Z" });
+    expect(monthBounds("2026-07")).toEqual({ from: "2026-06-30T21:00:00.000Z", to: "2026-07-31T21:00:00.000Z" });
   });
 
-  it("balance = credits − billable spend; a refund restores it", () => {
-    const p1 = leads.filter((l) => l.providerId === "p1");
-    expect(computeBalanceNis(600, p1)).toBe(480);
-    expect(computeBalanceNis(0, p1)).toBe(-120);
-  });
-
-  it("counts leads in a month", () => {
-    expect(countLeadsInMonth(leads, "2026-12")).toBe(5);
-    expect(monthKey("2026-11-05T12:00:00Z")).toBe("2026-11");
+  it("recentMonths lists newest first across a year boundary", () => {
+    expect(recentMonths(3, new Date("2027-01-15T12:00:00Z"))).toEqual(["2027-01", "2026-12", "2026-11"]);
   });
 });

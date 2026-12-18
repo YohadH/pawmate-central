@@ -21,6 +21,16 @@
 --                                             provider dashboard could never resolve an owner.
 --   7. my_lead_providers()                    SECURITY DEFINER — the providers the caller owns
 --   8. is_lead_provider_owner(provider_id)    SECURITY DEFINER helper used inside RLS
+--   9. lead_totals(month, provider)           SECURITY DEFINER — per-provider counts, billable
+--                                             NIS and balance computed in the DB (owner: own,
+--                                             admin: all) so the UI never sums a capped row set
+--
+-- ABUSE CONTROLS in record_lead (review FIX 2026-12-18)
+--   - dedupe provider+visitor 7 days; 10 new leads / visitor / hour; 30 / IP / hour
+--     (IP = RIGHTMOST x-forwarded-for entry — see the assumption note in record_lead)
+--   - per-provider BILLABLE cap: 5 / hour and 20 / day. Above it the lead is stored as
+--     status 'free', needs_review = true, review_reason = 'over_cap'.
+--   - owners and admins clicking a listing never create a lead.
 --
 -- OWNERSHIP MODEL (from 20260818_pawmate_provider_claims.sql)
 --   A user owns a provider when marketplace_providers.claimed_by = auth.uid()::text AND
@@ -63,11 +73,22 @@ create table if not exists public.marketplace_leads (
   status text not null default 'billable' check (status in ('billable', 'free', 'refunded')),
   price_nis integer not null default 60 check (price_nis >= 0),
   refund_reason text,
+  -- Set by record_lead when a lead is over the per-provider billable cap (recorded as
+  -- 'free' instead of 'billable'); an admin reviews it and may make it billable.
+  needs_review boolean not null default false,
+  review_reason text,
   created_at timestamptz not null default timezone('utc', now()),
   updated_at timestamptz not null default timezone('utc', now()),
   constraint marketplace_leads_refund_reason_required
     check (status <> 'refunded' or length(btrim(coalesce(refund_reason, ''))) > 0)
 );
+
+-- Re-run safety: if an earlier draft of this file created the table without these.
+alter table public.marketplace_leads add column if not exists needs_review boolean not null default false;
+alter table public.marketplace_leads add column if not exists review_reason text;
+
+create index if not exists marketplace_leads_provider_status_created_idx
+  on public.marketplace_leads (provider_id, status, created_at desc);
 
 create index if not exists marketplace_leads_provider_created_idx
   on public.marketplace_leads (provider_id, created_at desc);
@@ -132,9 +153,10 @@ revoke all on public.marketplace_leads from public, anon, authenticated;
 revoke all on public.marketplace_provider_lead_balance from public, anon, authenticated;
 revoke all on public.marketplace_lead_credit_adjustments from public, anon, authenticated;
 
-grant select (id, provider_id, source, dog_summary, status, price_nis, refund_reason, created_at, updated_at)
+grant select (id, provider_id, source, dog_summary, status, price_nis, refund_reason,
+              needs_review, review_reason, created_at, updated_at)
   on public.marketplace_leads to authenticated;
-grant update (status, refund_reason)
+grant update (status, refund_reason, needs_review)
   on public.marketplace_leads to authenticated;
 grant select on public.marketplace_provider_lead_balance to authenticated;
 grant select on public.marketplace_lead_credit_adjustments to authenticated;
@@ -260,6 +282,11 @@ declare
   v_ip_hash text;
   v_visitor_recent integer;
   v_ip_recent integer;
+  v_billable_hour integer;
+  v_billable_day integer;
+  v_status text := 'billable';
+  v_needs_review boolean := false;
+  v_review_reason text;
   -- Keys a dog summary may carry. Anything else (owner name, phone, email, city,
   -- free-text notes) is dropped before it is stored.
   c_allowed_keys constant text[] := array[
@@ -269,6 +296,11 @@ declare
   c_window constant interval := interval '7 days';
   c_visitor_per_hour constant integer := 10;
   c_ip_per_hour constant integer := 30;
+  -- Per-provider cap on BILLABLE leads. visitor_id is client-chosen and the IP header
+  -- may be spoofable, so this is the backstop against draining one provider's balance:
+  -- beyond the cap, leads are still recorded but as 'free' + needs_review.
+  c_provider_billable_per_hour constant integer := 5;
+  c_provider_billable_per_day constant integer := 20;
 begin
   -- Input validation
   if p_source is null or p_source not in ('phone_reveal', 'whatsapp_click') then
@@ -290,21 +322,48 @@ begin
     return null;
   end if;
 
-  -- Sanitise the dog summary: object only, whitelisted keys, size-capped.
+  -- Admins testing the site are not leads either.
+  if auth.uid() is not null and exists (
+    select 1 from public.profiles
+    where profiles.id = auth.uid() and profiles.role = 'admin'
+  ) then
+    return null;
+  end if;
+
+  -- Sanitise the dog summary: object only, whitelisted keys; strings ≤ 100 chars;
+  -- arrays keep only string items, ≤ 10 items of ≤ 100 chars; overall ≤ 2000 chars.
   if p_dog_summary is not null and jsonb_typeof(p_dog_summary) = 'object' then
-    select coalesce(jsonb_object_agg(key, value), '{}'::jsonb)
+    select coalesce(jsonb_object_agg(s.key, s.v), '{}'::jsonb)
       into v_summary
-    from jsonb_each(p_dog_summary)
-    where key = any (c_allowed_keys)
-      and jsonb_typeof(value) in ('string', 'number', 'boolean', 'array');
+    from (
+      select e.key,
+        case jsonb_typeof(e.value)
+          when 'string' then to_jsonb(left(e.value #>> '{}', 100))
+          when 'array' then (
+            select coalesce(jsonb_agg(to_jsonb(left(a.item #>> '{}', 100)) order by a.ord), '[]'::jsonb)
+            from (
+              select x.item, x.ord
+              from jsonb_array_elements(e.value) with ordinality as x(item, ord)
+              where jsonb_typeof(x.item) = 'string'
+              order by x.ord
+              limit 10
+            ) a
+          )
+          else e.value  -- number / boolean
+        end as v
+      from jsonb_each(p_dog_summary) e
+      where e.key = any (c_allowed_keys)
+        and jsonb_typeof(e.value) in ('string', 'number', 'boolean', 'array')
+    ) s;
     if length(v_summary::text) > 2000 then
       v_summary := '{}'::jsonb;
     end if;
   end if;
 
-  -- Serialise concurrent calls for the same provider+visitor (double click, reveal and
-  -- WhatsApp fired back-to-back) so the dedupe check below cannot race.
-  perform pg_advisory_xact_lock(hashtext(p_provider_id || ':' || p_visitor_id));
+  -- Serialise concurrent calls for the same provider (double click, reveal + WhatsApp
+  -- back-to-back, or many visitors at once) so neither the dedupe check nor the
+  -- per-provider billable cap below can race.
+  perform pg_advisory_xact_lock(hashtext('record_lead:' || p_provider_id));
 
   -- Dedupe: same provider + visitor within 7 days → the existing lead. This also makes
   -- "reveal followed by WhatsApp" one lead.
@@ -329,10 +388,20 @@ begin
     return null;
   end if;
 
+  -- Client IP for the per-IP limit. ASSUMPTION (not verifiable from the build machine):
+  -- Supabase's edge proxy APPENDS the real client address as the RIGHTMOST
+  -- x-forwarded-for entry, while anything to its left may be supplied by the client and
+  -- is therefore spoofable. We take the rightmost entry. If Supabase's proxy chain adds
+  -- further hops, this degrades to a per-proxy bucket (stricter, not looser) — the
+  -- per-provider billable cap below is the real backstop either way.
   begin
-    v_ip := nullif(btrim(split_part(
-      coalesce((current_setting('request.headers', true))::json ->> 'x-forwarded-for', ''),
-      ',', 1)), '');
+    select nullif(btrim(parts[array_length(parts, 1)]), '')
+      into v_ip
+    from (
+      select string_to_array(
+        coalesce((current_setting('request.headers', true))::json ->> 'x-forwarded-for', ''),
+        ',') as parts
+    ) h;
   exception when others then
     v_ip := null;
   end;
@@ -348,8 +417,26 @@ begin
     end if;
   end if;
 
-  insert into public.marketplace_leads (provider_id, source, dog_summary, visitor_id, ip_hash)
-  values (p_provider_id, p_source, v_summary, p_visitor_id, v_ip_hash)
+  -- Per-provider billable cap (see constants). Over the cap → still a lead, but 'free'
+  -- and flagged for admin review, so a flood cannot drain the provider's balance.
+  select
+    count(*) filter (where l.created_at > now() - interval '1 hour'),
+    count(*)
+    into v_billable_hour, v_billable_day
+  from public.marketplace_leads l
+  where l.provider_id = p_provider_id
+    and l.status = 'billable'
+    and l.created_at > now() - interval '1 day';
+  if v_billable_hour >= c_provider_billable_per_hour or v_billable_day >= c_provider_billable_per_day then
+    v_status := 'free';
+    v_needs_review := true;
+    v_review_reason := 'over_cap';
+  end if;
+
+  insert into public.marketplace_leads
+    (provider_id, source, dog_summary, visitor_id, ip_hash, status, needs_review, review_reason)
+  values
+    (p_provider_id, p_source, v_summary, p_visitor_id, v_ip_hash, v_status, v_needs_review, v_review_reason)
   returning id into v_new;
 
   return v_new;
@@ -422,6 +509,7 @@ set search_path = public
 as $$
 declare
   v_user uuid;
+  v_matches integer;
 begin
   if not exists (
     select 1 from public.profiles
@@ -440,13 +528,21 @@ begin
     return null;
   end if;
 
-  select p.id into v_user
-  from public.profiles p
-  where lower(p.email) = lower(btrim(p_owner_email))
-  limit 1;
+  -- Look the account up in auth.users, NOT public.profiles: profiles.email is user-
+  -- editable (profiles_update_own + the AuthContext upsert), so a user could set their
+  -- profile email to a provider's address and be linked to that provider. auth.users.email
+  -- is owned by Supabase Auth, and requiring email_confirmed_at proves the inbox.
+  -- Exactly one confirmed match, or refuse.
+  select count(*), min(u.id::text)::uuid
+    into v_matches, v_user
+  from auth.users u
+  where lower(u.email) = lower(btrim(p_owner_email))
+    and u.email_confirmed_at is not null;
 
-  if v_user is null then
-    raise exception 'admin_set_provider_owner: no account with that email' using errcode = '22023';
+  if v_matches = 0 then
+    raise exception 'admin_set_provider_owner: no confirmed account with that email' using errcode = '22023';
+  elsif v_matches > 1 then
+    raise exception 'admin_set_provider_owner: more than one account with that email' using errcode = '22023';
   end if;
 
   update public.marketplace_providers
@@ -482,6 +578,110 @@ $$;
 revoke all on function public.my_lead_providers() from public, anon;
 grant execute on function public.my_lead_providers() to authenticated;
 
+-- ── 11. lead_totals ─────────────────────────────────────────────────────────
+-- Per-provider totals computed in the DB (no client row limit). Same visibility as the
+-- table RLS: an admin gets every provider that has leads or credit; an owner gets only
+-- the providers they own; anyone else gets zero rows.
+--   p_month       'YYYY-MM' (Asia/Jerusalem calendar month) filters the COUNT columns;
+--                 NULL = all time. The balance columns are always lifetime.
+--   p_provider_id optional single-provider filter.
+create or replace function public.lead_totals(
+  p_month text default null,
+  p_provider_id text default null
+)
+returns table (
+  provider_id text,
+  total_leads integer,
+  billable_leads integer,
+  free_leads integer,
+  refunded_leads integer,
+  needs_review_leads integer,
+  billable_nis integer,
+  credits_nis integer,
+  lifetime_billable_nis integer,
+  balance_nis integer
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+#variable_conflict use_column
+declare
+  v_is_admin boolean;
+begin
+  if auth.uid() is null then
+    return;
+  end if;
+  if p_month is not null and p_month !~ '^\d{4}-(0[1-9]|1[0-2])$' then
+    raise exception 'lead_totals: month must be YYYY-MM' using errcode = '22023';
+  end if;
+
+  select exists (
+    select 1 from public.profiles
+    where profiles.id = auth.uid() and profiles.role = 'admin'
+  ) into v_is_admin;
+
+  return query
+  with visible as (
+    select mp.id
+    from public.marketplace_providers mp
+    where (p_provider_id is null or mp.id = p_provider_id)
+      and (
+        v_is_admin
+        or (mp.claim_status = 'claimed' and mp.claimed_by = auth.uid()::text)
+      )
+  ),
+  period as (
+    select l.provider_id,
+      count(*)::integer as total_leads,
+      (count(*) filter (where l.status = 'billable'))::integer as billable_leads,
+      (count(*) filter (where l.status = 'free'))::integer as free_leads,
+      (count(*) filter (where l.status = 'refunded'))::integer as refunded_leads,
+      (count(*) filter (where l.needs_review))::integer as needs_review_leads,
+      coalesce(sum(l.price_nis) filter (where l.status = 'billable'), 0)::integer as billable_nis
+    from public.marketplace_leads l
+    join visible v on v.id = l.provider_id
+    where p_month is null
+       or to_char(l.created_at at time zone 'Asia/Jerusalem', 'YYYY-MM') = p_month
+    group by l.provider_id
+  ),
+  lifetime as (
+    select l.provider_id,
+      coalesce(sum(l.price_nis) filter (where l.status = 'billable'), 0)::integer as lifetime_billable_nis
+    from public.marketplace_leads l
+    join visible v on v.id = l.provider_id
+    group by l.provider_id
+  ),
+  ids as (
+    select lt.provider_id from lifetime lt
+    union
+    select b.provider_id from public.marketplace_provider_lead_balance b join visible v on v.id = b.provider_id
+    union
+    -- an owner always gets a row for each provider they own, even with no leads yet
+    select v.id from visible v where not v_is_admin
+  )
+  select ids.provider_id,
+    coalesce(p.total_leads, 0),
+    coalesce(p.billable_leads, 0),
+    coalesce(p.free_leads, 0),
+    coalesce(p.refunded_leads, 0),
+    coalesce(p.needs_review_leads, 0),
+    coalesce(p.billable_nis, 0),
+    coalesce(b.credits_nis, 0),
+    coalesce(lt.lifetime_billable_nis, 0),
+    coalesce(b.credits_nis, 0) - coalesce(lt.lifetime_billable_nis, 0)
+  from ids
+  left join period p on p.provider_id = ids.provider_id
+  left join lifetime lt on lt.provider_id = ids.provider_id
+  left join public.marketplace_provider_lead_balance b on b.provider_id = ids.provider_id
+  order by coalesce(p.billable_nis, 0) desc, coalesce(p.total_leads, 0) desc, ids.provider_id;
+end;
+$$;
+
+revoke all on function public.lead_totals(text, text) from public, anon;
+grant execute on function public.lead_totals(text, text) to authenticated;
+
 -- ── MANUAL VERIFICATION (SQL editor / psql, after applying) ─────────────────
 -- vitest cannot exercise Postgres RLS. Verify at the DB level:
 -- 1) anon has no direct access:
@@ -501,3 +701,11 @@ grant execute on function public.my_lead_providers() to authenticated;
 --    `select visitor_id from marketplace_leads` as authenticated → permission denied (column not granted).
 -- 5) non-admin authenticated: update marketplace_leads set status='refunded', refund_reason='x' → 0 rows;
 --    select public.admin_adjust_lead_credits('<pid>', 600, 'x') → error 42501.
+-- 6) owner link uses auth.users: set your profiles.email to another user's address, then
+--    admin_set_provider_owner('<pid>', '<that address>') links the REAL auth owner (or
+--    refuses if unconfirmed / no match / more than one match) — never the spoofer.
+-- 7) as an admin JWT: select public.record_lead(...) → NULL, no row inserted.
+-- 8) 6 different visitors to one provider within an hour → 5 'billable', the 6th 'free'
+--    with needs_review = true, review_reason = 'over_cap'. 21st billable in 24h → same.
+-- 9) select * from public.lead_totals('2026-12') as owner → own providers only; as admin →
+--    all; as a non-owner → 0 rows; as anon → permission denied.

@@ -49,6 +49,9 @@ export interface Lead {
   status: LeadStatus;
   priceNis: number;
   refundReason: string | null;
+  /** Recorded over the per-provider billable cap — stored as 'free' until an admin reviews it. */
+  needsReview: boolean;
+  reviewReason: string | null;
   createdAt: string;
 }
 
@@ -232,39 +235,55 @@ export function recordLead(
 }
 
 // ───────────────────────────────────────────────
-// Pure reporting helpers (provider dashboard + admin)
+// Months (Asia/Jerusalem — the same calendar the DB's lead_totals() uses)
 // ───────────────────────────────────────────────
 
-/** "YYYY-MM" for a date (local time). */
+export const LEAD_TIME_ZONE = "Asia/Jerusalem";
+
+/** "YYYY-MM" of a date in Israel time. */
 export function monthKey(date: Date | string): string {
   const d = typeof date === "string" ? new Date(date) : date;
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: LEAD_TIME_ZONE, year: "numeric", month: "2-digit" }).formatToParts(d);
+  const year = parts.find((p) => p.type === "year")?.value ?? "1970";
+  const month = parts.find((p) => p.type === "month")?.value ?? "01";
+  return `${year}-${month}`;
 }
 
-export function filterLeads(
-  leads: Lead[],
-  filters: { providerId?: string | null; month?: string | null },
-): Lead[] {
-  return leads.filter(
-    (lead) =>
-      (!filters.providerId || lead.providerId === filters.providerId) &&
-      (!filters.month || monthKey(lead.createdAt) === filters.month),
-  );
+/** Offset of Israel time from UTC in minutes at an instant (e.g. 120 or 180). */
+function israelOffsetMinutes(at: Date): number {
+  const name =
+    new Intl.DateTimeFormat("en-US", { timeZone: LEAD_TIME_ZONE, timeZoneName: "shortOffset" })
+      .formatToParts(at)
+      .find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+  const match = /GMT([+-])(\d{1,2})(?::(\d{2}))?/.exec(name);
+  if (!match) return 0;
+  const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
+  return match[1] === "-" ? -minutes : minutes;
 }
 
-export function countLeadsInMonth(leads: Lead[], month: string = monthKey(new Date())): number {
-  return leads.filter((lead) => monthKey(lead.createdAt) === month).length;
+/** UTC ISO bounds [from, to) of an Israel-time calendar month "YYYY-MM". */
+export function monthBounds(month: string): { from: string; to: string } {
+  const [y, m] = month.split("-").map(Number);
+  const startOf = (year: number, monthIndex: number) => {
+    const utcMidnight = new Date(Date.UTC(year, monthIndex, 1));
+    // Israel never changes clocks at midnight on the 1st, so the offset at UTC midnight is right.
+    return new Date(utcMidnight.getTime() - israelOffsetMinutes(utcMidnight) * 60_000);
+  };
+  return { from: startOf(y, m - 1).toISOString(), to: startOf(y, m).toISOString() };
 }
 
-/** Sum of price_nis over billable leads. */
-export function billableTotalNis(leads: Lead[]): number {
-  return leads.reduce((sum, lead) => (lead.status === "billable" ? sum + lead.priceNis : sum), 0);
+/** The last `count` months, newest first, starting from the current Israel month. */
+export function recentMonths(count = 12, now: Date = new Date()): string[] {
+  const [y, m] = monthKey(now).split("-").map(Number);
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 - i, 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  });
 }
 
-/** Credits added by admin minus what billable leads cost. Negative = owed. */
-export function computeBalanceNis(creditsNis: number, leads: Lead[]): number {
-  return creditsNis - billableTotalNis(leads);
-}
+// ───────────────────────────────────────────────
+// Totals — computed in the DB by lead_totals() (owner: own, admin: all)
+// ───────────────────────────────────────────────
 
 export interface ProviderLeadTotals {
   providerId: string;
@@ -272,29 +291,69 @@ export interface ProviderLeadTotals {
   billable: number;
   free: number;
   refunded: number;
+  needsReview: number;
+  /** Billable NIS in the requested month (or all time when no month). */
   billableNis: number;
+  creditsNis: number;
+  lifetimeBillableNis: number;
+  /** Lifetime credits − lifetime billable. Negative = owed. */
+  balanceNis: number;
 }
 
-/** Per-provider counts and billable NIS total, sorted by billable NIS desc. */
-export function summarizeLeadsByProvider(leads: Lead[]): ProviderLeadTotals[] {
-  const map = new Map<string, ProviderLeadTotals>();
-  for (const lead of leads) {
-    const row =
-      map.get(lead.providerId) ??
-      { providerId: lead.providerId, total: 0, billable: 0, free: 0, refunded: 0, billableNis: 0 };
-    row.total += 1;
-    row[lead.status] += 1;
-    if (lead.status === "billable") row.billableNis += lead.priceNis;
-    map.set(lead.providerId, row);
-  }
-  return [...map.values()].sort((a, b) => b.billableNis - a.billableNis || b.total - a.total);
+export interface LeadTotalsRow {
+  provider_id: string;
+  total_leads: number;
+  billable_leads: number;
+  free_leads: number;
+  refunded_leads: number;
+  needs_review_leads: number;
+  billable_nis: number;
+  credits_nis: number;
+  lifetime_billable_nis: number;
+  balance_nis: number;
+}
+
+export function mapLeadTotalsRow(row: LeadTotalsRow): ProviderLeadTotals {
+  return {
+    providerId: row.provider_id,
+    total: Number(row.total_leads),
+    billable: Number(row.billable_leads),
+    free: Number(row.free_leads),
+    refunded: Number(row.refunded_leads),
+    needsReview: Number(row.needs_review_leads),
+    billableNis: Number(row.billable_nis),
+    creditsNis: Number(row.credits_nis),
+    lifetimeBillableNis: Number(row.lifetime_billable_nis),
+    balanceNis: Number(row.balance_nis),
+  };
+}
+
+/** Adds up DB rows (e.g. an owner with several providers, or the admin grand total). */
+export function sumLeadTotals(rows: ProviderLeadTotals[]): Omit<ProviderLeadTotals, "providerId"> {
+  return rows.reduce(
+    (acc, row) => ({
+      total: acc.total + row.total,
+      billable: acc.billable + row.billable,
+      free: acc.free + row.free,
+      refunded: acc.refunded + row.refunded,
+      needsReview: acc.needsReview + row.needsReview,
+      billableNis: acc.billableNis + row.billableNis,
+      creditsNis: acc.creditsNis + row.creditsNis,
+      lifetimeBillableNis: acc.lifetimeBillableNis + row.lifetimeBillableNis,
+      balanceNis: acc.balanceNis + row.balanceNis,
+    }),
+    { total: 0, billable: 0, free: 0, refunded: 0, needsReview: 0, billableNis: 0, creditsNis: 0, lifetimeBillableNis: 0, balanceNis: 0 },
+  );
 }
 
 // ───────────────────────────────────────────────
 // Data access (RLS decides what each caller sees)
 // ───────────────────────────────────────────────
 
-const LEAD_COLUMNS = "id, provider_id, source, dog_summary, status, price_nis, refund_reason, created_at";
+const LEAD_COLUMNS =
+  "id, provider_id, source, dog_summary, status, price_nis, refund_reason, needs_review, review_reason, created_at";
+
+export const LEAD_PAGE_SIZE = 25;
 
 interface LeadRow {
   id: string;
@@ -304,6 +363,8 @@ interface LeadRow {
   status: LeadStatus;
   price_nis: number;
   refund_reason: string | null;
+  needs_review: boolean | null;
+  review_reason: string | null;
   created_at: string;
 }
 
@@ -316,6 +377,8 @@ export function mapLeadRow(row: LeadRow): Lead {
     status: row.status,
     priceNis: row.price_nis,
     refundReason: row.refund_reason,
+    needsReview: Boolean(row.needs_review),
+    reviewReason: row.review_reason ?? null,
     createdAt: row.created_at,
   };
 }
@@ -332,26 +395,43 @@ export async function getMyLeadProviders(): Promise<{ id: string; name: string; 
   return (data as { id: string; name: string; slug: string }[] | null) ?? [];
 }
 
-/** Leads visible to the caller (owner: own providers; admin: all), newest first. */
-export async function getLeads(providerIds?: string[]): Promise<Lead[]> {
-  let query = requireDb().from("marketplace_leads").select(LEAD_COLUMNS).order("created_at", { ascending: false });
-  if (providerIds && providerIds.length > 0) query = query.in("provider_id", providerIds);
-  const { data, error } = await query;
+/** Per-provider totals from the DB. `month` filters the counts; balance is lifetime. */
+export async function getLeadTotals(month?: string | null, providerId?: string | null): Promise<ProviderLeadTotals[]> {
+  const { data, error } = await requireDb().rpc("lead_totals", {
+    p_month: month || null,
+    p_provider_id: providerId || null,
+  });
   if (error) throw error;
-  return ((data as LeadRow[] | null) ?? []).map(mapLeadRow);
+  return ((data as LeadTotalsRow[] | null) ?? []).map(mapLeadTotalsRow);
 }
 
-/** credits_nis per provider visible to the caller. */
-export async function getLeadCredits(providerIds?: string[]): Promise<Record<string, number>> {
-  let query = requireDb().from("marketplace_provider_lead_balance").select("provider_id, credits_nis");
-  if (providerIds && providerIds.length > 0) query = query.in("provider_id", providerIds);
-  const { data, error } = await query;
-  if (error) throw error;
-  const out: Record<string, number> = {};
-  for (const row of (data as { provider_id: string; credits_nis: number }[] | null) ?? []) {
-    out[row.provider_id] = row.credits_nis;
+export interface LeadPageQuery {
+  page: number;
+  pageSize?: number;
+  providerId?: string | null;
+  providerIds?: string[];
+  month?: string | null;
+}
+
+/** One page of leads visible to the caller, newest first, plus the total matching count. */
+export async function getLeadsPage(query: LeadPageQuery): Promise<{ leads: Lead[]; total: number }> {
+  const pageSize = query.pageSize ?? LEAD_PAGE_SIZE;
+  const from = Math.max(0, query.page) * pageSize;
+  let request = requireDb()
+    .from("marketplace_leads")
+    .select(LEAD_COLUMNS, { count: "exact" })
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, from + pageSize - 1);
+  if (query.providerId) request = request.eq("provider_id", query.providerId);
+  else if (query.providerIds && query.providerIds.length > 0) request = request.in("provider_id", query.providerIds);
+  if (query.month) {
+    const { from: start, to: end } = monthBounds(query.month);
+    request = request.gte("created_at", start).lt("created_at", end);
   }
-  return out;
+  const { data, error, count } = await request;
+  if (error) throw error;
+  return { leads: ((data as LeadRow[] | null) ?? []).map(mapLeadRow), total: count ?? 0 };
 }
 
 export async function getLeadCreditAdjustments(providerId?: string): Promise<LeadCreditAdjustment[]> {
@@ -373,7 +453,8 @@ export async function adminSetLeadStatus(leadId: string, status: LeadStatus, ref
   if (status === "refunded" && !reason) throw new Error("Refund reason is required");
   const { error } = await requireDb()
     .from("marketplace_leads")
-    .update({ status, refund_reason: status === "refunded" ? reason : null })
+    // An admin decision on the status also settles any over-cap review flag.
+    .update({ status, refund_reason: status === "refunded" ? reason : null, needs_review: false })
     .eq("id", leadId);
   if (error) throw error;
 }
