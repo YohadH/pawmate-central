@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { AlertTriangle, Loader2, RefreshCw, Search, Sparkles, X } from "lucide-react";
 
 import Layout from "@/components/Layout";
@@ -298,6 +298,14 @@ const ServicesPage = () => {
               )}
             </>
           )}
+
+          {/* PAW-SEO-1: internal link to the category × city landing pages. */}
+          <p className="mt-10 text-center text-sm text-muted-foreground">
+            מחפשים לפי עיר?{" "}
+            <Link to="/find" className="font-medium text-primary underline-offset-4 hover:underline">
+              נותני שירות לכלבים לפי עיר
+            </Link>
+          </p>
         </div>
       </section>
 

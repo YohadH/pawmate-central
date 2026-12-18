@@ -64,6 +64,10 @@ const Footer = () => {
                   {link.label}
                 </Link>
               ))}
+              {/* PAW-SEO-1: always-on internal link to the /find landing index (not CMS-overridable). */}
+              <Link to="/find" className="block text-sm text-muted-foreground transition-colors hover:text-foreground">
+                נותני שירות לפי עיר
+              </Link>
             </div>
           </div>
 
