@@ -180,8 +180,9 @@ describe("matchEngine — matchProviders", () => {
     expect(result.provider_id).toBe("provider-1");
     expect(result.score).toBe(50);                         // exactly BASE_SCORE, no boosts
     expect(result.warnings).toEqual([]);
-    // No reasons either — no signals to brag about, but no crash and no zero.
-    expect(result.reasons).toEqual([]);
+    // No fit reasons either — no signals to brag about, but no crash and no zero.
+    // Only the locality note (same city, PAW-SEO-1), which adds no score.
+    expect(result.reasons).toEqual(["פועל/ת בTel Aviv"]);
   });
 
   // ────────────────────────────────────────────────────────────

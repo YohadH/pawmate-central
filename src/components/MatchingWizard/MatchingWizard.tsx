@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { addDogProfile, type DogProfile } from "@/lib/marketplaceData";
+import { deriveAnswerFields } from "@/lib/matchEngine";
 
 // ───────────────────────────────────────────────
 // Option dictionaries (Hebrew labels)
@@ -335,21 +336,10 @@ const MatchingWizard = () => {
   // enum the match engine checks against provider.accepts_reactivity_levels.
   // Reactivity is walker-specific — leave undefined for other categories so the
   // engine does not score against a field that wasn't actually collected.
-  const deriveReactivityLevel = (): DogProfile["reactivity_level"] => {
-    if (categorySlug !== "walker") return undefined;
-    const anyReactive =
-      providerAnswers.reactiveToDogs === "yes" ||
-      providerAnswers.reactiveToPeople === "yes" ||
-      providerAnswers.reactiveToVehicles === "yes";
-    if (anyReactive) return "high";
-    // Only mark "low" if the user actually answered at least one question;
-    // otherwise leave undefined (we can't claim "low" from no data).
-    const anyAnswered =
-      providerAnswers.reactiveToDogs !== undefined ||
-      providerAnswers.reactiveToPeople !== undefined ||
-      providerAnswers.reactiveToVehicles !== undefined;
-    return anyAnswered ? "low" : undefined;
-  };
+  // (Only "low" when at least one question was answered — no claim from no data.)
+  // The same helper also maps the boarding "מסורס / עוקרה?" answer onto
+  // neutered_spayed, the field the engine's unneutered rule checks (PAW-SEO-1 fix).
+  const answerFields = () => deriveAnswerFields(categorySlug, { ...providerAnswers });
 
   const handleSubmit = async () => {
     if (submitting) return;
@@ -370,8 +360,8 @@ const MatchingWizard = () => {
         dog_behavior: profile.dog_behavior,
         sensitivities: profile.sensitivities,
         main_problem: profile.main_problem,
-        neutered_spayed: profile.neutered_spayed,
-        reactivity_level: deriveReactivityLevel(),
+        neutered_spayed: answerFields().neutered_spayed ?? profile.neutered_spayed,
+        reactivity_level: answerFields().reactivity_level,
         notes: buildNotesBlob(),
         // legacy compatibility — DB column is NOT NULL
         behaviorIssues: needs,

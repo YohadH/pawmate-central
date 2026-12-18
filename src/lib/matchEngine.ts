@@ -16,6 +16,7 @@ import type {
   MarketplaceProvider,
   MatchResult,
 } from "./marketplace/legacy";
+import { regionForCity, sameCity, sameRegion } from "./cityRegion";
 
 interface MatchMeta {
   category?: string;
@@ -64,20 +65,62 @@ function isPuppyAge(age: string | undefined): boolean {
   return false;
 }
 
-function isAnxious(profile: DogProfile): boolean {
+type Answers = Record<string, unknown>;
+
+const yesNoToBool = (v: unknown): boolean | undefined => (v === "yes" ? true : v === "no" ? false : undefined);
+
+/**
+ * Map category-specific wizard answers (step 4) onto the DogProfile fields the
+ * engine scores against. Used by MatchingWizard at save time AND by the engine
+ * as a fallback for profiles saved before the mapping existed.
+ *  - boarding "מסורס / עוקרה?"  → neutered_spayed
+ *  - walker reactivity Y/N      → reactivity_level (any "yes" → high; any answer → low)
+ */
+export function deriveAnswerFields(
+  categorySlug: string | null | undefined,
+  answers: Answers | undefined,
+): Pick<DogProfile, "neutered_spayed" | "reactivity_level"> {
+  const a = answers ?? {};
+  const out: Pick<DogProfile, "neutered_spayed" | "reactivity_level"> = {};
+  if (categorySlug === "boarding") {
+    const neutered = yesNoToBool(a.neutered);
+    if (neutered !== undefined) out.neutered_spayed = neutered;
+  }
+  if (categorySlug === "walker") {
+    const keys = ["reactiveToDogs", "reactiveToPeople", "reactiveToVehicles"];
+    if (keys.some((k) => a[k] === "yes")) out.reactivity_level = "high";
+    else if (keys.some((k) => a[k] !== undefined)) out.reactivity_level = "low";
+  }
+  return out;
+}
+
+function isAnxious(profile: DogProfile, categorySlug: string, answers: Answers): boolean {
   const sensitivities = profile.sensitivities ?? [];
   if (sensitivities.includes("touch")) return true;
   if (profile.main_problem === "anxiety") return true;
+  // Grooming: "מרשה מגע?" = no is the same touch sensitivity.
+  if (categorySlug === "grooming" && answers.allowsTouch === "no") return true;
+  // Boarding / pet-sitter: anxiety when the owner is away.
+  if (categorySlug === "boarding" || categorySlug === "pet-sitter") {
+    if (answers.anxietyOnAbsence === "yes") return true;
+    // Pet-sitter asks the same thing as "can stay alone for a few hours?".
+    if (categorySlug === "pet-sitter" && answers.canStayAlone === "no") return true;
+  }
   return false;
 }
 
-function isAggressive(profile: DogProfile): boolean {
-  return (profile.dog_behavior ?? []).includes("aggressive");
+function isAggressive(profile: DogProfile, categorySlug: string, answers: Answers): boolean {
+  if ((profile.dog_behavior ?? []).includes("aggressive")) return true;
+  // Grooming: "תוקפני בזמן טיפוח?" = yes.
+  return categorySlug === "grooming" && answers.aggressiveDuringGrooming === "yes";
 }
 
-function citiesMatch(a: string | undefined, b: string | undefined): boolean {
-  if (!a || !b) return false;
-  return a.trim().toLowerCase() === b.trim().toLowerCase();
+// Locality tier for ranking: 0 = same city, 1 = same region, 2 = elsewhere/unknown.
+function localityTier(profile: DogProfile, p: MarketplaceProvider): 0 | 1 | 2 {
+  if (sameCity(profile.city, p.city)) return 0;
+  const dogRegion = profile.region || regionForCity(profile.city);
+  if (dogRegion && sameRegion(dogRegion, p.region || regionForCity(p.city))) return 1;
+  return 2;
 }
 
 // ───────────────────────────────────────────────
@@ -91,12 +134,25 @@ export function matchProviders(
 ): MatchResult[] {
   // categorySlug from the wizard is the category id (training/boarding/...) —
   // legacy data uses `categoryId` to refer to the same slug-as-id pattern.
-  const meta = parseMatchMeta(profile.notes); // parsed but most fields are
-  void meta; // already captured in DogProfile directly; kept for future use
+  // Step-4 answers live in the notes blob. Fold the ones the engine scores on
+  // back into the profile (explicit profile fields win) so the rules apply even
+  // to profiles saved before MatchingWizard mapped them.
+  const meta = parseMatchMeta(profile.notes);
+  const answers: Answers = (meta?.answers as Answers | undefined) ?? {};
+  const derived = deriveAnswerFields(categorySlug, answers);
+  profile = {
+    ...profile,
+    neutered_spayed: profile.neutered_spayed ?? derived.neutered_spayed,
+    reactivity_level: profile.reactivity_level ?? derived.reactivity_level,
+  };
+  const aggressive = isAggressive(profile, categorySlug, answers);
+  const anxious = isAnxious(profile, categorySlug, answers);
 
+  // No hard city filter (supply is thin): locality only affects ranking.
   const candidates = providers.filter(
     (p) => p.categoryId === categorySlug && p.isPublished,
   );
+  const tierById = new Map<string, number>();
 
   const results: MatchResult[] = candidates.map((p) => {
     const reasons: string[] = [];
@@ -104,8 +160,13 @@ export function matchProviders(
     let score = BASE_SCORE;
     let disqualified = false;
 
+    const tier = localityTier(profile, p);
+    tierById.set(p.id, tier);
+    if (tier === 0) reasons.push(`פועל/ת ב${p.city}`);
+    else if (tier === 1 && p.region) reasons.push(`פועל/ת באזור ${p.region}`);
+
     // ── Hard disqualifications ─────────────────
-    if (isAggressive(profile) && p.accepts_aggression === false) {
+    if (aggressive && p.accepts_aggression === false) {
       warnings.push("הספק לא מקבל כלבים תוקפניים");
       disqualified = true;
     }
@@ -138,7 +199,7 @@ export function matchProviders(
       if (avoidText) warnings.push(`שים לב: ${avoidText}`);
     }
     // `accepts_aggression` undefined (unknown stance) + aggressive dog
-    if (isAggressive(profile) && p.accepts_aggression === undefined) {
+    if (aggressive && p.accepts_aggression === undefined) {
       warnings.push("ודא עם הספק שמתאים לכלב ריאקטיבי");
     }
 
@@ -181,7 +242,7 @@ export function matchProviders(
       reasons.push("מתאים לרמת הריאקטיביות");
     }
 
-    if (p.accepts_anxious_dogs && isAnxious(profile)) {
+    if (p.accepts_anxious_dogs && anxious) {
       score += 10;
       reasons.push("ניסיון עם כלבים חרדתיים");
     }
@@ -200,7 +261,7 @@ export function matchProviders(
       score += 3;
     }
 
-    if (p.isRecommendedInCity && citiesMatch(profile.city, p.city)) {
+    if (p.isRecommendedInCity && tier === 0) {
       score += 5;
       reasons.push("מומלץ בעיר שלך");
     }
@@ -228,8 +289,16 @@ export function matchProviders(
     };
   });
 
-  // Sort: highest score first; disqualified (0) fall to the bottom naturally.
-  results.sort((a, b) => b.score - a.score);
+  // Sort: disqualified (0) always last; then same city, same region, elsewhere;
+  // then highest fit score. Locality never hides a provider, it only orders them.
+  results.sort((a, b) => {
+    const aOut = a.score === 0 ? 1 : 0;
+    const bOut = b.score === 0 ? 1 : 0;
+    if (aOut !== bOut) return aOut - bOut;
+    const tierDiff = (tierById.get(a.provider_id) ?? 2) - (tierById.get(b.provider_id) ?? 2);
+    if (tierDiff !== 0) return tierDiff;
+    return b.score - a.score;
+  });
 
   return results.slice(0, MAX_RESULTS);
 }
