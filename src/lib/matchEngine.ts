@@ -208,7 +208,9 @@ export function matchProviders(
         provider_id: p.id,
         dog_profile_id: profile.id,
         score: 0,
-        reasons,
+        // No positive reasons (location included) on a disqualified provider:
+        // the card must not say "why it matches" next to "not a fit".
+        reasons: [],
         warnings,
         recommended_next_action: "התקשרו ישירות לוודא התאמה",
       };

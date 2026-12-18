@@ -466,7 +466,8 @@ const ProviderResultCard = ({
         )}
 
         {/* ── Why it matches (reasons reveal) ── */}
-        {result.reasons.length > 0 && (
+        {/* Second guard: never show "why it matches" on a disqualified card. */}
+        {!isDisqualified && result.reasons.length > 0 && (
           <div className="mb-5">
             <button
               type="button"
