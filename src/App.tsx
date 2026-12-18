@@ -33,6 +33,8 @@ const OrderSuccessPage = lazy(() => import("./pages/OrderSuccessPage.tsx"));
 const AdminPage = lazy(() => import("./pages/AdminPage.tsx"));
 const AdminLogin = lazy(() => import("./pages/AdminLogin.tsx"));
 const ProviderPage = lazy(() => import("./pages/ProviderPage.tsx"));
+const FindIndexPage = lazy(() => import("./pages/FindIndexPage.tsx"));
+const FindLandingPage = lazy(() => import("./pages/FindLandingPage.tsx"));
 const DogProfilePage = lazy(() => import("./pages/DogProfilePage.tsx"));
 const MatchResultsPage = lazy(() => import("./pages/MatchResultsPage.tsx"));
 const UserProfilePage = lazy(() => import("./pages/UserProfilePage.tsx"));
@@ -116,6 +118,9 @@ const AppShell = () => {
           <Route path="/blog/:slug" element={<BlogArticlePage />} />
           <Route path="/services" element={<ServicesPage />} />
           <Route path="/services/:slug" element={<ProviderPage />} />
+          {/* PAW-SEO-1: SEO / AI-search landing pages (category × city). */}
+          <Route path="/find" element={<FindIndexPage />} />
+          <Route path="/find/:category/:city" element={<FindLandingPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/dog-profile" element={<DogProfilePage />} />
