@@ -1,4 +1,5 @@
 import Layout from "@/components/Layout";
+import SEOHead from "@/components/SEOHead";
 import ScrollReveal from "@/components/ScrollReveal";
 import { Dog } from "lucide-react";
 import { useCMS } from "@/contexts/CMSContext";
@@ -12,6 +13,11 @@ const DogProfilePage = () => {
 
   return (
     <Layout>
+      <SEOHead
+        title="שאלון התאמה לכלב"
+        description="4 שלבים קצרים על הכלב: התנהגות ליד כלבים ואנשים, תגובתיות, חרדה, אנרגיה וגיל. PawMate מציגה נותני שירות שמתאימים לו, בעדיפות לעיר ולאזור שלכם."
+        canonical="/dog-profile"
+      />
       <PageZoneRenderer pageId="dog_profile" zone="before" />
       <section className="section-padding">
         <div className="container-main max-w-3xl">
