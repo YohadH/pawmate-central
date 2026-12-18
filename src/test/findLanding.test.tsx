@@ -106,7 +106,7 @@ import {
   getLandingCity,
   providerInCity,
 } from "@/lib/seoLanding";
-import type { MarketplaceProvider } from "@/lib/marketplaceData";
+import { getProvidersResult, type MarketplaceProvider } from "@/lib/marketplaceData";
 
 afterEach(cleanup);
 
@@ -151,6 +151,11 @@ describe("landing JSON-LD", () => {
   it("contains ItemList, FAQPage and BreadcrumbList", () => {
     const types = (jsonLd["@graph"] as Array<{ "@type": string }>).map((n) => n["@type"]);
     expect(types).toEqual(expect.arrayContaining(["ItemList", "FAQPage", "BreadcrumbList"]));
+  });
+
+  it("omits the ItemList when the provider list is unknown (null)", () => {
+    const types = (buildLandingJsonLd(category, city, null)["@graph"] as Array<{ "@type": string }>).map((n) => n["@type"]);
+    expect(types).toEqual(["BreadcrumbList", "FAQPage"]);
   });
 
   it("never contains phone or whatsapp numbers", () => {
@@ -208,6 +213,25 @@ describe("/find/:category/:city route", () => {
     const empty = await screen.findByTestId("find-empty-state");
     expect(screen.queryAllByTestId("provider-card")).toHaveLength(0);
     expect(empty.querySelector('a[href="/dog-profile"]')).not.toBeNull();
+  });
+
+  it("provider fetch failure → graceful error state and no ItemList in JSON-LD", async () => {
+    // e.g. the live DB returning 42703 (missing column) → getProvidersResult {ok:false}.
+    vi.mocked(getProvidersResult).mockResolvedValueOnce({ ok: false, error: { code: "42703" } });
+    renderAt("/find/training/haifa");
+    expect(await screen.findByRole("alert")).toHaveTextContent("לא הצלחנו לטעון את נותני השירות");
+    expect(screen.queryAllByTestId("provider-card")).toHaveLength(0);
+    expect(screen.queryByTestId("find-empty-state")).toBeNull();
+    const parsed = JSON.parse(await headJsonLd());
+    const types = parsed["@graph"].map((n: { "@type": string }) => n["@type"]);
+    expect(types).not.toContain("ItemList");
+    expect(types).toEqual(expect.arrayContaining(["BreadcrumbList", "FAQPage"]));
+  });
+
+  it("a thrown provider fetch also ends in the error state", async () => {
+    vi.mocked(getProvidersResult).mockRejectedValueOnce(new Error("network"));
+    renderAt("/find/training/haifa");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 
   it.each(["/find/unknown-cat/haifa", "/find/training/atlantis"])("unknown slug %s renders NotFound", async (path) => {

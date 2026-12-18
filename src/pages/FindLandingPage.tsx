@@ -42,13 +42,21 @@ const FindLandingPage = () => {
 
   const load = useCallback(async () => {
     setStatus("loading");
-    const [result, loadedCategories, loadedTags] = await Promise.all([
-      getProvidersResult(),
-      getCategories(),
-      getTags(),
-    ]);
-    setCategories(loadedCategories);
-    setTags(loadedTags);
+    let result: Awaited<ReturnType<typeof getProvidersResult>>;
+    try {
+      const [providersResult, loadedCategories, loadedTags] = await Promise.all([
+        getProvidersResult(),
+        getCategories(),
+        getTags(),
+      ]);
+      result = providersResult;
+      setCategories(loadedCategories);
+      setTags(loadedTags);
+    } catch (error) {
+      // A thrown fetch (not just a returned error) must also land in the error
+      // state, never leave the page spinning forever.
+      result = { ok: false, error };
+    }
     if (!result.ok) {
       setProviders([]);
       setStatus("error");
@@ -91,7 +99,7 @@ const FindLandingPage = () => {
         title={`${title} — התאמה לפי התנהגות הכלב`}
         description={category.description(city.name)}
         canonical={canonical}
-        jsonLd={status === "loading" ? undefined : buildLandingJsonLd(category, city, cityProviders)}
+        jsonLd={buildLandingJsonLd(category, city, status === "ready" ? cityProviders : null)}
       />
 
       <section className="border-b border-border bg-card/40" dir="rtl">

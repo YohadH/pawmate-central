@@ -13,6 +13,7 @@
 
 import taxonomy from "@/data/seoLandingTaxonomy.json";
 import type { MarketplaceProvider } from "@/lib/marketplaceData";
+import { normalizeCityName, sameRegion } from "@/lib/cityRegion";
 
 export const SITE_URL = "https://pawmate.co.il";
 
@@ -60,7 +61,7 @@ const CATEGORY_COPY: Record<string, CategoryCopy> = {
       `מחפשים מאלף כלבים ב${city}? PawMate מתאימה מאלף לפי התנהגות הכלב: כלב תגובתי, חרדתי, גור חדש או כלב שמושך ברצועה.`,
     intro: (city) => [
       `לא כל מאלף מתאים לכל כלב. כלב תגובתי שמתפרץ על כלבים ברחוב, כלב עם חרדת נטישה וגור שרק הגיע הביתה צריכים גישות עבודה שונות.`,
-      `ב-PawMate מספרים לנו על הכלב, ואנחנו מציגים מאלפים ב${city} שהצהירו שהם עובדים עם כלבים כמו שלכם, כולל סימון ברור כשמאלף לא מקבל כלבים תוקפניים.`,
+      `ב-PawMate מספרים לנו על הכלב, ואנחנו מציגים מאלפים שהצהירו שהם עובדים עם כלבים כמו שלכם. אנחנו מעדיפים נותני שירות ב${city} ובאזור, כולל סימון ברור כשמאלף לא מקבל כלבים תוקפניים.`,
     ],
     faq: (city) => [
       {
@@ -104,7 +105,7 @@ const CATEGORY_COPY: Record<string, CategoryCopy> = {
       `בריאות ושיקום לכלבים ב${city}: פיזיותרפיה, שיקום וטיפול. PawMate מתאימה נותן שירות לפי הכלב, כולל כלבים שקשה להם עם מגע.`,
     intro: (city) => [
       `שיקום אחרי ניתוח, כלב מבוגר עם קשיי תנועה או כלב שלא מרשה לגעת בו: כל מצב כזה דורש איש מקצוע שמתאים לכלב הספציפי.`,
-      `ב-PawMate מציינים את הרגישויות של הכלב, למשל קושי במגע או בקבלת תרופות, ומקבלים נותני שירות בתחום הבריאות והשיקום ב${city} שמתאימים לו.`,
+      `ב-PawMate מציינים את הרגישויות של הכלב, למשל קושי במגע או בקבלת תרופות, ומקבלים נותני שירות בתחום הבריאות והשיקום שמתאימים לו, בעדיפות לנותני שירות ב${city} ובאזור.`,
     ],
     faq: (city) => [
       {
@@ -140,7 +141,7 @@ const CATEGORY_COPY: Record<string, CategoryCopy> = {
       `מספרה וטיפוח לכלבים ב${city}: תספורת, רחצה וציפורניים, עם התאמה לכלבים שפוחדים מאמבטיה, מייבש או מגע.`,
     intro: (city) => [
       `יש כלבים שנהנים מטיפוח ויש כאלה שהמייבש, האמבטיה או גזיזת הציפורניים מלחיצים אותם מאוד. ספר שמכיר כלבים כאלה עושה את כל ההבדל.`,
-      `בשאלון של PawMate מספרים אם הכלב מרשה מגע, אם הוא פוחד מאמבטיה או מייבש ואם הוא נלחץ בזמן טיפוח, ומקבלים נותני שירות לטיפוח ב${city} שמתאימים לו.`,
+      `בשאלון של PawMate מספרים אם הכלב מרשה מגע, אם הוא פוחד מאמבטיה או מייבש ואם הוא נלחץ בזמן טיפוח, ומקבלים נותני שירות לטיפוח שמתאימים לו, בעדיפות לנותני שירות ב${city} ובאזור.`,
     ],
     faq: (city) => [
       {
@@ -169,7 +170,7 @@ const CATEGORY_COPY: Record<string, CategoryCopy> = {
       `דוג ווקר ב${city}: טיולון שמתאים לכלב שלכם, גם אם הוא מושך ברצועה, תגובתי לכלבים, לאנשים או לרכבים.`,
     intro: (city) => [
       `טיול עם כלב שמושך ברצועה או מגיב לכלבים ולרכבים הוא לא טיול רגיל. טיולון שלא מכיר כלבים כאלה עלול להפוך כל יציאה למלחיצה.`,
-      `בשאלון של PawMate עונים אם הכלב תגובתי לכלבים, לאנשים או לרכבים ואם הוא מושך ברצועה. ההתאמה מציגה טיולונים ב${city} שמקבלים את רמת התגובתיות של הכלב, ומסמנת את מי שלא.`,
+      `בשאלון של PawMate עונים אם הכלב תגובתי לכלבים, לאנשים או לרכבים ואם הוא מושך ברצועה. ההתאמה מעדיפה טיולונים ב${city} ובאזור שמקבלים את רמת התגובתיות של הכלב, ומסמנת את מי שלא.`,
     ],
     faq: (city) => [
       {
@@ -187,7 +188,7 @@ const CATEGORY_COPY: Record<string, CategoryCopy> = {
       `פט סיטר לכלבים ב${city}: מטפל שמגיע אליכם הביתה, עם התאמה לכלבים שנובחים על אורחים, חרדתיים או צריכים תרופות.`,
     intro: (city) => [
       `פט סיטר נכנס לבית שלכם, ולכן חשוב במיוחד איך הכלב מגיב לאנשים זרים, אם הוא צריך תרופות ואם הוא מסוגל להישאר לבד כמה שעות.`,
-      `בשאלון של PawMate עונים בדיוק על השאלות האלה, ומקבלים מטפלים ביתיים ב${city} שמתאימים לכלב שלכם.`,
+      `בשאלון של PawMate עונים בדיוק על השאלות האלה, ומקבלים מטפלים ביתיים שמתאימים לכלב שלכם, בעדיפות למטפלים ב${city} ובאזור.`,
     ],
     faq: (city) => [
       {
@@ -216,14 +217,7 @@ export const getLandingCity = (slug: string | undefined): LandingCity | undefine
 
 export const landingPath = (categorySlug: string, citySlug: string) => `/find/${categorySlug}/${citySlug}`;
 
-/** Normalise Hebrew city spellings: hyphens/maqaf → space, drop quotes, collapse spaces. */
-export const normalizeCityName = (value: string | undefined): string =>
-  (value ?? "")
-    .replace(/[-\u05BE]/g, " ")
-    .replace(/["'\u05F3\u05F4]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
+export { normalizeCityName };
 
 export const providerInCity = (provider: Pick<MarketplaceProvider, "city">, city: LandingCity): boolean => {
   const target = normalizeCityName(provider.city);
@@ -246,7 +240,7 @@ export const filterRegionProviders = (
   city: LandingCity,
 ): MarketplaceProvider[] =>
   providers.filter(
-    (p) => p.isPublished && p.categoryId === category.slug && !providerInCity(p, city) && p.region === city.region,
+    (p) => p.isPublished && p.categoryId === category.slug && !providerInCity(p, city) && sameRegion(p.region, city.region),
   );
 
 export const landingTitle = (category: LandingCategory, city: LandingCity) => `${category.heading} ב${city.name}`;
@@ -255,11 +249,13 @@ export const landingTitle = (category: LandingCategory, city: LandingCity) => `$
  * JSON-LD for a landing page: BreadcrumbList + ItemList (providers) + FAQPage in
  * one @graph. Provider items are built from an explicit allowlist of fields —
  * never phone / whatsapp (PAW-REVEAL-TRACK: contact details are reveal-gated).
+ * Pass `providers = null` when the provider list is unknown (loading or fetch
+ * failed): the ItemList is then omitted rather than claiming "0 providers".
  */
 export const buildLandingJsonLd = (
   category: LandingCategory,
   city: LandingCity,
-  providers: MarketplaceProvider[],
+  providers: MarketplaceProvider[] | null,
 ): Record<string, unknown> => {
   const pageUrl = `${SITE_URL}${landingPath(category.slug, city.slug)}`;
   return {
@@ -273,7 +269,7 @@ export const buildLandingJsonLd = (
           { "@type": "ListItem", position: 3, name: landingTitle(category, city), item: pageUrl },
         ],
       },
-      {
+      ...(providers === null ? [] : [{
         "@type": "ItemList",
         name: landingTitle(category, city),
         url: pageUrl,
@@ -293,7 +289,7 @@ export const buildLandingJsonLd = (
             },
           },
         })),
-      },
+      }]),
       {
         "@type": "FAQPage",
         mainEntity: category.faq(city.name).map((f) => ({
