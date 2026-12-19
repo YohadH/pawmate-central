@@ -134,7 +134,7 @@ const HeroMatchChip = () => (
   <div className="w-[min(18rem,calc(100vw-4rem))] rounded-2xl border border-border bg-card/95 p-4 text-right shadow-lift backdrop-blur">
     <div className="mb-2 flex items-center justify-between gap-3">
       <span className="text-xs font-medium text-muted-foreground">דוגמה להתאמה</span>
-      <span className="rounded-full bg-accent px-2.5 py-0.5 font-brand text-sm font-bold text-accent-foreground">
+      <span dir="ltr" className="rounded-full bg-accent px-2.5 py-0.5 font-brand text-sm font-bold text-accent-foreground">
         92<span className="text-[10px] font-semibold opacity-80">/100</span>
       </span>
     </div>

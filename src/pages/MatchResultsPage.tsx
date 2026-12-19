@@ -413,6 +413,7 @@ const ProviderResultCard = ({
           {/* Score pill */}
           <div className="text-left shrink-0">
             <div
+              dir="ltr"
               className={`inline-flex items-baseline gap-1 rounded-2xl border px-3 py-1.5 ${scoreBandPill[band]}`}
             >
               <span className="font-brand text-xl font-bold leading-none">
