@@ -110,9 +110,9 @@ interface SectionCardProps {
 
 const accentStyles: Record<SectionCardProps["accent"], { tab: string; iconBg: string; text: string }> = {
   amber: { tab: "bg-amber-500", iconBg: "bg-amber-100 text-amber-700", text: "text-amber-700" },
-  sage: { tab: "bg-emerald-600", iconBg: "bg-emerald-100 text-emerald-700", text: "text-emerald-700" },
+  sage: { tab: "bg-leaf", iconBg: "bg-leaf-soft text-leaf-text", text: "text-leaf-text" },
   brown: { tab: "bg-warm-brown", iconBg: "bg-[hsl(var(--warm-brown)/0.15)] text-warm-brown", text: "text-warm-brown" },
-  rose: { tab: "bg-rose-500", iconBg: "bg-rose-100 text-rose-700", text: "text-rose-700" },
+  rose: { tab: "bg-destructive", iconBg: "bg-destructive/10 text-destructive", text: "text-destructive" },
 };
 
 const SectionCard = ({ index, title, icon, accent, children }: SectionCardProps) => {
@@ -147,7 +147,7 @@ const BulletList = ({ items, tone = "default" }: { items: string[]; tone?: "defa
     tone === "warn"
       ? "bg-amber-500"
       : tone === "good"
-      ? "bg-emerald-600"
+      ? "bg-leaf"
       : "bg-warm-brown";
   return (
     <ul className="space-y-2.5">
@@ -243,7 +243,7 @@ const EmergencyPage = () => {
                   <a
                     key={h.phone}
                     href={`tel:${h.phone.replace(/[^\d*+]/g, "")}`}
-                    className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-background/60 p-4 transition-all hover:border-rose-300 hover:bg-rose-50/40 hover:shadow-sm"
+                    className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-background/60 p-4 transition-all hover:border-destructive/40 hover:bg-destructive/5 hover:shadow-sm"
                   >
                     <div className="min-w-0">
                       <div className="truncate font-display text-sm font-semibold text-foreground">{h.name}</div>
@@ -251,7 +251,7 @@ const EmergencyPage = () => {
                     </div>
                     <div
                       dir="ltr"
-                      className="flex items-center gap-1.5 rounded-lg bg-rose-50 px-3 py-1.5 font-mono text-base font-bold text-rose-700 group-hover:bg-rose-100"
+                      className="flex items-center gap-1.5 rounded-lg bg-destructive/5 px-3 py-1.5 font-mono text-base font-bold text-destructive group-hover:bg-destructive/10"
                     >
                       <Phone className="h-3.5 w-3.5" aria-hidden />
                       {h.phone}
@@ -315,7 +315,7 @@ const EmergencyPage = () => {
                   </li>
                   <li>
                     <strong className="font-display">3.</strong>{" "}
-                    <span className="font-semibold text-rose-700">
+                    <span className="font-semibold text-destructive">
                       אל תגרמו להקאה ללא הוראה מפורשת מהוטרינר
                     </span>
                   </li>
@@ -345,7 +345,7 @@ const EmergencyPage = () => {
                   <BulletList items={heatstrokeSigns} tone="warn" />
                 </div>
                 <div>
-                  <h3 className="mb-2 font-display text-sm font-bold uppercase tracking-wider text-emerald-700">
+                  <h3 className="mb-2 font-display text-sm font-bold uppercase tracking-wider text-leaf-text">
                     מה לעשות
                   </h3>
                   <BulletList items={heatstrokeActions} tone="good" />
@@ -353,10 +353,10 @@ const EmergencyPage = () => {
               </div>
               <div
                 role="alert"
-                className="flex items-start gap-3 rounded-xl border-2 border-rose-300 bg-rose-50 p-4"
+                className="flex items-start gap-3 rounded-xl border-2 border-destructive/40 bg-destructive/5 p-4"
               >
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" aria-hidden />
-                <p className="text-sm leading-relaxed text-rose-900">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden />
+                <p className="text-sm leading-relaxed text-foreground">
                   <strong className="font-display font-bold">אזהרה:</strong> לעולם אל תשאירו כלב
                   ברכב סגור — גם לא ל-5 דקות, גם לא בצל. הטמפרטורה ברכב עולה במהירות והעלולה
                   להיות קטלנית.
@@ -377,9 +377,9 @@ const EmergencyPage = () => {
                 פעלו במהירות — 24 השעות הראשונות הן הקריטיות ביותר.
               </p>
               <NumberedList items={lostDogSteps} />
-              <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
-                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden />
-                <p className="text-sm leading-relaxed text-emerald-900">
+              <div className="flex items-start gap-3 rounded-xl border border-leaf/40 bg-leaf-soft/60 p-4">
+                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-leaf-text" aria-hidden />
+                <p className="text-sm leading-relaxed text-leaf-text">
                   טיפ: כלבים נוטים לחזור או להישאר באזור מוכר. הקיפו תחילה רדיוס של 1–2 ק״מ
                   סביב המקום בו ראיתם אותו לאחרונה.
                 </p>
@@ -407,7 +407,7 @@ const EmergencyPage = () => {
                   <BulletList items={anxietySigns} />
                 </div>
                 <div>
-                  <h3 className="mb-2 font-display text-sm font-bold uppercase tracking-wider text-emerald-700">
+                  <h3 className="mb-2 font-display text-sm font-bold uppercase tracking-wider text-leaf-text">
                     איך עוזרים
                   </h3>
                   <BulletList items={anxietyHelp} tone="good" />
@@ -440,21 +440,21 @@ const EmergencyPage = () => {
 
               <Link
                 to="/services?category=health-rehab"
-                className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 transition-all hover:border-emerald-400 hover:shadow-md"
+                className="group flex items-center justify-between gap-3 rounded-2xl border border-leaf/40 bg-leaf-soft/60 p-5 transition-all hover:border-leaf/40 hover:shadow-md"
               >
                 <div className="flex items-center gap-3">
                   <span
-                    className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl bg-leaf-soft text-leaf-text"
                     aria-hidden
                   >
                     <Stethoscope className="h-5 w-5" />
                   </span>
                   <div>
                     <div className="font-display text-base font-semibold text-foreground">מצא וטרינר באזורך</div>
-                    <div className="text-xs text-emerald-800/70">בריאות ושיקום — ספקים מומלצים</div>
+                    <div className="text-xs text-leaf-text/70">בריאות ושיקום — ספקים מומלצים</div>
                   </div>
                 </div>
-                <ArrowLeft className="h-5 w-5 text-emerald-700 transition-transform group-hover:-translate-x-1" aria-hidden />
+                <ArrowLeft className="h-5 w-5 text-leaf-text transition-transform group-hover:-translate-x-1" aria-hidden />
               </Link>
             </div>
           </ScrollReveal>
@@ -462,7 +462,7 @@ const EmergencyPage = () => {
           {/* Closing note */}
           <ScrollReveal>
             <div className="flex items-center justify-center gap-2 pt-2 text-center text-xs text-muted-foreground">
-              <Heart className="h-3.5 w-3.5 text-rose-500" aria-hidden />
+              <Heart className="h-3.5 w-3.5 text-leaf" aria-hidden />
               <span>נכתב באהבה לבעלי כלבים בישראל — עדכון אחרון בודק כל רבעון</span>
             </div>
           </ScrollReveal>

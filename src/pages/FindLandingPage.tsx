@@ -102,25 +102,33 @@ const FindLandingPage = () => {
         jsonLd={buildLandingJsonLd(category, city, status === "ready" ? cityProviders : null)}
       />
 
-      <section className="border-b border-border bg-card/40" dir="rtl">
-        <div className="container-main px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          <nav aria-label="פירורי לחם" className="mb-5 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-            <Link to="/" className="hover:text-foreground">PawMate</Link>
-            <ChevronLeft className="h-4 w-4" />
-            <Link to="/find" className="hover:text-foreground">מציאת נותני שירות</Link>
-            <ChevronLeft className="h-4 w-4" />
-            <span className="text-foreground">{title}</span>
+      <section className="px-4 pb-10 pt-6 sm:px-6 sm:pt-10 lg:px-8 lg:pb-14" dir="rtl">
+        <div className="container-main">
+          <nav aria-label="פירורי לחם" className="mb-6 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+            <Link to="/" className="rounded py-1 hover:text-foreground">PawMate</Link>
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            <Link to="/find" className="rounded py-1 hover:text-foreground">מציאת נותני שירות</Link>
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            <span className="text-foreground" aria-current="page">{title}</span>
           </nav>
-          <h1 className="max-w-3xl font-display text-4xl font-bold leading-tight text-foreground sm:text-5xl">{title}</h1>
-          <div className="mt-5 max-w-3xl space-y-3 text-lg leading-8 text-muted-foreground">
-            {category.intro(city.name).map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </div>
-          <div className="mt-7">
-            <Link to="/dog-profile">
-              <Button variant="cta" size="lg">מלאו את שאלון ההתאמה לכלב</Button>
-            </Link>
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div>
+              <h1 className="max-w-3xl font-display text-[2rem] font-bold leading-tight text-foreground sm:text-5xl">{title}</h1>
+              <div className="mt-5 max-w-3xl space-y-3 text-base leading-8 text-muted-foreground sm:text-lg">
+                {category.intro(city.name).map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
+            </div>
+            <aside className="rounded-3xl bg-primary p-6 text-primary-foreground shadow-lift">
+              <p className="font-display text-xl font-bold">לא בטוחים מי מתאים לכלב שלכם?</p>
+              <p className="mt-2 text-[15px] leading-7 text-primary-foreground/90">
+                ענו על כמה שאלות על הכלב — ונראה לכם מי מתאים לו ב{city.name} ובאזור, עם הסבר למה.
+              </p>
+              <Button asChild size="lg" className="mt-5 w-full border-primary-foreground bg-primary-foreground text-primary hover:bg-secondary">
+                <Link to="/dog-profile">מלאו את שאלון ההתאמה לכלב</Link>
+              </Button>
+            </aside>
           </div>
         </div>
       </section>
@@ -132,15 +140,15 @@ const FindLandingPage = () => {
           </h2>
 
           {status === "loading" && (
-            <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card/70 px-6 py-14 text-center">
+            <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 rounded-3xl border border-border bg-card px-6 py-14 text-center">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
               <p className="text-muted-foreground">טוענים נותני שירות...</p>
             </div>
           )}
 
           {status === "error" && (
-            <div role="alert" className="flex flex-col items-center gap-4 rounded-2xl border border-destructive/40 bg-destructive/5 px-6 py-14 text-center">
-              <AlertTriangle className="h-8 w-8 text-destructive" />
+            <div role="alert" className="flex flex-col items-center gap-4 rounded-3xl border border-warning-border bg-warning px-6 py-14 text-center">
+              <AlertTriangle className="h-8 w-8 text-warning-foreground" aria-hidden="true" />
               <p className="font-display text-lg font-semibold text-foreground">לא הצלחנו לטעון את נותני השירות</p>
               <Button type="button" variant="cta" onClick={() => void load()} className="gap-2">
                 <RefreshCw className="h-4 w-4" />
@@ -150,7 +158,7 @@ const FindLandingPage = () => {
           )}
 
           {status === "ready" && cityProviders.length > 0 && (
-            <div className="grid grid-cols-1 gap-7 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {cityProviders.map((provider) => (
                 <ProviderCard key={provider.id} provider={provider} tags={tags} categories={categories} />
               ))}
@@ -158,7 +166,7 @@ const FindLandingPage = () => {
           )}
 
           {status === "ready" && cityProviders.length === 0 && (
-            <div data-testid="find-empty-state" className="rounded-2xl border border-dashed border-border bg-card/70 px-6 py-12 text-center">
+            <div data-testid="find-empty-state" className="rounded-3xl border border-dashed border-input bg-card px-6 py-12 text-center">
               <p className="font-display text-lg text-foreground">
                 עדיין אין ב-PawMate {category.shortLabel} שפורסמו ב{city.name}.
               </p>
@@ -176,7 +184,7 @@ const FindLandingPage = () => {
               <h2 className="mb-6 font-display text-xl font-semibold text-foreground">
                 {category.shortLabel} נוספים באזור {city.region}
               </h2>
-              <div className="grid grid-cols-1 gap-7 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {regionProviders.map((provider) => (
                   <ProviderCard key={provider.id} provider={provider} tags={tags} categories={categories} />
                 ))}
@@ -186,12 +194,12 @@ const FindLandingPage = () => {
         </div>
       </section>
 
-      <section className="border-t border-border px-4 py-10 sm:px-6 lg:px-8 lg:py-14" dir="rtl">
+      <section className="px-4 py-10 sm:px-6 lg:px-8 lg:py-14" dir="rtl">
         <div className="container-main max-w-3xl">
           <h2 className="mb-6 font-display text-2xl font-semibold text-foreground">שאלות נפוצות</h2>
-          <div className="space-y-6">
+          <div className="space-y-3">
             {faq.map((item) => (
-              <div key={item.q}>
+              <div key={item.q} className="rounded-2xl border border-border bg-card p-5">
                 <h3 className="font-display text-lg font-semibold text-foreground">{item.q}</h3>
                 <p className="mt-2 leading-7 text-muted-foreground">{item.a}</p>
               </div>
@@ -206,7 +214,7 @@ const FindLandingPage = () => {
             <h2 className="mb-3 font-display text-lg font-semibold text-foreground">{category.heading} בערים נוספות</h2>
             <div className="flex flex-wrap gap-2">
               {LANDING_CITIES.filter((c) => c.slug !== city.slug).map((c) => (
-                <Link key={c.slug} to={landingPath(category.slug, c.slug)} className="rounded-full border border-border px-3 py-1 text-sm text-muted-foreground hover:text-foreground">
+                <Link key={c.slug} to={landingPath(category.slug, c.slug)} className="inline-flex min-h-10 items-center rounded-full border border-border bg-card px-3.5 text-sm text-foreground transition-colors hover:border-input hover:bg-secondary">
                   {c.name}
                 </Link>
               ))}
@@ -216,7 +224,7 @@ const FindLandingPage = () => {
             <h2 className="mb-3 font-display text-lg font-semibold text-foreground">שירותים נוספים ב{city.name}</h2>
             <div className="flex flex-wrap gap-2">
               {LANDING_CATEGORIES.filter((c) => c.slug !== category.slug).map((c) => (
-                <Link key={c.slug} to={landingPath(c.slug, city.slug)} className="rounded-full border border-border px-3 py-1 text-sm text-muted-foreground hover:text-foreground">
+                <Link key={c.slug} to={landingPath(c.slug, city.slug)} className="inline-flex min-h-10 items-center rounded-full border border-border bg-card px-3.5 text-sm text-foreground transition-colors hover:border-input hover:bg-secondary">
                   {c.heading}
                 </Link>
               ))}
