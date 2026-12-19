@@ -222,15 +222,17 @@ const HowItWorksSection = ({ props }: { props: HowItWorksSectionProps }) => (
         {props.steps.map((step, index) => (
           <li key={`${step.title}-${index}`}>
             <ScrollReveal delay={index * 0.06}>
-              <div className="surface-card h-full p-6 sm:p-7">
+              <div className="surface-card flex h-full gap-4 p-5 sm:p-7 md:block">
                 <span
-                  className="mb-5 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary font-brand text-lg font-bold text-primary-foreground"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary font-brand text-lg font-bold text-primary-foreground md:mb-5"
                   aria-hidden="true"
                 >
                   {index + 1}
                 </span>
-                <h3 className="font-display text-xl font-semibold text-foreground">{step.title}</h3>
-                <p className="mt-2 text-base leading-7 text-muted-foreground">{step.text}</p>
+                <div>
+                  <h3 className="font-display text-xl font-semibold text-foreground">{step.title}</h3>
+                  <p className="mt-1.5 text-base leading-7 text-muted-foreground md:mt-2">{step.text}</p>
+                </div>
               </div>
             </ScrollReveal>
           </li>

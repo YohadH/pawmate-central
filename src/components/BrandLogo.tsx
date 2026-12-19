@@ -31,12 +31,12 @@ const LetterA = ({ mark }: { mark: "paw" | "hand" }) => (
         </>
       ) : (
         <>
-          <rect x="20.5" y="25" width="13" height="14" rx="5" />
-          <rect x="20.6" y="15.5" width="3" height="13" rx="1.5" />
-          <rect x="24.4" y="13.5" width="3" height="14" rx="1.5" />
-          <rect x="28.2" y="14.5" width="3" height="13" rx="1.5" />
-          <rect x="31.8" y="17.5" width="2.8" height="11" rx="1.4" />
-          <rect x="13.5" y="26" width="3" height="10" rx="1.5" transform="rotate(-35 15 31)" />
+          <rect x="20.8" y="26.5" width="12.4" height="12.5" rx="4.8" />
+          <rect x="21" y="18.5" width="2.8" height="11" rx="1.4" />
+          <rect x="24.6" y="16.8" width="2.8" height="12" rx="1.4" />
+          <rect x="28.2" y="17.6" width="2.8" height="11" rx="1.4" />
+          <rect x="31.6" y="20" width="2.6" height="9" rx="1.3" />
+          <rect x="17.2" y="25.5" width="2.8" height="9" rx="1.4" transform="rotate(-38 18.6 30)" />
         </>
       )}
     </g>

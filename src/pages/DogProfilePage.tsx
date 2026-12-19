@@ -19,24 +19,24 @@ const DogProfilePage = () => {
         canonical="/dog-profile"
       />
       <PageZoneRenderer pageId="dog_profile" zone="before" />
-      <section className="section-padding">
+      <section className="px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-10 lg:px-8">
         <div className="container-main max-w-3xl">
           <ScrollReveal>
-            <div className="text-center mb-10">
-              <div className="w-20 h-20 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Dog className="w-10 h-10 text-leaf-text" />
+            <div className="mb-7 text-center sm:mb-9">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-leaf-soft">
+                <Dog className="h-7 w-7 text-leaf-text" aria-hidden="true" />
               </div>
               <EditableText
                 contentKey="dog_page_title"
                 fallback="בואו נכיר את הכלב שלכם 🐕"
                 as="h1"
-                className="font-display font-bold text-3xl text-foreground mb-2"
+                className="mb-2 font-display text-[1.75rem] font-bold leading-tight text-foreground sm:text-4xl"
               />
               <EditableText
                 contentKey="dog_page_subtitle"
                 fallback="4 שלבים קצרים, ואנחנו מוצאים לכם את הספק שמתאים בדיוק לכלב שלכם"
                 as="p"
-                className="text-muted-foreground"
+                className="mx-auto max-w-xl text-base leading-7 text-muted-foreground sm:text-lg"
               />
             </div>
           </ScrollReveal>
