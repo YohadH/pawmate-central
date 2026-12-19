@@ -751,40 +751,43 @@ for each row execute procedure public.handle_new_user();
 -- BUNDLE CHANGE: remember whether claim_status existed BEFORE this step. The
 -- one-time backfill below only runs when the column is new; on a re-run it would
 -- otherwise flip later 'unclaimed' providers (source not set) to 'claimed'.
-create temp table if not exists _paw_bundle_flags (k text primary key, v boolean) on commit drop;
-insert into _paw_bundle_flags (k, v)
-select 'claim_status_existed', exists (
-  select 1 from information_schema.columns
-  where table_schema = 'public' and table_name = 'marketplace_providers'
-    and column_name = 'claim_status')
-on conflict (k) do nothing;
+-- BUNDLE CHANGE (v2): done in one DO block instead of a temp table, because the
+-- Supabase SQL editor failed with 'relation "_paw_bundle_flags" does not exist'.
+do $paw$
+declare
+  claim_status_existed boolean;
+begin
+  select exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'marketplace_providers'
+      and column_name = 'claim_status')
+  into claim_status_existed;
 
-alter table public.marketplace_providers
-  -- lifecycle of ownership: seeded-but-unowned → someone requested it → verified owner
-  add column if not exists claim_status text not null default 'unclaimed'
-    check (claim_status in ('unclaimed', 'pending', 'claimed')),
-  -- where this provider row originated (e.g. 'google_places', 'manual', 'onboarding')
-  add column if not exists source text,
-  -- external reference for the source (e.g. Google Places place_id) — audit / dedupe
-  add column if not exists source_ref text,
-  -- the profile / user id that claimed & verified ownership (nullable until claimed)
-  add column if not exists claimed_by text,
-  -- one-time token used to verify a pending claim (nullable; issued during claim flow)
-  add column if not exists claim_token text,
-  -- when ownership was confirmed (nullable until claimed)
-  add column if not exists claimed_at timestamptz;
+  alter table public.marketplace_providers
+    -- lifecycle of ownership: seeded-but-unowned → someone requested it → verified owner
+    add column if not exists claim_status text not null default 'unclaimed'
+      check (claim_status in ('unclaimed', 'pending', 'claimed')),
+    -- where this provider row originated (e.g. 'google_places', 'manual', 'onboarding')
+    add column if not exists source text,
+    -- external reference for the source (e.g. Google Places place_id) — audit / dedupe
+    add column if not exists source_ref text,
+    -- the profile / user id that claimed & verified ownership (nullable until claimed)
+    add column if not exists claimed_by text,
+    -- one-time token used to verify a pending claim (nullable; issued during claim flow)
+    add column if not exists claim_token text,
+    -- when ownership was confirmed (nullable until claimed)
+    add column if not exists claimed_at timestamptz;
 
--- Existing seeded/onboarded providers should read as already-owned content, not as
--- "unclaimed" leads waiting to be claimed. Only the future public-data seed sets
--- claim_status='unclaimed' explicitly. Backfill existing rows to 'claimed' so the
--- new default does not retroactively slap an "unclaimed" badge on real onboarded
--- businesses. (Safe: touches only the new column, no data loss.)
-update public.marketplace_providers
-  set claim_status = 'claimed'
-  where claim_status = 'unclaimed'
-    and source is null
-    -- BUNDLE CHANGE: only when claim_status was just added by this bundle.
-    and not (select v from _paw_bundle_flags where k = 'claim_status_existed');
+  -- Existing seeded/onboarded providers read as already-owned, not 'unclaimed' leads.
+  -- One-time backfill, only when claim_status was just added by this bundle.
+  if not claim_status_existed then
+    update public.marketplace_providers
+      set claim_status = 'claimed'
+      where claim_status = 'unclaimed'
+        and source is null;
+  end if;
+end
+$paw$;
 
 -- ── Part 2: claim request records ───────────────────────────────────────────
 -- A claimant submits "this is my business" — captured here as a pending request.
