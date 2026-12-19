@@ -1,7 +1,7 @@
-﻿import { Link, useNavigate } from "react-router-dom";
-import { useCallback, useEffect, useRef, useState } from "react";
+﻿import { Link } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
-import { PawPrint, Search, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, MapPin, PawPrint, Search, Sparkles } from "lucide-react";
 
 import ScrollReveal from "@/components/ScrollReveal";
 import ProductCard from "@/components/ProductCard";
@@ -9,7 +9,14 @@ import BlogCard from "@/components/BlogCard";
 import { Button } from "@/components/ui/button";
 import type { Product } from "@/data/products";
 import type { BlogArticle } from "@/data/blogArticles";
-import type { HomePageSection } from "@/lib/homePageBuilder";
+import type {
+  CategoriesSectionProps,
+  HeroSectionProps,
+  HomePageSection,
+  HowItWorksSectionProps,
+  MatchTrustSectionProps,
+} from "@/lib/homePageBuilder";
+import { serviceCategoryCards } from "@/lib/serviceCategoryCards";
 
 const BlogCarousel = ({ articles }: { articles: BlogArticle[] }) => {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, direction: "rtl", align: "start" });
@@ -46,11 +53,11 @@ const BlogCarousel = ({ articles }: { articles: BlogArticle[] }) => {
           ))}
         </div>
       </div>
-      <button onClick={() => emblaApi?.scrollNext()} disabled={!canScrollNext} className="absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 sm:-right-6 -right-4" aria-label="הבא">
-        <PawPrint className="h-3 w-3 rotate-[30deg]" />
+      <button onClick={() => emblaApi?.scrollNext()} disabled={!canScrollNext} className="absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 -right-3 sm:-right-6" aria-label="הבא">
+        <PawPrint className="h-4 w-4 rotate-[30deg]" />
       </button>
-      <button onClick={() => emblaApi?.scrollPrev()} disabled={!canScrollPrev} className="absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 sm:-left-6 -left-4" aria-label="הקודם">
-        <PawPrint className="h-3 w-3 -scale-x-100 -rotate-[30deg]" />
+      <button onClick={() => emblaApi?.scrollPrev()} disabled={!canScrollPrev} className="absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 -left-3 sm:-left-6" aria-label="הקודם">
+        <PawPrint className="h-4 w-4 -scale-x-100 -rotate-[30deg]" />
       </button>
     </div>
   );
@@ -91,10 +98,10 @@ const ShopCarousel = ({ products }: { products: Product[] }) => {
           ))}
         </div>
       </div>
-      <button onClick={() => emblaApi?.scrollNext()} disabled={!canScrollNext} className="absolute top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 -right-4 sm:-right-5" aria-label="הבא">
+      <button onClick={() => emblaApi?.scrollNext()} disabled={!canScrollNext} className="absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 -right-4 sm:-right-5" aria-label="הבא">
         <PawPrint className="h-4 w-4 rotate-[30deg]" />
       </button>
-      <button onClick={() => emblaApi?.scrollPrev()} disabled={!canScrollPrev} className="absolute top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 -left-4 sm:-left-5" aria-label="הקודם">
+      <button onClick={() => emblaApi?.scrollPrev()} disabled={!canScrollPrev} className="absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-30 -left-4 sm:-left-5" aria-label="הקודם">
         <PawPrint className="h-4 w-4 -scale-x-100 -rotate-[30deg]" />
       </button>
     </div>
@@ -107,59 +114,239 @@ interface HomePageSectionsProps {
   products: Product[];
 }
 
-const HeroSearchCard = ({ ctaLink, ctaText }: { ctaLink: string; ctaText: string }) => {
-  const navigate = useNavigate();
-  const [query, setQuery] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
+const MATCH_PATH = "/dog-profile";
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = query.trim();
-    navigate(q ? `/services?q=${encodeURIComponent(q)}` : "/services");
-  };
+const SectionHeader = ({ eyebrow, title, subtitle, center = false }: { eyebrow?: string; title: string; subtitle?: string; center?: boolean }) => (
+  <div className={center ? "mx-auto mb-10 max-w-2xl text-center" : "mb-10 max-w-2xl"}>
+    {eyebrow && (
+      <p className="eyebrow mb-3">
+        <PawPrint className="h-4 w-4" aria-hidden="true" />
+        {eyebrow}
+      </p>
+    )}
+    <h2 className="section-title">{title}</h2>
+    {subtitle && <p className={`section-lead ${center ? "mx-auto" : ""}`}>{subtitle}</p>}
+  </div>
+);
 
-  return (
-    <div className="rounded-[1.75rem] border border-white/20 bg-card/92 p-5 shadow-xl backdrop-blur-sm sm:p-6">
-      <div className="mb-4 text-right">
-        <p className="text-sm font-medium text-muted-foreground">החיפוש המקצועי של האתר</p>
-        <p className="mt-1 font-display text-2xl font-semibold text-foreground">מי אתם מחפשים היום?</p>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">מאלף, וטרינר, פנסיון, מטפח — כתבו ונחפש עבורכם.</p>
-      </div>
-      <form onSubmit={handleSubmit} className="mb-4">
-        <div className="flex items-center overflow-hidden rounded-2xl border border-border bg-background shadow-sm transition-shadow focus-within:shadow-md focus-within:ring-2 focus-within:ring-primary/40">
-          <input
-            ref={inputRef}
-            type="text"
-            dir="rtl"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="לדוגמה: מאלף בתל אביב, פנסיון עם חצר..."
-            className="min-w-0 flex-1 bg-transparent px-5 py-5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-            aria-label="חפשו נותן שירות"
-          />
-          <button
-            type="submit"
-            className="m-1.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/85"
-            aria-label="חפש"
-          >
-            <Search className="h-5 w-5" />
-          </button>
-        </div>
-      </form>
-      <div className="flex flex-wrap gap-3">
-        <Button variant="cta" size="lg" onClick={() => {
-          const q = query.trim();
-          navigate(q ? `/services?q=${encodeURIComponent(q)}` : "/services");
-        }}>
-          למציאת השירות
-        </Button>
-        <Button variant="outline" size="lg" asChild>
-          <Link to={ctaLink}>{ctaText}</Link>
-        </Button>
-      </div>
+/** Illustrative "why this match" chip on the hero photo — labelled as an example. */
+const HeroMatchChip = () => (
+  <div className="w-[min(18rem,calc(100vw-4rem))] rounded-2xl border border-border bg-card/95 p-4 text-right shadow-lift backdrop-blur">
+    <div className="mb-2 flex items-center justify-between gap-3">
+      <span className="text-xs font-medium text-muted-foreground">דוגמה להתאמה</span>
+      <span className="rounded-full bg-accent px-2.5 py-0.5 font-brand text-sm font-bold text-accent-foreground">
+        92<span className="text-[10px] font-semibold opacity-80">/100</span>
+      </span>
     </div>
+    <p className="mb-2 font-display text-sm font-semibold text-foreground">למה זה מתאים?</p>
+    <ul className="space-y-1.5 text-[13px] leading-5 text-foreground">
+      <li className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-leaf" aria-hidden="true" />עובדת עם כלבים שחוששים מרעשים</li>
+      <li className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-leaf" aria-hidden="true" />מקבלת כלבים גדולים</li>
+    </ul>
+  </div>
+);
+
+const HeroSection = ({ props }: { props: HeroSectionProps }) => {
+  const headline = props.headline?.trim() || props.title;
+  const matchCta = props.matchCtaText?.trim() || "התחילו את שאלון ההתאמה";
+  return (
+    <section className="relative overflow-hidden px-4 pb-14 pt-8 sm:px-6 sm:pt-12 lg:px-8 lg:pb-20 lg:pt-16">
+      <div className="container-main grid items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
+        <ScrollReveal>
+          <div className="max-w-xl">
+            {props.subtitle && (
+              <p className="eyebrow mb-4 rounded-full bg-leaf-soft px-3 py-1.5">
+                <PawPrint className="h-4 w-4" aria-hidden="true" />
+                {props.subtitle}
+              </p>
+            )}
+            <h1 className="font-display text-[2.15rem] font-bold leading-[1.15] text-foreground sm:text-5xl lg:text-[3.4rem]">
+              {headline}
+            </h1>
+            {props.description && (
+              <p className="mt-5 text-lg leading-8 text-muted-foreground sm:text-xl sm:leading-9">{props.description}</p>
+            )}
+            <div className="mt-8 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center">
+              <Button variant="cta" size="xl" asChild>
+                <Link to={MATCH_PATH}>
+                  {matchCta}
+                  <ArrowLeft className="!size-5" aria-hidden="true" />
+                </Link>
+              </Button>
+              {props.ctaText && props.ctaLink && (
+                <Link
+                  to={props.ctaLink}
+                  className="text-center text-sm font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary sm:text-right"
+                >
+                  {props.ctaText}
+                </Link>
+              )}
+            </div>
+            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+              <li className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-leaf" aria-hidden="true" />4 שלבים קצרים</li>
+              <li className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-leaf" aria-hidden="true" />בלי הרשמה</li>
+              <li className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-leaf" aria-hidden="true" />קשר ישיר ב-WhatsApp</li>
+            </ul>
+          </div>
+        </ScrollReveal>
+
+        <ScrollReveal delay={0.08}>
+          <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+            <div className="absolute -inset-3 -z-10 rotate-[-3deg] rounded-[2.75rem] bg-leaf-soft" aria-hidden="true" />
+            <div className="overflow-hidden rounded-[2.5rem] border border-border bg-secondary shadow-lift">
+              {props.imageUrl ? (
+                <img src={props.imageUrl} alt="" className="aspect-[4/3.4] w-full object-cover sm:aspect-[4/3.6]" />
+              ) : (
+                <div className="flex aspect-[4/3.4] items-center justify-center bg-secondary">
+                  <PawPrint className="h-24 w-24 text-leaf/50" aria-hidden="true" />
+                </div>
+              )}
+            </div>
+            <div className="absolute -bottom-6 left-3 sm:-left-6 sm:bottom-8">
+              <HeroMatchChip />
+            </div>
+          </div>
+        </ScrollReveal>
+      </div>
+    </section>
   );
 };
+
+const HowItWorksSection = ({ props }: { props: HowItWorksSectionProps }) => (
+  <section className="section-padding">
+    <div className="container-main">
+      <ScrollReveal>
+        <SectionHeader eyebrow="3 צעדים" title={props.title} subtitle={props.subtitle} />
+      </ScrollReveal>
+      <ol className="grid gap-4 md:grid-cols-3 md:gap-6">
+        {props.steps.map((step, index) => (
+          <li key={`${step.title}-${index}`}>
+            <ScrollReveal delay={index * 0.06}>
+              <div className="surface-card h-full p-6 sm:p-7">
+                <span
+                  className="mb-5 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary font-brand text-lg font-bold text-primary-foreground"
+                  aria-hidden="true"
+                >
+                  {index + 1}
+                </span>
+                <h3 className="font-display text-xl font-semibold text-foreground">{step.title}</h3>
+                <p className="mt-2 text-base leading-7 text-muted-foreground">{step.text}</p>
+              </div>
+            </ScrollReveal>
+          </li>
+        ))}
+      </ol>
+      {props.buttonText && (
+        <div className="mt-8">
+          <Button variant="cta" size="lg" asChild>
+            <Link to={MATCH_PATH}>
+              {props.buttonText}
+              <ArrowLeft aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
+      )}
+    </div>
+  </section>
+);
+
+const CategoriesSection = ({ props }: { props: CategoriesSectionProps }) => (
+  <section className="section-padding bg-secondary/60">
+    <div className="container-main">
+      <ScrollReveal>
+        <SectionHeader eyebrow="שירותים" title={props.title} subtitle={props.subtitle} />
+      </ScrollReveal>
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {serviceCategoryCards.map((category) => {
+          const Icon = category.icon;
+          return (
+            <li key={category.slug}>
+              <Link
+                to={`${MATCH_PATH}?category=${encodeURIComponent(category.slug)}`}
+                className="group flex h-full min-h-[8.5rem] flex-col rounded-3xl border border-border bg-card p-4 shadow-soft transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-leaf/50 hover:shadow-lift sm:p-5"
+              >
+                <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-leaf-soft text-leaf-text transition-colors group-hover:bg-accent">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="font-display text-base font-semibold leading-snug text-foreground sm:text-lg">{category.name}</span>
+                <span className="mt-1 hidden text-sm leading-6 text-muted-foreground sm:block">{category.description}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+);
+
+const MatchTrustSection = ({ props }: { props: MatchTrustSectionProps }) => (
+  <section className="section-padding">
+    <div className="container-main">
+      <ScrollReveal>
+        <SectionHeader eyebrow="אמון" title={props.title} subtitle={props.subtitle} />
+      </ScrollReveal>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ScrollReveal>
+          <article className="surface-card h-full p-6 sm:p-8" aria-label="דוגמה לכרטיס התאמה">
+            <p className="mb-4 inline-flex rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-muted-foreground">
+              דוגמה · כלב גדול, סלקטיבי עם כלבים, חושש מרעשים
+            </p>
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <p className="font-display text-xl font-bold text-foreground">מאלפת לכלבים רגישים</p>
+                <p className="mt-1 inline-flex items-center gap-1 text-sm text-muted-foreground">
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                  פועלת באזור שלכם
+                </p>
+              </div>
+              <div className="text-center">
+                <span className="block rounded-2xl bg-accent px-3 py-1.5 font-brand text-xl font-bold text-accent-foreground">88</span>
+                <span className="mt-1 block text-[11px] font-medium text-muted-foreground">התאמה גבוהה</span>
+              </div>
+            </div>
+            <div className="rounded-2xl bg-leaf-soft p-4">
+              <p className="mb-2 flex items-center gap-2 font-display text-sm font-semibold text-leaf-text">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                למה זה מתאים?
+              </p>
+              <ul className="space-y-2 text-sm leading-6 text-foreground">
+                <li className="flex items-start gap-2"><Check className="mt-1 h-4 w-4 shrink-0 text-leaf" aria-hidden="true" />ניסיון עם כלבים חרדתיים — עבודה בקצב של הכלב</li>
+                <li className="flex items-start gap-2"><Check className="mt-1 h-4 w-4 shrink-0 text-leaf" aria-hidden="true" />מקבלת כלבים גדולים</li>
+                <li className="flex items-start gap-2"><Check className="mt-1 h-4 w-4 shrink-0 text-leaf" aria-hidden="true" />שיעורים בבית — בלי מפגש עם כלבים זרים</li>
+              </ul>
+            </div>
+            <div className="mt-3 flex items-start gap-2 rounded-2xl border border-warning-border bg-warning p-4 text-sm leading-6 text-warning-foreground">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>כדאי לדעת: לא עובדת עם כלבים שתוקפים אנשים.</span>
+            </div>
+          </article>
+        </ScrollReveal>
+
+        <ScrollReveal delay={0.06}>
+          <article className="flex h-full flex-col overflow-hidden rounded-3xl bg-primary text-primary-foreground shadow-lift">
+            {props.storyImageUrl ? (
+              <img src={props.storyImageUrl} alt="" className="aspect-[16/9] w-full object-cover" />
+            ) : null}
+            <div className="flex flex-1 flex-col p-6 sm:p-8">
+              <PawPrint className="mb-4 h-8 w-8 text-leaf-soft" aria-hidden="true" />
+              <h3 className="font-display text-2xl font-bold">{props.storyTitle}</h3>
+              <p className="mt-3 flex-1 text-base leading-8 text-primary-foreground/90">{props.storyText}</p>
+              {props.storyLinkText && props.storyLinkHref && (
+                <Link
+                  to={props.storyLinkHref}
+                  className="mt-6 inline-flex w-fit items-center gap-2 rounded-xl bg-primary-foreground px-5 py-3 text-sm font-semibold text-primary transition-colors hover:bg-secondary"
+                >
+                  {props.storyLinkText}
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          </article>
+        </ScrollReveal>
+      </div>
+    </div>
+  </section>
+);
 
 export const HomePageSections = ({ sections, articles, products }: HomePageSectionsProps) => {
   const getArticlesForSection = (slugs: string[]) => slugs.length === 0
@@ -175,39 +362,13 @@ export const HomePageSections = ({ sections, articles, products }: HomePageSecti
       {sections.filter((section) => section.enabled).map((section) => {
         switch (section.type) {
           case "hero":
-            return (
-              <section key={section.id} className="section-padding">
-                <div className="container-main">
-                  <div className="relative overflow-hidden rounded-[2rem] border border-border shadow-sm">
-                    <div className="absolute inset-0">
-                      <img src={section.props.imageUrl} alt={section.props.title} className="h-full w-full object-cover" />
-                      <div className="absolute inset-0 bg-gradient-to-l from-foreground/78 via-foreground/42 to-foreground/18" />
-                    </div>
-                    <div className="relative grid min-h-[560px] items-center gap-8 p-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(420px,0.85fr)] lg:p-10">
-                      <ScrollReveal direction="right">
-                        <div className="max-w-xl text-primary-foreground">
-                          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/12 px-4 py-2 text-sm font-medium text-white backdrop-blur-sm">
-                          <Sparkles className="h-4 w-4" />
-                          הבית לכל מה שכלבים צריכים
-                          </div>
-                          <h1 className="mb-3 font-display text-4xl font-extrabold leading-tight sm:text-5xl lg:text-6xl">
-                            {section.props.title}
-                          </h1>
-                          <p className="mb-2 text-lg font-medium text-accent sm:text-xl">{section.props.subtitle}</p>
-                          <p className="mb-6 max-w-lg text-base leading-relaxed text-primary-foreground/88 sm:text-lg">
-                            {section.props.description}
-                          </p>
-                        </div>
-                      </ScrollReveal>
-
-                      <ScrollReveal delay={0.1}>
-                        <HeroSearchCard ctaLink={section.props.ctaLink} ctaText={section.props.ctaText} />
-                      </ScrollReveal>
-                    </div>
-                  </div>
-                </div>
-              </section>
-            );
+            return <HeroSection key={section.id} props={section.props} />;
+          case "how_it_works":
+            return <HowItWorksSection key={section.id} props={section.props} />;
+          case "categories":
+            return <CategoriesSection key={section.id} props={section.props} />;
+          case "match_trust":
+            return <MatchTrustSection key={section.id} props={section.props} />;
           case "blog": {
             const selectedArticles = getArticlesForSection(section.props.articleSlugs);
             if (selectedArticles.length === 0) return null;
@@ -215,10 +376,7 @@ export const HomePageSections = ({ sections, articles, products }: HomePageSecti
               <section key={section.id} className="section-padding">
                 <div className="container-main">
                   <ScrollReveal>
-                    <div className="mb-10 text-center">
-                      <h2 className="mb-2 font-display text-3xl font-bold text-foreground sm:text-4xl">{section.props.title}</h2>
-                      <p className="text-muted-foreground">{section.props.subtitle}</p>
-                    </div>
+                    <SectionHeader eyebrow="מהבלוג" title={section.props.title} subtitle={section.props.subtitle} />
                   </ScrollReveal>
                   <BlogCarousel articles={selectedArticles} />
                 </div>
@@ -232,14 +390,11 @@ export const HomePageSections = ({ sections, articles, products }: HomePageSecti
               <section key={section.id} className="section-padding">
                 <div className="container-main">
                   <ScrollReveal>
-                    <div className="mb-6 text-center">
-                      <h2 className="mb-2 font-display text-3xl font-bold text-foreground sm:text-4xl">{section.props.title}</h2>
-                      <p className="text-muted-foreground">{section.props.subtitle}</p>
-                    </div>
+                    <SectionHeader eyebrow="נבחר בקפידה" title={section.props.title} subtitle={section.props.subtitle} />
                   </ScrollReveal>
                   <ShopCarousel products={selectedProducts} />
                   <ScrollReveal>
-                    <div className="mt-6 text-center">
+                    <div className="mt-8">
                       <Button variant="outline" size="lg" asChild>
                         <Link to={section.props.buttonLink}>{section.props.buttonText}</Link>
                       </Button>
@@ -254,23 +409,26 @@ export const HomePageSections = ({ sections, articles, products }: HomePageSecti
               <section key={section.id} className="section-padding">
                 <div className="container-main">
                   <ScrollReveal>
-                    <div className="rounded-[2rem] border border-border bg-background p-8 text-center shadow-sm">
-                      <h2 className="mb-2 font-display text-3xl font-bold text-foreground sm:text-4xl">{section.props.title}</h2>
-                      <p className="mx-auto mb-8 max-w-2xl text-muted-foreground">{section.props.subtitle}</p>
-                      <Link to="/services" className="mx-auto mb-6 block max-w-2xl">
-                        <div className="flex min-h-[76px] items-center overflow-hidden rounded-2xl border border-border bg-card px-5 shadow-sm transition-shadow hover:shadow-md">
-                          <div className="flex-1 text-right">
-                            <p className="text-sm text-muted-foreground">{section.props.placeholder}</p>
-                            <p className="mt-1 font-display text-xl font-semibold text-foreground">מצאו את איש המקצוע המתאים לכם</p>
-                          </div>
-                          <div className="mr-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                            <Search className="h-5 w-5" />
-                          </div>
-                        </div>
-                      </Link>
-                      <Button variant="cta" size="lg" asChild>
-                        <Link to={section.props.buttonLink}>{section.props.buttonText}</Link>
-                      </Button>
+                    <div className="grid items-center gap-6 rounded-3xl border border-border bg-card p-6 shadow-soft sm:p-8 lg:grid-cols-[1fr_minmax(0,28rem)] lg:p-10">
+                      <div>
+                        <h2 className="section-title">{section.props.title}</h2>
+                        <p className="section-lead">{section.props.subtitle}</p>
+                      </div>
+                      <div className="space-y-3">
+                        <Link
+                          to="/services"
+                          className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-input bg-background px-4 transition-colors hover:border-primary"
+                        >
+                          <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                          <span className="flex-1 text-right">
+                            <span className="block text-sm text-muted-foreground">{section.props.placeholder}</span>
+                            <span className="block font-display text-base font-semibold text-foreground">לחיפוש חופשי בכל נותני השירות</span>
+                          </span>
+                        </Link>
+                        <Button variant="outline" size="lg" className="w-full" asChild>
+                          <Link to={section.props.buttonLink}>{section.props.buttonText}</Link>
+                        </Button>
+                      </div>
                     </div>
                   </ScrollReveal>
                 </div>
@@ -281,9 +439,10 @@ export const HomePageSections = ({ sections, articles, products }: HomePageSecti
               <section key={section.id} className="section-padding">
                 <div className="container-main text-center">
                   <ScrollReveal>
-                    <div className="rounded-2xl border border-border bg-card p-8 shadow-sm sm:p-12">
-                      <p className="mb-4 font-display text-2xl font-bold text-foreground sm:text-3xl">{section.props.title}</p>
-                      <p className="mx-auto max-w-lg text-muted-foreground">{section.props.subtitle}</p>
+                    <div className="rounded-3xl bg-leaf-soft px-6 py-10 sm:px-12 sm:py-14">
+                      <PawPrint className="mx-auto mb-4 h-8 w-8 text-leaf" aria-hidden="true" />
+                      <p className="mx-auto max-w-2xl font-display text-2xl font-bold text-foreground sm:text-3xl">{section.props.title}</p>
+                      <p className="mx-auto mt-3 max-w-lg text-base leading-7 text-muted-foreground">{section.props.subtitle}</p>
                     </div>
                   </ScrollReveal>
                 </div>
@@ -294,10 +453,10 @@ export const HomePageSections = ({ sections, articles, products }: HomePageSecti
               <section key={section.id} className="section-padding">
                 <div className="container-main text-center">
                   <ScrollReveal>
-                    <div className="rounded-xl border-2 border-dashed border-border p-8">
-                      <p className="font-display font-medium text-muted-foreground">{section.props.title}</p>
+                    <div className="rounded-3xl border border-dashed border-input p-6 sm:p-8">
+                      <p className="font-display font-semibold text-foreground">{section.props.title}</p>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        <Link to={section.props.linkHref} className="text-accent hover:underline">{section.props.linkText}</Link>{" "}
+                        <Link to={section.props.linkHref} className="font-semibold text-primary underline underline-offset-4">{section.props.linkText}</Link>{" "}
                         {section.props.description}
                       </p>
                     </div>

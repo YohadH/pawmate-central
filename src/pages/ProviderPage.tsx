@@ -259,12 +259,12 @@ const ProviderPage = () => {
                         </span>
                       )}
                     </div>
-                    {provider.slogan && <p className="mb-2 text-base text-accent">{provider.slogan}</p>}
+                    {provider.slogan && <p className="mb-2 text-base text-leaf-text">{provider.slogan}</p>}
                   {displayContactName && <p className="text-sm text-muted-foreground">{displayContactName}</p>}
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                       {category && <span className="rounded-full bg-accent/15 px-3 py-1 text-accent-foreground">{category.name}</span>}
                       <span className="inline-flex items-center gap-1.5">
-                        <MapPin className="h-4 w-4 text-accent" />
+                        <MapPin className="h-4 w-4 text-leaf-text" />
                         {provider.city}{provider.region ? ` · ${provider.region}` : ""}
                       </span>
                     </div>
@@ -307,7 +307,7 @@ const ProviderPage = () => {
                                   <p className="font-medium text-foreground">{option.label}</p>
                                   {option.details && <p className="mt-1 text-sm text-muted-foreground">{option.details}</p>}
                                 </div>
-                                <span className="font-display font-semibold text-accent">{option.price}</span>
+                                <span className="font-display font-semibold text-leaf-text">{option.price}</span>
                               </div>
                             </div>
                           ))}
@@ -482,17 +482,17 @@ const ProviderPage = () => {
                       <h4 className="text-sm font-medium text-muted-foreground">נתוני פרופיל</h4>
                       <div className="grid grid-cols-3 gap-2 text-center text-xs">
                         <div className="rounded-lg bg-card p-3">
-                          <Eye className="mx-auto mb-1 h-4 w-4 text-accent" />
+                          <Eye className="mx-auto mb-1 h-4 w-4 text-leaf-text" />
                           <p className="font-semibold text-foreground">{stats.views}</p>
                           <p className="text-muted-foreground">צפיות</p>
                         </div>
                         <div className="rounded-lg bg-card p-3">
-                          <Phone className="mx-auto mb-1 h-4 w-4 text-accent" />
+                          <Phone className="mx-auto mb-1 h-4 w-4 text-leaf-text" />
                           <p className="font-semibold text-foreground">{stats.phoneClicks}</p>
                           <p className="text-muted-foreground">שיחות</p>
                         </div>
                         <div className="rounded-lg bg-card p-3">
-                          <MousePointer className="mx-auto mb-1 h-4 w-4 text-accent" />
+                          <MousePointer className="mx-auto mb-1 h-4 w-4 text-leaf-text" />
                           <p className="font-semibold text-foreground">{stats.whatsappClicks}</p>
                           <p className="text-muted-foreground">WhatsApp</p>
                         </div>

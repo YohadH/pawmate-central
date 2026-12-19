@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, PawPrint, ShoppingCart, User, X } from "lucide-react";
 
-import defaultLogo from "@/assets/pawmate-logo.png";
+import BrandLogo from "@/components/BrandLogo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
@@ -16,6 +16,8 @@ const defaultNavItems = [
   { label: "אודות", path: "/about" },
   { label: "צור קשר", path: "/contact" },
 ];
+
+const MATCH_PATH = "/dog-profile";
 
 const Navbar = () => {
   const location = useLocation();
@@ -35,115 +37,124 @@ const Navbar = () => {
     });
   }, []);
 
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
   const visiblePaths = nav.visibleTabs || defaultNavItems.map((item) => item.path);
   const navItems = defaultNavItems.filter((item) => visiblePaths.includes(item.path));
-  const logoSrc = nav.logoUrl || defaultLogo;
   const brandName = nav.brandName || "PAWMATE";
   const profileLink = isAuthenticated ? "/profile" : "/login";
   const favoritesLink = isAuthenticated ? "/favorites" : "/login";
+  const onMatchFlow = location.pathname === MATCH_PATH;
 
   const tabClass = (isActive: boolean) =>
-    `rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-      isActive
-        ? "bg-[var(--button-type-1-bg)] text-[var(--button-type-1-text)]"
-        : "text-foreground hover:bg-muted"
+    `relative rounded-full px-3.5 py-2 text-[15px] font-medium transition-colors ${
+      isActive ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
     }`;
 
-  const iconButtonClass = "relative rounded-full p-2.5 text-foreground transition-colors hover:bg-muted";
+  const iconButtonClass =
+    "relative inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary";
+
+  const countBadge = (count: number) =>
+    count > 0 ? (
+      <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
+        {count}
+      </span>
+    ) : null;
+
+  const logo = nav.logoUrl ? (
+    <img src={nav.logoUrl} alt={brandName} className="h-12 w-auto object-contain" />
+  ) : (
+    <BrandLogo size={21} />
+  );
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-border bg-card/95 shadow-sm backdrop-blur-sm">
-      <div className="relative flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-10">
-        <Link to="/" className="flex min-w-[76px] items-center justify-start gap-2">
-          <img src={logoSrc} alt={brandName} className="h-[60px] w-[60px] object-contain" />
-          <span className="hidden font-display text-sm font-semibold text-foreground lg:inline">{brandName}</span>
+    <nav className="sticky top-0 z-50 border-b border-border/80 bg-background/90 backdrop-blur-md" aria-label="ניווט ראשי">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:h-[72px] lg:px-8">
+        <Link to="/" className="flex shrink-0 items-center rounded-lg" aria-label={`${brandName} — דף הבית`}>
+          {logo}
         </Link>
 
-        <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 md:flex">
-          {navItems.map((item) => (
-            <Link key={item.path} to={item.path} className={tabClass(location.pathname === item.path)}>
-              {item.label}
-            </Link>
-          ))}
-        </div>
-
-        <div className="hidden items-center gap-1 md:flex">
-          <Link
-            to="/join-as-provider"
-            className="mx-1 rounded-full border border-[hsl(var(--warm-brown))]/25 bg-[hsl(var(--sage))] px-4 py-2 text-sm font-medium text-[hsl(var(--warm-brown))] transition-colors hover:bg-[hsl(var(--warm-brown))] hover:text-[hsl(var(--cream))]"
-          >
-            הצטרפו כספק
-          </Link>
-          <Link to={favoritesLink} className={iconButtonClass} title="מועדפים">
-            <PawPrint className="h-5 w-5" />
-            {totalWishlist > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--button-type-1-bg)] text-xs font-bold text-[var(--button-type-1-text)]">
-                {totalWishlist}
-              </span>
-            )}
-          </Link>
-          <Link to={profileLink} className={iconButtonClass} title="פרופיל">
-            <User className="h-5 w-5" />
-          </Link>
-          <button onClick={() => setIsCartOpen(true)} className={iconButtonClass} aria-label="פתח סל קניות">
-            <ShoppingCart className="h-5 w-5" />
-            {totalItems > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--button-type-1-bg)] text-xs font-bold text-[var(--button-type-1-text)]">
-                {totalItems}
-              </span>
-            )}
-          </button>
-        </div>
-
-        <div className="flex flex-1 items-center justify-center gap-1 md:hidden">
-          <Link to={favoritesLink} className={iconButtonClass} title="מועדפים">
-            <PawPrint className="h-5 w-5" />
-            {totalWishlist > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--button-type-1-bg)] text-xs font-bold text-[var(--button-type-1-text)]">
-                {totalWishlist}
-              </span>
-            )}
-          </Link>
-          <Link to={profileLink} className={iconButtonClass} title="פרופיל">
-            <User className="h-5 w-5" />
-          </Link>
-          <button onClick={() => setIsCartOpen(true)} className={iconButtonClass} aria-label="פתח סל קניות">
-            <ShoppingCart className="h-5 w-5" />
-            {totalItems > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--button-type-1-bg)] text-xs font-bold text-[var(--button-type-1-text)]">
-                {totalItems}
-              </span>
-            )}
-          </button>
-        </div>
-
-        <button
-          className="min-w-[40px] rounded-full p-2 text-foreground transition-colors hover:bg-muted md:hidden"
-          onClick={() => setMobileOpen((open) => !open)}
-          aria-label={mobileOpen ? "סגור תפריט" : "פתח תפריט"}
-        >
-          {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
-      </div>
-
-      {mobileOpen && (
-        <div className="space-y-1 border-t border-border bg-card px-4 py-3 md:hidden">
+        <div className="mx-auto hidden items-center gap-0.5 lg:flex">
           {navItems.map((item) => (
             <Link
               key={item.path}
               to={item.path}
-              onClick={() => setMobileOpen(false)}
-              className={`block ${tabClass(location.pathname === item.path)}`}
+              className={tabClass(location.pathname === item.path)}
+              aria-current={location.pathname === item.path ? "page" : undefined}
             >
               {item.label}
             </Link>
           ))}
+        </div>
+
+        <div className="ms-auto flex items-center gap-1 lg:ms-0">
+          <Link
+            to="/join-as-provider"
+            className="hidden rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground xl:inline-flex"
+          >
+            הצטרפו כספק
+          </Link>
+          <Link to={favoritesLink} className={`${iconButtonClass} hidden sm:inline-flex`} title="מועדפים" aria-label="מועדפים">
+            <PawPrint className="h-5 w-5" />
+            {countBadge(totalWishlist)}
+          </Link>
+          <Link to={profileLink} className={`${iconButtonClass} hidden sm:inline-flex`} title="פרופיל" aria-label="פרופיל">
+            <User className="h-5 w-5" />
+          </Link>
+          <button onClick={() => setIsCartOpen(true)} className={iconButtonClass} aria-label="פתח סל קניות">
+            <ShoppingCart className="h-5 w-5" />
+            {countBadge(totalItems)}
+          </button>
+          {!onMatchFlow && (
+            <Link
+              to={MATCH_PATH}
+              className="ms-1 inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-brown-deep sm:h-11 sm:px-5"
+            >
+              <PawPrint className="h-4 w-4" aria-hidden="true" />
+              <span className="sm:hidden">התאמה לכלב</span>
+              <span className="hidden sm:inline">שאלון התאמה לכלב</span>
+            </Link>
+          )}
+          <button
+            className={`${iconButtonClass} lg:hidden`}
+            onClick={() => setMobileOpen((open) => !open)}
+            aria-label={mobileOpen ? "סגור תפריט" : "פתח תפריט"}
+            aria-expanded={mobileOpen}
+          >
+            {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
+      </div>
+
+      {mobileOpen && (
+        <div className="border-t border-border bg-background px-4 pb-5 pt-3 shadow-soft lg:hidden">
+          <div className="grid gap-1">
+            {navItems.map((item) => (
+              <Link
+                key={item.path}
+                to={item.path}
+                onClick={() => setMobileOpen(false)}
+                className={`flex min-h-11 items-center ${tabClass(location.pathname === item.path)}`}
+                aria-current={location.pathname === item.path ? "page" : undefined}
+              >
+                {item.label}
+              </Link>
+            ))}
+            <Link to={favoritesLink} onClick={() => setMobileOpen(false)} className={`flex min-h-11 items-center gap-2 sm:hidden ${tabClass(false)}`}>
+              <PawPrint className="h-4 w-4" /> מועדפים{totalWishlist > 0 ? ` (${totalWishlist})` : ""}
+            </Link>
+            <Link to={profileLink} onClick={() => setMobileOpen(false)} className={`flex min-h-11 items-center gap-2 sm:hidden ${tabClass(false)}`}>
+              <User className="h-4 w-4" /> פרופיל
+            </Link>
+          </div>
           <Link
             to="/join-as-provider"
             onClick={() => setMobileOpen(false)}
-            className="mt-2 block rounded-full border border-[hsl(var(--warm-brown))]/25 bg-[hsl(var(--sage))] px-4 py-2 text-center text-sm font-medium text-[hsl(var(--warm-brown))]"
+            className="mt-3 flex min-h-11 items-center justify-center rounded-full border border-input bg-card px-4 text-sm font-semibold text-foreground"
           >
-            הצטרפו כספק
+            נותני שירות? הצטרפו ל-PawMate
           </Link>
         </div>
       )}

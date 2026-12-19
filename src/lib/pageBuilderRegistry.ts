@@ -269,6 +269,27 @@ export const homeBuilderRegistry: Record<HomePageSectionType, BuilderBlockDefini
     icon: "megaphone",
     description: "Simple promotional banner with message and link for internal campaigns or partner highlights.",
   },
+  how_it_works: {
+    internalId: "how_it_works",
+    displayName: "איך זה עובד (3 שלבים)",
+    category: "Conversion",
+    icon: "sparkles",
+    description: "Three-step explanation of the matching flow with a CTA to the dog questionnaire.",
+  },
+  categories: {
+    internalId: "categories",
+    displayName: "קטגוריות שירות",
+    category: "Conversion",
+    icon: "dog",
+    description: "Grid of the 8 service categories; each tile opens the questionnaire with that category preselected.",
+  },
+  match_trust: {
+    internalId: "match_trust",
+    displayName: "למה זה מתאים + הסיפור של טל",
+    category: "Community",
+    icon: "heart",
+    description: "Trust block: an example 'why this match' card and a teaser for Tal's story.",
+  },
 };
 
 export const aboutBuilderRegistry: Record<AboutSectionType, BuilderBlockDefinition<AboutSectionType>> = {

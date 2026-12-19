@@ -521,7 +521,7 @@ const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
             type="checkbox"
             checked={profile.mixedOrUnknown ?? false}
             onChange={(e) => update("mixedOrUnknown", e.target.checked)}
-            className="rounded border-input text-accent focus:ring-ring"
+            className="rounded border-input text-leaf-text focus:ring-ring"
           />
           מעורב / לא יודע
         </label>

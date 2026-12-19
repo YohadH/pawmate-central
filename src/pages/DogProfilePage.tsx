@@ -24,7 +24,7 @@ const DogProfilePage = () => {
           <ScrollReveal>
             <div className="text-center mb-10">
               <div className="w-20 h-20 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Dog className="w-10 h-10 text-accent" />
+                <Dog className="w-10 h-10 text-leaf-text" />
               </div>
               <EditableText
                 contentKey="dog_page_title"

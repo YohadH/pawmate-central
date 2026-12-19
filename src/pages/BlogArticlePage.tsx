@@ -31,7 +31,7 @@ const BlogArticlePage = () => {
       <Layout>
         <div className="section-padding container-main text-center">
           <h1 className="font-display font-bold text-2xl text-foreground mb-4">המאמר לא נמצא 🐾</h1>
-          <Link to="/blog" className="text-accent hover:underline font-display">חזרה לבלוג</Link>
+          <Link to="/blog" className="text-leaf-text hover:underline font-display">חזרה לבלוג</Link>
         </div>
       </Layout>
     );
@@ -82,7 +82,7 @@ const BlogArticlePage = () => {
             <article className="space-y-6">
               {article.contentHtml ? (
                 <div
-                  className="prose prose-neutral max-w-none leading-relaxed text-foreground prose-headings:font-display prose-headings:text-foreground prose-p:text-muted-foreground prose-li:text-muted-foreground prose-strong:text-foreground prose-a:text-accent"
+                  className="prose prose-neutral max-w-none leading-relaxed text-foreground prose-headings:font-display prose-headings:text-foreground prose-p:text-muted-foreground prose-li:text-muted-foreground prose-strong:text-foreground prose-a:text-leaf-text"
                   dangerouslySetInnerHTML={{ __html: article.contentHtml }}
                 />
               ) : article.content.map((block, i) => {

@@ -37,7 +37,7 @@ const ProductDetailPage = () => {
       <Layout>
         <div className="section-padding container-main text-center">
           <h1 className="font-display font-bold text-2xl text-foreground mb-4">המוצר לא נמצא 🐾</h1>
-          <Link to="/shop" className="text-accent hover:underline font-display">חזרה לחנות</Link>
+          <Link to="/shop" className="text-leaf-text hover:underline font-display">חזרה לחנות</Link>
         </div>
       </Layout>
     );
@@ -81,7 +81,7 @@ const ProductDetailPage = () => {
               <div className="flex flex-col justify-center">
                 <span className="text-sm font-display font-medium text-muted-foreground mb-2">{product.category}</span>
                 <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-foreground mb-3">{product.title}</h1>
-                <p className="font-display font-bold text-accent text-3xl mb-4">{product.price}</p>
+                <p className="font-display font-bold text-leaf-text text-3xl mb-4">{product.price}</p>
                 <p className="text-muted-foreground leading-relaxed mb-6">{product.longDescription}</p>
 
                 <div className="mb-6">
@@ -89,7 +89,7 @@ const ProductDetailPage = () => {
                   <ul className="space-y-2">
                     {product.features.map((feature, i) => (
                       <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <span className="text-accent">🐾</span> {feature}
+                        <span className="text-leaf-text">🐾</span> {feature}
                       </li>
                     ))}
                   </ul>
@@ -120,7 +120,7 @@ const ProductDetailPage = () => {
                     </div>
                     <div className="flex gap-0.5 mb-3">
                       {Array.from({ length: 5 }).map((_, j) => (
-                        <Star key={j} className={`w-4 h-4 ${j < review.rating ? "text-accent fill-accent" : "text-border"}`} />
+                        <Star key={j} className={`w-4 h-4 ${j < review.rating ? "text-leaf-text fill-accent" : "text-border"}`} />
                       ))}
                     </div>
                     <p className="text-muted-foreground text-sm leading-relaxed flex-1">{review.text}</p>

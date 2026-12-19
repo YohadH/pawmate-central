@@ -134,7 +134,7 @@ const LoginPage = () => {
         <div className="container-main max-w-md">
           <div className="text-center mb-8">
             <div className="w-20 h-20 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-4">
-              <PawPrint className="w-10 h-10 text-accent" />
+              <PawPrint className="w-10 h-10 text-leaf-text" />
             </div>
             <EditableText
               contentKey={mode === "login" ? "login_title" : "signup_title"}

@@ -755,7 +755,7 @@ export function GenericBlocksRenderer({ blocks }: { blocks: GenericBlock[] }) {
             <section key={block.id} className="container-main px-[10px] py-8 sm:px-0" style={sectionStyle}>
               <div className={`border border-border bg-card shadow-sm ${blockRadius} ${blockPadding}`} style={surfaceStyle}>
                 <div className="mb-4 flex items-start gap-3">
-                  <div className="rounded-full bg-accent/10 p-2 text-accent">
+                  <div className="rounded-full bg-accent/10 p-2 text-leaf-text">
                     <PanelTop className="h-4 w-4" />
                   </div>
                   <div>

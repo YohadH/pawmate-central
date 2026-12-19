@@ -399,8 +399,10 @@ export default function HomePageBuilderTab() {
                 <Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} />
                 <Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} />
                 <div className="sm:col-span-2"><Field label="תיאור" value={section.props.description} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ description: value })))} textarea /></div>
-                <Field label="טקסט כפתור" value={section.props.ctaText} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ ctaText: value })))} />
-                <Field label="קישור כפתור" value={section.props.ctaLink} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ ctaLink: value })))} dir="ltr" />
+                <div className="sm:col-span-2"><Field label="כותרת ראשית (H1)" value={section.props.headline} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ headline: value })))} /></div>
+                <div className="sm:col-span-2"><Field label="טקסט כפתור ראשי (פותח את שאלון ההתאמה)" value={section.props.matchCtaText} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ matchCtaText: value })))} /></div>
+                <Field label="טקסט קישור משני" value={section.props.ctaText} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ ctaText: value })))} />
+                <Field label="קישור משני" value={section.props.ctaLink} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ ctaLink: value })))} dir="ltr" />
                 <div className="sm:col-span-2"><ImageUploadField label="תמונת רקע" value={section.props.imageUrl} folder="page-builder/home" onChange={(imageUrl) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ imageUrl })))} /></div>
               </>
             )}
@@ -447,6 +449,36 @@ export default function HomePageBuilderTab() {
               <>
                 <div className="sm:col-span-2"><Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} /></div>
                 <div className="sm:col-span-2"><Field label="תיאור" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} textarea /></div>
+              </>
+            )}
+            {section.type === "how_it_works" && (
+              <>
+                <Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} />
+                <Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} />
+                {section.props.steps.map((step, stepIndex) => (
+                  <div key={`${section.id}-step-${stepIndex}`} className="sm:col-span-2 grid gap-3 rounded-lg border border-border bg-background p-3 sm:grid-cols-2">
+                    <Field label={`שלב ${stepIndex + 1} — כותרת`} value={step.title} onChange={(value) => setHomeSections((current) => current.map((item) => item.id !== section.id || item.type !== "how_it_works" ? item : { ...item, props: { ...item.props, steps: item.props.steps.map((s, i) => i === stepIndex ? { ...s, title: value } : s) } }))} />
+                    <Field label={`שלב ${stepIndex + 1} — טקסט`} value={step.text} onChange={(value) => setHomeSections((current) => current.map((item) => item.id !== section.id || item.type !== "how_it_works" ? item : { ...item, props: { ...item.props, steps: item.props.steps.map((s, i) => i === stepIndex ? { ...s, text: value } : s) } }))} />
+                  </div>
+                ))}
+                <Field label="טקסט כפתור" value={section.props.buttonText} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ buttonText: value })))} />
+              </>
+            )}
+            {section.type === "categories" && (
+              <>
+                <Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} />
+                <Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} />
+              </>
+            )}
+            {section.type === "match_trust" && (
+              <>
+                <Field label="כותרת" value={section.props.title} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ title: value })))} />
+                <Field label="תת כותרת" value={section.props.subtitle} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ subtitle: value })))} />
+                <div className="sm:col-span-2"><Field label="כותרת הסיפור" value={section.props.storyTitle} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ storyTitle: value })))} /></div>
+                <div className="sm:col-span-2"><Field label="טקסט הסיפור" value={section.props.storyText} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ storyText: value })))} textarea /></div>
+                <Field label="טקסט קישור" value={section.props.storyLinkText} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ storyLinkText: value })))} />
+                <Field label="כתובת קישור" value={section.props.storyLinkHref} onChange={(value) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ storyLinkHref: value })))} dir="ltr" />
+                <div className="sm:col-span-2"><ImageUploadField label="תמונה לסיפור (אופציונלי)" value={section.props.storyImageUrl} folder="page-builder/home" onChange={(storyImageUrl) => setHomeSections((current) => patchSectionProps(current, section.id, () => ({ storyImageUrl })))} /></div>
               </>
             )}
             {section.type === "ad" && (

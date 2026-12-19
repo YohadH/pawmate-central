@@ -146,12 +146,12 @@ const ProviderLeadsPage = () => {
             <div className="space-y-6">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="rounded-2xl border border-border bg-card p-5">
-                  <CalendarDays className="mb-2 h-5 w-5 text-accent" />
+                  <CalendarDays className="mb-2 h-5 w-5 text-leaf-text" />
                   <p className="text-xs text-muted-foreground">לידים החודש</p>
                   <p className="mt-1 font-display text-2xl font-bold text-foreground">{thisMonth}</p>
                 </div>
                 <div className="rounded-2xl border border-border bg-card p-5">
-                  <Wallet className="mb-2 h-5 w-5 text-accent" />
+                  <Wallet className="mb-2 h-5 w-5 text-leaf-text" />
                   <p className="text-xs text-muted-foreground">יתרה</p>
                   <p className={`mt-1 font-display text-2xl font-bold ${balance < 0 ? "text-red-700" : "text-foreground"}`}>
                     ₪{balance}
