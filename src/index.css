@@ -1,4 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800&family=Heebo:wght@300;400;500;700&display=swap');
+/* PAW-DESIGN-1 — brand tokens. Palette: brown, beige, light green, black. No pink.
+   Poppins carries Latin glyphs (wordmark, numbers); Hebrew falls through to Rubik
+   (display) / Heebo (body). See docs/design/redesign-2026-12.md. */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Rubik:wght@400;500;600;700;800&family=Heebo:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,60 +9,77 @@
 
 @layer base {
   :root {
-    --background: 39 38% 95%;
-    --foreground: 28 24% 18%;
+    /* Surfaces */
+    --background: 38.6 50% 94.5%;      /* #F8F3EA cream */
+    --foreground: 25 21.4% 11%;        /* #221B16 ink */
 
-    --card: 39 40% 98%;
-    --card-foreground: 28 24% 18%;
+    --card: 42.9 100% 98.6%;           /* #FFFDF8 */
+    --card-foreground: 25 21.4% 11%;
 
-    --popover: 39 40% 98%;
-    --popover-foreground: 28 24% 18%;
+    --popover: 42.9 100% 98.6%;
+    --popover-foreground: 25 21.4% 11%;
 
-    --primary: 31 31% 42%;
-    --primary-foreground: 39 45% 97%;
+    /* Brand brown — primary actions */
+    --primary: 27.2 41% 30.6%;         /* #6E4B2E */
+    --primary-foreground: 38.2 100% 97.8%; /* #FFFBF4 */
 
-    --secondary: 39 30% 89%;
-    --secondary-foreground: 28 24% 18%;
+    /* Sand — secondary surfaces */
+    --secondary: 37.8 45.8% 88.4%;     /* #EFE5D4 */
+    --secondary-foreground: 25 21.4% 11%;
 
-    --muted: 39 28% 90%;
-    --muted-foreground: 28 12% 38%;
+    --muted: 37.1 44.7% 90.8%;         /* #F2EADD */
+    --muted-foreground: 30 14.6% 34.9%; /* #66594C */
 
-    --accent: 35 76% 69%;
-    --accent-foreground: 28 24% 18%;
+    /* Light green — fit / positive signals */
+    --accent: 92.1 41.2% 86.7%;        /* #DCEBCF */
+    --accent-foreground: 101.3 43.6% 21.6%; /* #2E4F1F */
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 3.2 71.3% 41%;      /* #B3261E */
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 34 25% 79%;
-    --input: 39 28% 87%;
-    --ring: 31 31% 42%;
+    --border: 36.8 37.3% 83.7%;        /* #E5D9C6 */
+    --input: 36.5 20.5% 48.8%;         /* #968263 — 3.6:1 on card (WCAG 1.4.11) */
+    --ring: 114.2 38.2% 26.7%;         /* #2F5E2A */
 
-    --radius: 0.75rem;
+    --radius: 1rem;
 
-    --sidebar-background: 39 38% 95%;
-    --sidebar-foreground: 28 24% 18%;
-    --sidebar-primary: 31 31% 42%;
-    --sidebar-primary-foreground: 39 45% 97%;
-    --sidebar-accent: 35 76% 69%;
-    --sidebar-accent-foreground: 28 24% 18%;
-    --sidebar-border: 34 25% 79%;
-    --sidebar-ring: 31 31% 42%;
+    /* Brand extras */
+    --leaf: 93.7 41.4% 38.8%;          /* #5E8C3A — paw mark, icons */
+    --leaf-deep: 114.2 38.2% 26.7%;    /* #2F5E2A — contact/WhatsApp buttons */
+    --leaf-soft: 90 42.9% 91.8%;       /* #EAF3E1 */
+    --leaf-text: 100.6 43.6% 29.2%;    /* #3F6B2A — green text on light */
+    --warning: 41.8 89.2% 92.7%;       /* #FDF3DC */
+    --warning-foreground: 37.6 100% 21%; /* #6B4300 */
+    --warning-border: 41.4 71.2% 79.6%; /* #F0D9A6 */
+    --brown-deep: 26.7 42.9% 24.7%;    /* #5A3C24 — hover */
 
-    --cta: 31 31% 42%;
-    --cta-foreground: 39 45% 97%;
-    --warm-brown: 31 31% 42%;
-    --sage: 39 28% 90%;
-    --cream: 39 45% 96%;
+    --shadow-soft: 0 1px 2px rgb(34 27 22 / 0.05), 0 8px 24px -12px rgb(34 27 22 / 0.18);
+    --shadow-lift: 0 2px 4px rgb(34 27 22 / 0.06), 0 18px 40px -18px rgb(34 27 22 / 0.28);
+
+    --sidebar-background: 38.6 50% 94.5%;
+    --sidebar-foreground: 25 21.4% 11%;
+    --sidebar-primary: 27.2 41% 30.6%;
+    --sidebar-primary-foreground: 38.2 100% 97.8%;
+    --sidebar-accent: 92.1 41.2% 86.7%;
+    --sidebar-accent-foreground: 101.3 43.6% 21.6%;
+    --sidebar-border: 36.8 37.3% 83.7%;
+    --sidebar-ring: 114.2 38.2% 26.7%;
+
+    --cta: 27.2 41% 30.6%;
+    --cta-foreground: 38.2 100% 97.8%;
+    --warm-brown: 27.2 41% 30.6%;
+    --sage: 90 42.9% 91.8%;
+    --cream: 38.6 50% 94.5%;
 
     --button-type-1-bg: hsl(var(--primary));
     --button-type-1-text: hsl(var(--primary-foreground));
     --button-type-1-border: hsl(var(--primary));
-    --button-type-1-hover: color-mix(in srgb, hsl(var(--primary)) 88%, black);
+    --button-type-1-hover: hsl(var(--brown-deep));
 
-    --button-type-2-bg: hsl(var(--background));
+    --button-type-2-bg: hsl(var(--card));
     --button-type-2-text: hsl(var(--foreground));
-    --button-type-2-border: hsl(var(--border));
-    --button-type-2-hover: color-mix(in srgb, hsl(var(--background)) 80%, hsl(var(--muted)));
+    --button-type-2-border: hsl(var(--input));
+    --button-type-2-hover: hsl(var(--secondary));
 
     --button-type-3-bg: hsl(var(--muted));
     --button-type-3-text: hsl(var(--foreground));
@@ -105,9 +125,33 @@
 
   body {
     @apply bg-background text-foreground font-body antialiased;
-    background-image: linear-gradient(180deg, hsl(var(--background)), color-mix(in srgb, hsl(var(--background)) 88%, hsl(var(--card))) 100%);
     min-height: 100vh;
     direction: rtl;
+    font-feature-settings: "kern";
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Visible, consistent keyboard focus everywhere (WCAG 2.4.7). */
+  :focus-visible {
+    outline: 3px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   input, textarea, select {
@@ -130,7 +174,29 @@
   }
 
   .surface-card {
-    @apply rounded-2xl border border-border bg-card shadow-sm;
+    @apply rounded-3xl border border-border bg-card shadow-soft;
+  }
+
+  /* Small uppercase-feel label above headings (Hebrew has no case: weight + tracking). */
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-sm font-semibold text-leaf-text;
+  }
+
+  /* Section heading pair */
+  .section-title {
+    @apply font-display text-[1.75rem] font-bold leading-[1.2] text-foreground sm:text-4xl;
+  }
+
+  .section-lead {
+    @apply mt-3 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8;
+  }
+
+  /* Paw-trail divider used between home sections. */
+  .paw-trail {
+    height: 18px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='18' viewBox='0 0 56 18'%3E%3Cg fill='%235E8C3A' fill-opacity='.35'%3E%3Cellipse cx='9' cy='11' rx='3.2' ry='3.6'/%3E%3Ccircle cx='5' cy='5.5' r='1.5'/%3E%3Ccircle cx='9' cy='4' r='1.5'/%3E%3Ccircle cx='13' cy='5.5' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-position: center;
   }
 
   .surface-muted {

@@ -23,16 +23,16 @@ const ServiceCard = ({ name, profession, location, phone, whatsapp, description 
       <p className="text-muted-foreground text-sm leading-relaxed mb-4">{description}</p>
       <div className="space-y-2 text-sm text-muted-foreground">
         <div className="flex items-center gap-2">
-          <MapPin className="w-4 h-4 text-accent" />
+          <MapPin className="w-4 h-4 text-leaf-text" />
           <span>{location}</span>
         </div>
         <div className="flex items-center gap-2">
-          <Phone className="w-4 h-4 text-accent" />
+          <Phone className="w-4 h-4 text-leaf-text" />
           <a href={`tel:${phone}`} className="hover:text-foreground transition-colors">{phone}</a>
         </div>
         {whatsapp && (
           <div className="flex items-center gap-2">
-            <MessageCircle className="w-4 h-4 text-accent" />
+            <MessageCircle className="w-4 h-4 text-leaf-text" />
             <a
               href={`https://wa.me/${whatsapp}`}
               target="_blank"

@@ -1,23 +1,11 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useId, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import {
-  Dog,
-  GraduationCap,
-  Home,
-  Stethoscope,
-  Trophy,
-  Scissors,
-  Award,
-  Footprints,
-  HousePlus,
-  ChevronRight,
-  ChevronLeft,
-  PawPrint,
-} from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, PawPrint } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { addDogProfile, type DogProfile } from "@/lib/marketplaceData";
 import { deriveAnswerFields } from "@/lib/matchEngine";
+import { isServiceCategorySlug, serviceCategoryCards } from "@/lib/serviceCategoryCards";
 
 // ───────────────────────────────────────────────
 // Option dictionaries (Hebrew labels)
@@ -93,23 +81,8 @@ const mainProblemOptions: { value: MainProblemKey; label: string }[] = [
 // Step 2 — Categories
 // ───────────────────────────────────────────────
 
-interface CategoryCard {
-  slug: string;
-  name: string;
-  icon: typeof Dog;
-  description: string;
-}
-
-const categoryCards: CategoryCard[] = [
-  { slug: "training", name: "אילוף וחינוך", icon: GraduationCap, description: "מאלפים מקצועיים, פתרון בעיות התנהגות" },
-  { slug: "boarding", name: "פנסיון ובית יום", icon: Home, description: "אירוח יומי ולילי, פנסיון ביתי" },
-  { slug: "health-rehab", name: "בריאות ושיקום", icon: Stethoscope, description: "וטרינריה, פיזיותרפיה, שיקום" },
-  { slug: "sport", name: "ספורט ופעילות", icon: Trophy, description: "אג׳יליטי, ריצה, פעילות גופנית" },
-  { slug: "grooming", name: "טיפוח ויופי", icon: Scissors, description: "תספורת, רחצה, ציפורניים" },
-  { slug: "exhibitions", name: "תחרויות ותצוגות", icon: Award, description: "תחרויות גזע, תצוגות, ביקורת" },
-  { slug: "walker", name: "טיולון", icon: Footprints, description: "טיולים יומיים, ליווי לפעילות" },
-  { slug: "pet-sitter", name: "מטפל ביתי (פט סיטר)", icon: HousePlus, description: "טיפול בבית הכלב, ביקורי בית" },
-];
+// Shared with the home page category grid (src/lib/serviceCategoryCards.ts).
+const categoryCards = serviceCategoryCards;
 
 // ───────────────────────────────────────────────
 // Step 3 — Needs / issues
@@ -182,8 +155,8 @@ interface ProviderAnswers {
 // ───────────────────────────────────────────────
 
 const inputCls =
-  "w-full rounded-lg border border-input bg-background p-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring transition-shadow";
-const labelCls = "block text-sm font-display font-medium text-foreground mb-2";
+  "h-12 w-full rounded-xl border border-input bg-card px-4 text-base text-foreground placeholder:text-muted-foreground/80 outline-none transition-shadow focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40";
+const labelCls = "mb-2 block font-display text-[15px] font-semibold text-foreground";
 
 interface ChipProps {
   active: boolean;
@@ -195,24 +168,40 @@ const Chip = ({ active, onClick, children, size = "default" }: ChipProps) => (
   <button
     type="button"
     onClick={onClick}
-    className={`rounded-full font-medium transition-all border ${
-      size === "lg" ? "px-4 py-2 text-sm" : "px-3 py-1.5 text-xs"
+    aria-pressed={active}
+    className={`inline-flex items-center gap-1.5 rounded-full border font-medium transition-colors ${
+      size === "lg" ? "min-h-11 px-4 py-2 text-[15px]" : "min-h-9 px-3 py-1.5 text-sm"
     } ${
       active
-        ? "bg-accent text-accent-foreground border-accent shadow-sm"
-        : "bg-muted text-muted-foreground border-transparent hover:bg-secondary/50 hover:border-border"
+        ? "border-leaf-deep bg-accent text-accent-foreground"
+        : "border-border bg-card text-foreground hover:border-input hover:bg-secondary/60"
     }`}
   >
+    {active && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
     {children}
   </button>
 );
+
+/** A labelled group of chips — the label names the group for screen readers. */
+const ChipGroup = ({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) => {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id}>
+      <p id={id} className={labelCls}>
+        {label}
+        {hint && <span className="ms-1.5 text-sm font-normal text-muted-foreground">{hint}</span>}
+      </p>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+};
 
 interface YesNoToggleProps {
   value: YesNo | undefined;
   onChange: (v: YesNo) => void;
 }
 const YesNoToggle = ({ value, onChange }: YesNoToggleProps) => (
-  <div className="flex gap-2">
+  <div className="flex shrink-0 gap-2">
     <Chip active={value === "yes"} onClick={() => onChange("yes")} size="lg">
       כן
     </Chip>
@@ -227,12 +216,17 @@ interface YesNoFieldProps {
   value: YesNo | undefined;
   onChange: (v: YesNo) => void;
 }
-const YesNoField = ({ label, value, onChange }: YesNoFieldProps) => (
-  <div className="flex items-center justify-between gap-4 py-3 border-b border-border/60 last:border-b-0">
-    <span className="text-sm font-medium text-foreground">{label}</span>
-    <YesNoToggle value={value} onChange={onChange} />
-  </div>
-);
+const YesNoField = ({ label, value, onChange }: YesNoFieldProps) => {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className="flex items-center justify-between gap-4 py-3.5">
+      <span id={id} className="text-[15px] font-medium text-foreground">{label}</span>
+      <YesNoToggle value={value} onChange={onChange} />
+    </div>
+  );
+};
+
+const stepLabels = ["הכלב שלך", "סוג השירות", "מה הכי חשוב", "פרטים אחרונים"] as const;
 
 // ───────────────────────────────────────────────
 // Main wizard
@@ -242,7 +236,9 @@ const TOTAL_STEPS = 4;
 
 const MatchingWizard = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const topRef = useRef<HTMLDivElement>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Step 1 — profile draft
@@ -259,7 +255,22 @@ const MatchingWizard = () => {
   });
 
   // Step 2 — chosen category
-  const [categorySlug, setCategorySlug] = useState<string | null>(null);
+  // PAW-DESIGN-1: a home-page category tile links here with ?category=<slug>; it only
+  // preselects step 2 (the owner can still change it).
+  const [categorySlug, setCategorySlug] = useState<string | null>(() => {
+    const fromUrl = searchParams.get("category");
+    return isServiceCategorySlug(fromUrl) ? fromUrl : null;
+  });
+
+  // Bring the step heading into view when the step changes (long steps on mobile).
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    topRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [step]);
 
   // Step 3 — needs
   const [needs, setNeeds] = useState<string[]>([]);
@@ -385,30 +396,44 @@ const MatchingWizard = () => {
   // RENDER
   // ───────────────────────────────────────────
   return (
-    <div className="w-full max-w-3xl mx-auto">
+    <div ref={topRef} className="mx-auto w-full max-w-3xl scroll-mt-24">
       {/* Progress */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-sm font-display font-medium text-warm-brown">
+      <div className="mb-6">
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+          <span className="font-display text-sm font-semibold text-foreground">
             שלב {step} מתוך {TOTAL_STEPS}
           </span>
-          <span className="text-xs text-muted-foreground">
-            {step === 1 && "הכלב שלך"}
-            {step === 2 && "סוג השירות"}
-            {step === 3 && "מה הכי חשוב"}
-            {step === 4 && "כמה פרטים אחרונים"}
-          </span>
+          <span className="text-sm text-muted-foreground">{stepLabels[step - 1]}</span>
         </div>
-        <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-          <div
-            className="h-full bg-gradient-to-l from-accent via-warm-brown to-warm-brown transition-all duration-500 ease-out rounded-full"
-            style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
-          />
-        </div>
+        <ol
+          className="grid grid-cols-4 gap-1.5"
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={TOTAL_STEPS}
+          aria-valuenow={step}
+          aria-valuetext={`שלב ${step} מתוך ${TOTAL_STEPS}: ${stepLabels[step - 1]}`}
+        >
+          {stepLabels.map((label, index) => (
+            <li key={label} className="min-w-0">
+              <span
+                className={`block h-2 rounded-full transition-colors duration-300 ${
+                  index + 1 <= step ? "bg-primary" : "bg-secondary"
+                }`}
+              />
+              <span
+                className={`mt-2 hidden truncate text-xs sm:block ${
+                  index + 1 === step ? "font-semibold text-foreground" : "text-muted-foreground"
+                }`}
+              >
+                {label}
+              </span>
+            </li>
+          ))}
+        </ol>
       </div>
 
       {/* Card */}
-      <div className="bg-card rounded-2xl border border-border shadow-sm p-6 sm:p-8">
+      <div className="surface-card p-5 sm:p-8">
         {step === 1 && (
           <Step1
             profile={profile}
@@ -431,36 +456,40 @@ const MatchingWizard = () => {
         )}
       </div>
 
-      {/* Nav */}
-      <div className="mt-6 flex items-center justify-between gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={goBack}
-          disabled={step === 1}
-          className="min-w-[110px]"
-        >
-          <ChevronRight className="w-4 h-4" />
-          חזרה
-        </Button>
-
-        {step < TOTAL_STEPS ? (
-          <Button type="button" variant="cta" onClick={goNext} className="min-w-[140px]">
-            המשך
-            <ChevronLeft className="w-4 h-4" />
-          </Button>
-        ) : (
+      {/* Nav — sticks to the bottom of the screen on mobile so "continue" is always in reach */}
+      <div className="sticky bottom-0 z-20 -mx-4 mt-5 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
+        <div className="flex items-center justify-between gap-3">
           <Button
             type="button"
-            variant="cta"
-            onClick={handleSubmit}
-            disabled={submitting}
-            className="min-w-[180px]"
+            variant="outline"
+            size="lg"
+            onClick={goBack}
+            disabled={step === 1}
+            className="px-5"
           >
-            <PawPrint className="w-4 h-4" />
-            {submitting ? "שומר..." : "מצא לי ספק!"}
+            <ChevronRight className="h-4 w-4" />
+            חזרה
           </Button>
-        )}
+
+          {step < TOTAL_STEPS ? (
+            <Button type="button" variant="cta" size="lg" onClick={goNext} className="min-w-[150px] flex-1 sm:flex-none">
+              המשך
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="cta"
+              size="lg"
+              onClick={handleSubmit}
+              disabled={submitting}
+              className="min-w-[180px] flex-1 sm:flex-none"
+            >
+              <PawPrint className="h-4 w-4" />
+              {submitting ? "שומר..." : "הראו לי התאמות"}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -480,19 +509,20 @@ interface Step1Props {
 }
 
 const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
-  <div className="space-y-6">
+  <div className="space-y-7">
     <header>
-      <h2 className="font-display font-bold text-2xl text-warm-brown mb-1">קודם כל — ספרו לנו על הכלב</h2>
-      <p className="text-sm text-muted-foreground">
+      <h2 className="mb-1.5 font-display text-2xl font-bold text-foreground sm:text-[1.7rem]">קודם כל — ספרו לנו על הכלב</h2>
+      <p className="text-base leading-7 text-muted-foreground">
         כמה פרטים בסיסיים שיעזרו לנו למצוא את הספק המתאים בדיוק לכלב שלכם
       </p>
     </header>
 
     {/* Basics */}
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
       <div>
-        <label className={labelCls}>שם הכלב *</label>
+        <label htmlFor="wiz-dog-name" className={labelCls}>שם הכלב *</label>
         <input
+          id="wiz-dog-name"
           value={profile.dogName ?? ""}
           onChange={(e) => update("dogName", e.target.value)}
           className={inputCls}
@@ -500,8 +530,9 @@ const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
         />
       </div>
       <div>
-        <label className={labelCls}>עיר</label>
+        <label htmlFor="wiz-city" className={labelCls}>עיר</label>
         <input
+          id="wiz-city"
           value={profile.city ?? ""}
           onChange={(e) => update("city", e.target.value)}
           className={inputCls}
@@ -509,26 +540,28 @@ const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
         />
       </div>
       <div>
-        <label className={labelCls}>גזע</label>
+        <label htmlFor="wiz-breed" className={labelCls}>גזע</label>
         <input
+          id="wiz-breed"
           value={profile.breed ?? ""}
           onChange={(e) => update("breed", e.target.value)}
           className={inputCls}
           placeholder="למשל: גולדן רטריבר"
         />
-        <label className="mt-2 flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+        <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-muted-foreground">
           <input
             type="checkbox"
             checked={profile.mixedOrUnknown ?? false}
             onChange={(e) => update("mixedOrUnknown", e.target.checked)}
-            className="rounded border-input text-accent focus:ring-ring"
+            className="h-5 w-5 rounded border-input accent-[hsl(var(--leaf-deep))]"
           />
           מעורב / לא יודע
         </label>
       </div>
       <div>
-        <label className={labelCls}>גיל</label>
+        <label htmlFor="wiz-age" className={labelCls}>גיל</label>
         <input
+          id="wiz-age"
           value={profile.age ?? ""}
           onChange={(e) => update("age", e.target.value)}
           className={inputCls}
@@ -536,8 +569,9 @@ const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
         />
       </div>
       <div>
-        <label className={labelCls}>משקל (ק״ג) — אופציונלי</label>
+        <label htmlFor="wiz-weight" className={labelCls}>משקל (ק״ג) — אופציונלי</label>
         <input
+          id="wiz-weight"
           type="number"
           min={0}
           value={profile.weight ?? ""}
@@ -551,9 +585,9 @@ const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
     </div>
 
     {/* Size */}
-    <div>
-      <label className={labelCls}>גודל *</label>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+    <div role="group" aria-labelledby="wiz-size-label">
+      <p id="wiz-size-label" className={labelCls}>גודל *</p>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {sizeOptions.map((opt) => {
           const active = profile.size === opt.value;
           return (
@@ -561,14 +595,15 @@ const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
               key={opt.value}
               type="button"
               onClick={() => update("size", opt.value)}
-              className={`rounded-xl border p-3 text-center transition-all ${
+              aria-pressed={active}
+              className={`min-h-[4.25rem] rounded-2xl border-2 p-3 text-center transition-colors ${
                 active
-                  ? "border-accent bg-accent/15 shadow-sm"
-                  : "border-border bg-background hover:border-accent/60"
+                  ? "border-leaf-deep bg-accent"
+                  : "border-border bg-card hover:border-input"
               }`}
             >
-              <div className="font-display font-semibold text-sm text-foreground">{opt.label}</div>
-              <div className="text-xs text-muted-foreground mt-0.5">{opt.hint}</div>
+              <div className={`font-display text-base font-semibold ${active ? "text-accent-foreground" : "text-foreground"}`}>{opt.label}</div>
+              <div className={`mt-0.5 text-sm ${active ? "text-accent-foreground" : "text-muted-foreground"}`}>{opt.hint}</div>
             </button>
           );
         })}
@@ -576,9 +611,7 @@ const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
     </div>
 
     {/* Energy */}
-    <div>
-      <label className={labelCls}>רמת אנרגיה</label>
-      <div className="flex flex-wrap gap-2">
+    <ChipGroup label="רמת אנרגיה">
         {energyOptions.map((opt) => (
           <Chip
             key={opt.value}
@@ -589,13 +622,10 @@ const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
             {opt.label}
           </Chip>
         ))}
-      </div>
-    </div>
+    </ChipGroup>
 
     {/* Sleep place */}
-    <div>
-      <label className={labelCls}>איפה הכלב ישן?</label>
-      <div className="flex flex-wrap gap-2">
+    <ChipGroup label="איפה הכלב ישן?">
         {sleepOptions.map((opt) => (
           <Chip
             key={opt.value}
@@ -606,13 +636,10 @@ const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
             {opt.label}
           </Chip>
         ))}
-      </div>
-    </div>
+    </ChipGroup>
 
     {/* Stranger behavior */}
-    <div>
-      <label className={labelCls}>איך הוא מגיב לזרים? (אפשר לבחור כמה)</label>
-      <div className="flex flex-wrap gap-2">
+    <ChipGroup label="איך הוא מגיב לזרים?" hint="אפשר לבחור כמה">
         {strangerOptions.map((opt) => (
           <Chip
             key={opt.value}
@@ -623,13 +650,10 @@ const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
             {opt.label}
           </Chip>
         ))}
-      </div>
-    </div>
+    </ChipGroup>
 
     {/* Dog behavior */}
-    <div>
-      <label className={labelCls}>איך הוא מתנהג עם כלבים אחרים? (אפשר לבחור כמה)</label>
-      <div className="flex flex-wrap gap-2">
+    <ChipGroup label="איך הוא מתנהג עם כלבים אחרים?" hint="אפשר לבחור כמה">
         {dogBehaviorOptions.map((opt) => (
           <Chip
             key={opt.value}
@@ -640,13 +664,10 @@ const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
             {opt.label}
           </Chip>
         ))}
-      </div>
-    </div>
+    </ChipGroup>
 
     {/* Sensitivities */}
-    <div>
-      <label className={labelCls}>יש לו רגישויות? (אפשר לבחור כמה)</label>
-      <div className="flex flex-wrap gap-2">
+    <ChipGroup label="יש לו רגישויות?" hint="אפשר לבחור כמה">
         {sensitivityOptions.map((opt) => (
           <Chip
             key={opt.value}
@@ -657,13 +678,10 @@ const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
             {opt.label}
           </Chip>
         ))}
-      </div>
-    </div>
+    </ChipGroup>
 
     {/* Main problem */}
-    <div>
-      <label className={labelCls}>אם תצטרכו לבחור — מה הבעיה העיקרית?</label>
-      <div className="flex flex-wrap gap-2">
+    <ChipGroup label="אם תצטרכו לבחור — מה הבעיה העיקרית?">
         {mainProblemOptions.map((opt) => (
           <Chip
             key={opt.value}
@@ -679,8 +697,7 @@ const Step1 = ({ profile, update, toggleInArray }: Step1Props) => (
             {opt.label}
           </Chip>
         ))}
-      </div>
-    </div>
+    </ChipGroup>
   </div>
 );
 
@@ -694,13 +711,13 @@ interface Step2Props {
 }
 
 const Step2 = ({ categorySlug, onPick }: Step2Props) => (
-  <div className="space-y-6">
+  <div className="space-y-7">
     <header>
-      <h2 className="font-display font-bold text-2xl text-warm-brown mb-1">איזה שירות אתם מחפשים?</h2>
-      <p className="text-sm text-muted-foreground">בחרו את הקטגוריה שמתאימה לצורך הנוכחי שלכם</p>
+      <h2 className="mb-1.5 font-display text-2xl font-bold text-foreground sm:text-[1.7rem]">איזה שירות אתם מחפשים?</h2>
+      <p className="text-base leading-7 text-muted-foreground">בחרו את הקטגוריה שמתאימה לצורך הנוכחי שלכם</p>
     </header>
 
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
       {categoryCards.map((cat) => {
         const active = categorySlug === cat.slug;
         const Icon = cat.icon;
@@ -709,25 +726,27 @@ const Step2 = ({ categorySlug, onPick }: Step2Props) => (
             key={cat.slug}
             type="button"
             onClick={() => onPick(cat.slug)}
-            className={`text-right rounded-2xl border-2 p-4 transition-all flex items-start gap-3 ${
+            aria-pressed={active}
+            className={`flex min-h-[4.5rem] items-center gap-3 rounded-2xl border-2 p-3.5 text-right transition-colors ${
               active
-                ? "border-warm-brown bg-accent/10 shadow-md"
-                : "border-border bg-background hover:border-accent hover:shadow-sm"
+                ? "border-leaf-deep bg-accent"
+                : "border-border bg-card hover:border-input"
             }`}
           >
             <div
-              className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                active ? "bg-warm-brown text-primary-foreground" : "bg-accent/20 text-warm-brown"
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                active ? "bg-leaf-deep text-white" : "bg-leaf-soft text-leaf-text"
               }`}
             >
-              <Icon className="w-5 h-5" />
+              <Icon className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="font-display font-semibold text-foreground">{cat.name}</div>
-              <div className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+            <div className="min-w-0 flex-1">
+              <div className={`font-display text-base font-semibold ${active ? "text-accent-foreground" : "text-foreground"}`}>{cat.name}</div>
+              <div className={`mt-0.5 text-sm leading-snug ${active ? "text-accent-foreground" : "text-muted-foreground"}`}>
                 {cat.description}
               </div>
             </div>
+            {active && <Check className="h-5 w-5 shrink-0 text-accent-foreground" aria-hidden="true" />}
           </button>
         );
       })}
@@ -745,15 +764,15 @@ interface Step3Props {
 }
 
 const Step3 = ({ needs, onToggle }: Step3Props) => (
-  <div className="space-y-6">
+  <div className="space-y-7">
     <header>
-      <h2 className="font-display font-bold text-2xl text-warm-brown mb-1">מה הכי חשוב לך כרגע?</h2>
-      <p className="text-sm text-muted-foreground">
+      <h2 className="mb-1.5 font-display text-2xl font-bold text-foreground sm:text-[1.7rem]">מה הכי חשוב לך כרגע?</h2>
+      <p className="text-base leading-7 text-muted-foreground">
         בחרו את כל מה שרלוונטי — נשתמש בזה כדי לדרג את הספקים בשבילכם
       </p>
     </header>
 
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2" role="group" aria-label="צרכים">
       {needOptions.map((opt) => (
         <Chip key={opt.value} active={needs.includes(opt.value)} onClick={() => onToggle(opt.value)} size="lg">
           {opt.label}
@@ -762,7 +781,7 @@ const Step3 = ({ needs, onToggle }: Step3Props) => (
     </div>
 
     {needs.length === 0 && (
-      <p className="text-xs text-muted-foreground italic">
+      <p className="rounded-xl bg-secondary/60 px-4 py-3 text-sm text-muted-foreground">
         אפשר גם להמשיך בלי לבחור — אנחנו נדרג לפי שאר הפרטים
       </p>
     )}
@@ -785,11 +804,11 @@ const Step4 = ({ categorySlug, answers, updateAnswer }: Step4Props) => {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="font-display font-bold text-2xl text-warm-brown mb-1">כמה פרטים אחרונים</h2>
-        <p className="text-sm text-muted-foreground">שאלות ספציפיות ל{categoryName}</p>
+        <h2 className="mb-1.5 font-display text-2xl font-bold text-foreground sm:text-[1.7rem]">כמה פרטים אחרונים</h2>
+        <p className="text-base leading-7 text-muted-foreground">שאלות ספציפיות ל{categoryName}</p>
       </header>
 
-      <div className="rounded-xl border border-border bg-background/60 px-4 py-2 divide-y divide-border/60">
+      <div className="divide-y divide-border rounded-2xl border border-border bg-background/60 px-4 py-1 sm:px-5">
         {categorySlug === "boarding" && (
           <>
             <YesNoField
@@ -843,11 +862,12 @@ const Step4 = ({ categorySlug, answers, updateAnswer }: Step4Props) => {
               onChange={(v) => updateAnswer("animalConflict", v)}
             />
             <div className="py-3">
-              <label className={labelCls}>מה המטרה העיקרית של האילוף?</label>
+              <label htmlFor="wiz-training-goal" className={labelCls}>מה המטרה העיקרית של האילוף?</label>
               <textarea
+                id="wiz-training-goal"
                 value={answers.trainingGoal ?? ""}
                 onChange={(e) => updateAnswer("trainingGoal", e.target.value)}
-                className={`${inputCls} min-h-[80px]`}
+                className={`${inputCls} h-auto min-h-[96px] py-3`}
                 placeholder="למשל: סוציאליזציה, פתרון משיכה ברצועה, פיקוד יסודי..."
               />
             </div>
@@ -882,7 +902,7 @@ const Step4 = ({ categorySlug, answers, updateAnswer }: Step4Props) => {
               onChange={(v) => updateAnswer("reactiveToVehicles", v)}
             />
             <div className="py-3">
-              <label className={labelCls}>אורך טיול מועדף</label>
+              <p className={labelCls}>אורך טיול מועדף</p>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
@@ -913,8 +933,9 @@ const Step4 = ({ categorySlug, answers, updateAnswer }: Step4Props) => {
               onChange={(v) => updateAnswer("allowsTouch", v)}
             />
             <div className="py-3">
-              <label className={labelCls}>אזורים רגישים? (אופציונלי)</label>
+              <label htmlFor="wiz-sensitive-areas" className={labelCls}>אזורים רגישים? (אופציונלי)</label>
               <input
+                id="wiz-sensitive-areas"
                 value={answers.sensitiveAreas ?? ""}
                 onChange={(e) => updateAnswer("sensitiveAreas", e.target.value)}
                 className={inputCls}
@@ -963,11 +984,12 @@ const Step4 = ({ categorySlug, answers, updateAnswer }: Step4Props) => {
           categorySlug === "sport" ||
           categorySlug === "exhibitions") && (
           <div className="py-3">
-            <label className={labelCls}>הערות נוספות לספק</label>
+            <label htmlFor="wiz-notes" className={labelCls}>הערות נוספות לספק</label>
             <textarea
+              id="wiz-notes"
               value={answers.additionalNotes ?? ""}
               onChange={(e) => updateAnswer("additionalNotes", e.target.value)}
-              className={`${inputCls} min-h-[120px]`}
+              className={`${inputCls} h-auto min-h-[120px] py-3`}
               placeholder="ספרו לנו כל מה שחשוב שהספק ידע מראש"
             />
           </div>

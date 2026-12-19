@@ -8,7 +8,10 @@ export type HomePageSectionType =
   | "shop"
   | "services"
   | "community"
-  | "ad";
+  | "ad"
+  | "how_it_works"
+  | "categories"
+  | "match_trust";
 
 export interface HeroSectionProps {
   title: string;
@@ -17,6 +20,37 @@ export interface HeroSectionProps {
   ctaText: string;
   ctaLink: string;
   imageUrl: string;
+  /** PAW-DESIGN-1: main headline (falls back to `title` when empty). */
+  headline: string;
+  /** PAW-DESIGN-1: the single primary CTA — always opens the dog questionnaire. */
+  matchCtaText: string;
+}
+
+export interface HowItWorksStep {
+  title: string;
+  text: string;
+}
+
+export interface HowItWorksSectionProps {
+  title: string;
+  subtitle: string;
+  steps: HowItWorksStep[];
+  buttonText: string;
+}
+
+export interface CategoriesSectionProps {
+  title: string;
+  subtitle: string;
+}
+
+export interface MatchTrustSectionProps {
+  title: string;
+  subtitle: string;
+  storyTitle: string;
+  storyText: string;
+  storyLinkText: string;
+  storyLinkHref: string;
+  storyImageUrl: string;
 }
 
 export interface BlogSectionProps {
@@ -60,6 +94,9 @@ export type HomePageSectionPropsMap = {
   services: ServicesSectionProps;
   community: CommunitySectionProps;
   ad: AdSectionProps;
+  how_it_works: HowItWorksSectionProps;
+  categories: CategoriesSectionProps;
+  match_trust: MatchTrustSectionProps;
 };
 
 type HomePageSectionOf<T extends HomePageSectionType> = {
@@ -99,7 +136,18 @@ export const homePageSectionLabels: Record<HomePageSectionType, string> = {
   services: "חיפוש שירותים",
   community: "קהילה",
   ad: "באנר/פרסום",
+  how_it_works: "איך זה עובד",
+  categories: "קטגוריות שירות",
+  match_trust: "למה זה מתאים + הסיפור של טל",
 };
+
+/**
+ * Section types introduced after home layouts were already saved in the CMS. When a
+ * saved layout predates them, normalizeHomePageSections inserts them once (right after
+ * the hero). After the admin saves, the type is present (enabled or disabled) and is
+ * never re-inserted — so disabling or reordering them sticks.
+ */
+export const HOME_SECTIONS_ADDED_IN_REDESIGN: HomePageSectionType[] = ["how_it_works", "categories", "match_trust"];
 
 function createSectionId(type: HomePageSectionType): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -120,10 +168,12 @@ export function getDefaultSectionProps(
         subtitle: legacy.heroSubtitle || "בשבילם, בשבילכם, במקום אחד.",
         description:
           legacy.heroDescription ||
-          "הבית של כל מה שבעלי כלבים צריכים — מוצרים, שירותים, ידע וקהילה.",
+          "עונים על כמה שאלות על הכלב, ו-PawMate מראה לכם את נותני השירות שמתאימים לאופי שלו באמת — ומסבירה למה.",
         ctaText: legacy.heroCta || "לגלות את העולם הכלבי",
         ctaLink: "/shop",
         imageUrl: legacy.heroImage || "",
+        headline: "המאלף, הפנסיון או הדוגווקר שמתאימים לאופי של הכלב שלכם",
+        matchCtaText: "התחילו את שאלון ההתאמה",
       };
     case "blog":
       return {
@@ -151,7 +201,7 @@ export function getDefaultSectionProps(
       };
     case "community":
       return {
-        title: legacy.communityTitle || "נבחנו כבר מעל 500 כלבים ומצאו חבר לחיים",
+        title: legacy.communityTitle || "קהילה של בעלי כלבים שבוחרים בזהירות",
         subtitle:
           legacy.communitySubtitle ||
           "הקהילה שלנו גדלה כל יום. הצטרפו למאות בעלי כלבים שכבר מצאו את הכל במקום אחד.",
@@ -162,6 +212,33 @@ export function getDefaultSectionProps(
         description: "צרו קשר לפרטים על שיתופי פעולה",
         linkText: "צרו קשר",
         linkHref: "/contact",
+      };
+    case "how_it_works":
+      return {
+        title: "איך זה עובד",
+        subtitle: "לא עוד רשימה של מספרי טלפון. התאמה לפי מי שהכלב שלכם באמת.",
+        steps: [
+          { title: "מספרים על הכלב", text: "גודל, אנרגיה, איך הוא עם זרים ועם כלבים, ומה הכי מטריד עכשיו." },
+          { title: "מקבלים התאמות מוסברות", text: "לכל נותן שירות — ציון התאמה, למה הוא מתאים, ומה כדאי לדעת מראש." },
+          { title: "מדברים ישירות", text: "WhatsApp או טלפון, ישר לנותן השירות. בלי מתווכים." },
+        ],
+        buttonText: "להתחלת השאלון",
+      };
+    case "categories":
+      return {
+        title: "במה הכלב שלכם צריך עזרה?",
+        subtitle: "בחרו תחום — והשאלון יתאים את השאלות לסוג השירות.",
+      };
+    case "match_trust":
+      return {
+        title: "כל התאמה מגיעה עם הסבר",
+        subtitle: "אנחנו מראים למה נותן שירות מתאים לכלב שלכם — וגם מתי הוא לא.",
+        storyTitle: "למה הקמנו את PawMate",
+        storyText:
+          "טל, מאלפת כלבים שעבדה עם פנסיונים, מקלטים, וטרינרים ותוכניות כלבים בבתי ספר, חיפשה פעם בלחץ מי יכול לעזור לסאמר — ולא היה מקום אחד אמין להתקשר אליו. PawMate נולד כדי שלאף אחד לא יהיה רגע כזה.",
+        storyLinkText: "לסיפור המלא",
+        storyLinkHref: "/about",
+        storyImageUrl: "",
       };
   }
 }
@@ -175,6 +252,24 @@ export function getDefaultHomePageSections(
       type: "hero",
       enabled: true,
       props: getDefaultSectionProps("hero", legacy) as HeroSectionProps,
+    },
+    {
+      id: "home-how-it-works",
+      type: "how_it_works",
+      enabled: true,
+      props: getDefaultSectionProps("how_it_works", legacy) as HowItWorksSectionProps,
+    },
+    {
+      id: "home-categories",
+      type: "categories",
+      enabled: true,
+      props: getDefaultSectionProps("categories", legacy) as CategoriesSectionProps,
+    },
+    {
+      id: "home-match-trust",
+      type: "match_trust",
+      enabled: true,
+      props: getDefaultSectionProps("match_trust", legacy) as MatchTrustSectionProps,
     },
     {
       id: "home-blog",
@@ -255,7 +350,18 @@ export function normalizeHomePageSections(
     })
     .filter(Boolean) as HomePageSection[];
 
-  return normalized.length > 0 ? normalized : defaults;
+  if (normalized.length === 0) return defaults;
+
+  // Insert redesign sections missing from an older saved layout (once — see
+  // HOME_SECTIONS_ADDED_IN_REDESIGN), directly after the hero when there is one.
+  const missing = defaults.filter(
+    (section) => HOME_SECTIONS_ADDED_IN_REDESIGN.includes(section.type) && !normalized.some((item) => item.type === section.type),
+  );
+  if (missing.length > 0) {
+    const heroIndex = normalized.findIndex((section) => section.type === "hero");
+    normalized.splice(heroIndex + 1, 0, ...missing);
+  }
+  return normalized;
 }
 
 export function convertHomeSectionsToGenericBlocks(sections: HomePageSection[]): GenericBlock[] {
@@ -345,6 +451,41 @@ export function convertHomeSectionsToGenericBlocks(sections: HomePageSection[]):
               { emoji: "🦴", title: "שירותים", text: "מצאו את כל מה שכלב צריך במקום אחד." },
             ],
           },
+        });
+        break;
+      case "how_it_works":
+        blocks.push({
+          ...createGenericBlock("icon_cards"),
+          enabled: true,
+          props: {
+            title: section.props.title,
+            subtitle: section.props.subtitle,
+            cards: section.props.steps.map((step, index) => ({ emoji: String(index + 1), title: step.title, text: step.text })),
+          },
+        });
+        break;
+      case "categories":
+        blocks.push({
+          ...createGenericBlock("headline"),
+          enabled: true,
+          props: { text: section.props.title, align: "center" },
+        });
+        blocks.push({
+          ...createGenericBlock("subheadline"),
+          enabled: true,
+          props: { text: section.props.subtitle, align: "center" },
+        });
+        break;
+      case "match_trust":
+        blocks.push({
+          ...createGenericBlock("headline"),
+          enabled: true,
+          props: { text: section.props.title, align: "center" },
+        });
+        blocks.push({
+          ...createGenericBlock("subheadline"),
+          enabled: true,
+          props: { text: section.props.storyText, align: "center" },
         });
         break;
       case "ad":

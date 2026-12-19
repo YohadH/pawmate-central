@@ -28,7 +28,7 @@ const Index = () => {
     heroSubtitle: getContent("hero_subtitle", "בשבילם, בשבילכם, במקום אחד."),
     heroDescription: getContent(
       "hero_description",
-      "הבית של כל מה שבעלי כלבים צריכים - מוצרים, שירותים, ידע וקהילה.",
+      "עונים על כמה שאלות על הכלב, ו-PawMate מראה לכם את נותני השירות שמתאימים לאופי שלו באמת — ומסבירה למה.",
     ),
     heroCta: getContent("hero_cta", "לגלות את העולם הכלבי"),
     heroImage: getContent("hero_image", heroImg),
@@ -41,7 +41,8 @@ const Index = () => {
       "services_subtitle",
       "מאלפים, וטרינרים, פנסיונים, מטפחים ועוד - הכל במקום אחד",
     ),
-    communityTitle: getContent("community_title", "נבחנו כבר מעל 500 כלבים ומצאו חבר לחיים"),
+    // PAW-DESIGN-1: fallback no longer states an unverified count ("500 dogs").
+    communityTitle: getContent("community_title", "קהילה של בעלי כלבים שבוחרים בזהירות"),
     communitySubtitle: getContent(
       "community_subtitle",
       "הקהילה שלנו גדלה כל יום. הצטרפו למאות בעלי כלבים שכבר מצאו את הכל במקום אחד.",

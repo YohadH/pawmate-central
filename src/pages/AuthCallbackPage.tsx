@@ -41,7 +41,7 @@ const AuthCallbackPage = () => {
       <section className="section-padding">
         <div className="container-main max-w-md text-center">
           <div className="w-20 h-20 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Loader2 className="w-10 h-10 text-accent animate-spin" />
+            <Loader2 className="w-10 h-10 text-leaf-text animate-spin" />
           </div>
           <h1 className="font-display font-bold text-2xl text-foreground">מאמתים את המייל...</h1>
           <p className="text-muted-foreground mt-1">עוד רגע ונעביר אתכם פנימה.</p>

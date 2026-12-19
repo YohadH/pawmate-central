@@ -1,0 +1,200 @@
+[
+  {
+    "page": "home",
+    "viewport": "mobile",
+    "file": "qa/design/before/home-mobile.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageErrors": []
+  },
+  {
+    "page": "dog-profile-step1",
+    "viewport": "mobile",
+    "file": "qa/design/before/dog-profile-step1-mobile.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageErrors": []
+  },
+  {
+    "page": "dog-profile-step2",
+    "viewport": "mobile",
+    "file": "qa/design/before/dog-profile-step2-mobile.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageErrors": []
+  },
+  {
+    "page": "dog-profile-step3",
+    "viewport": "mobile",
+    "file": "qa/design/before/dog-profile-step3-mobile.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageErrors": []
+  },
+  {
+    "page": "dog-profile-step4",
+    "viewport": "mobile",
+    "file": "qa/design/before/dog-profile-step4-mobile.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageErrors": []
+  },
+  {
+    "page": "match-results",
+    "viewport": "mobile",
+    "file": "qa/design/before/match-results-mobile.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageErrors": []
+  },
+  {
+    "page": "match-results-revealed",
+    "viewport": "mobile",
+    "file": "qa/design/before/match-results-revealed-mobile.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageErrors": []
+  },
+  {
+    "page": "services",
+    "viewport": "mobile",
+    "file": "qa/design/before/services-mobile.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageErrors": []
+  },
+  {
+    "page": "find-training-haifa",
+    "viewport": "mobile",
+    "file": "qa/design/before/find-training-haifa-mobile.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageErrors": []
+  },
+  {
+    "page": "provider",
+    "viewport": "mobile",
+    "file": "qa/design/before/provider-mobile.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageErrors": []
+  },
+  {
+    "page": "join-as-provider",
+    "viewport": "mobile",
+    "file": "qa/design/before/join-as-provider-mobile.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "pageErrors": []
+  },
+  {
+    "page": "home",
+    "viewport": "desktop",
+    "file": "qa/design/before/home-desktop.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 1280,
+    "clientWidth": 1280,
+    "pageErrors": []
+  },
+  {
+    "page": "dog-profile-step1",
+    "viewport": "desktop",
+    "file": "qa/design/before/dog-profile-step1-desktop.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 1280,
+    "clientWidth": 1280,
+    "pageErrors": []
+  },
+  {
+    "page": "dog-profile-step2",
+    "viewport": "desktop",
+    "file": "qa/design/before/dog-profile-step2-desktop.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 1280,
+    "clientWidth": 1280,
+    "pageErrors": []
+  },
+  {
+    "page": "dog-profile-step3",
+    "viewport": "desktop",
+    "file": "qa/design/before/dog-profile-step3-desktop.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 1280,
+    "clientWidth": 1280,
+    "pageErrors": []
+  },
+  {
+    "page": "dog-profile-step4",
+    "viewport": "desktop",
+    "file": "qa/design/before/dog-profile-step4-desktop.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 1280,
+    "clientWidth": 1280,
+    "pageErrors": []
+  },
+  {
+    "page": "match-results",
+    "viewport": "desktop",
+    "file": "qa/design/before/match-results-desktop.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 1280,
+    "clientWidth": 1280,
+    "pageErrors": []
+  },
+  {
+    "page": "match-results-revealed",
+    "viewport": "desktop",
+    "file": "qa/design/before/match-results-revealed-desktop.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 1280,
+    "clientWidth": 1280,
+    "pageErrors": []
+  },
+  {
+    "page": "services",
+    "viewport": "desktop",
+    "file": "qa/design/before/services-desktop.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 1280,
+    "clientWidth": 1280,
+    "pageErrors": []
+  },
+  {
+    "page": "find-training-haifa",
+    "viewport": "desktop",
+    "file": "qa/design/before/find-training-haifa-desktop.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 1280,
+    "clientWidth": 1280,
+    "pageErrors": []
+  },
+  {
+    "page": "provider",
+    "viewport": "desktop",
+    "file": "qa/design/before/provider-desktop.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 1280,
+    "clientWidth": 1280,
+    "pageErrors": []
+  },
+  {
+    "page": "join-as-provider",
+    "viewport": "desktop",
+    "file": "qa/design/before/join-as-provider-desktop.png",
+    "horizontalOverflow": false,
+    "scrollWidth": 1280,
+    "clientWidth": 1280,
+    "pageErrors": []
+  }
+]

@@ -132,7 +132,7 @@ const PrivacyPolicyPage = () => {
                 <p>לשאלות בנוגע למדיניות הפרטיות שלנו, ניתן לפנות אלינו:</p>
                 <ul className="list-disc list-inside space-y-1.5 mr-4 mt-2">
                   <li>דוא"ל: privacy@pawmate.co.il</li>
-                  <li>דרך <a href="/contact" className="text-accent underline hover:text-accent/80 transition-colors">עמוד יצירת קשר</a></li>
+                  <li>דרך <a href="/contact" className="text-leaf-text underline hover:text-leaf-text/80 transition-colors">עמוד יצירת קשר</a></li>
                 </ul>
               </section>
             </ScrollReveal>

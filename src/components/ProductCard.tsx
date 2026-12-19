@@ -34,7 +34,7 @@ const ProductCard = ({ image, title, description, price, slug }: ProductCardProp
       <div className="p-3 sm:p-4 flex flex-col flex-1">
         <h3 className="font-display font-semibold text-foreground text-base mb-1.5">{title}</h3>
         <p className="text-muted-foreground text-xs leading-relaxed mb-2 flex-1">{description}</p>
-        {price && <p className="font-display font-bold text-accent text-base mb-2">{price}</p>}
+        {price && <p className="font-display font-bold text-leaf-text text-base mb-2">{price}</p>}
         <button
           onClick={handleAddToCart}
           className="inline-block rounded-lg bg-cta px-4 py-1.5 font-display text-[0.9rem] font-semibold text-cta-foreground transition-colors hover:bg-cta/85"

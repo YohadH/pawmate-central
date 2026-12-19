@@ -35,7 +35,7 @@ const GDPRBanner = () => {
           </button>
         </div>
         <p className="text-muted-foreground text-xs leading-relaxed mb-4">
-          אנחנו משתמשים בעוגיות כדי לשפר את חוויית הגלישה שלכם. בלחיצה על "אישור" אתם מסכימים לשימוש בעוגיות בהתאם ל<Link to="/privacy" className="text-accent underline hover:text-accent/80">מדיניות הפרטיות</Link> שלנו.
+          אנחנו משתמשים בעוגיות כדי לשפר את חוויית הגלישה שלכם. בלחיצה על "אישור" אתם מסכימים לשימוש בעוגיות בהתאם ל<Link to="/privacy" className="text-leaf-text underline hover:text-leaf-text/80">מדיניות הפרטיות</Link> שלנו.
         </p>
         <div className="flex gap-2">
           <Button variant="cta" size="sm" onClick={accept} className="flex-1 text-xs">

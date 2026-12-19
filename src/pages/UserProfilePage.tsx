@@ -32,7 +32,7 @@ const sizeLabels: Record<string, string> = {
 
 const statusLabels: Record<string, { label: string; icon: typeof Clock; color: string }> = {
   pending: { label: "ממתין", icon: Clock, color: "text-muted-foreground" },
-  processing: { label: "בטיפול", icon: Package, color: "text-accent" },
+  processing: { label: "בטיפול", icon: Package, color: "text-leaf-text" },
   shipped: { label: "נשלח", icon: Truck, color: "text-blue-500" },
   delivered: { label: "נמסר", icon: CheckCircle2, color: "text-green-600" },
 };
@@ -120,7 +120,7 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
           <ScrollReveal>
             <div className="text-center mb-8">
               <div className="w-20 h-20 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <User className="w-10 h-10 text-accent" />
+                <User className="w-10 h-10 text-leaf-text" />
               </div>
               <h1 className="font-display font-bold text-3xl text-foreground">
                 {profile ? `שלום, ${profile.name}! 👋` : `שלום, ${user.username}! 👋`}
@@ -266,7 +266,7 @@ const UserProfilePage = ({ initialTab = "profile" }: UserProfilePageProps) => {
                       <div key={dog.id} className="bg-card rounded-xl border border-border p-5">
                         <div className="flex items-center gap-3 mb-3">
                           <div className="w-12 h-12 bg-accent/20 rounded-full flex items-center justify-center">
-                            <PawPrint className="w-6 h-6 text-accent" />
+                            <PawPrint className="w-6 h-6 text-leaf-text" />
                           </div>
                           <div>
                             <h3 className="font-display font-semibold text-foreground text-lg">{dog.dogName}</h3>

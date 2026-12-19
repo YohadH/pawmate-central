@@ -14,8 +14,10 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["Rubik", "sans-serif"],
-        body: ["Heebo", "sans-serif"],
+        // Poppins has no Hebrew glyphs: Latin renders in Poppins, Hebrew falls through.
+        display: ["Poppins", "Rubik", "system-ui", "sans-serif"],
+        body: ["Heebo", "system-ui", "sans-serif"],
+        brand: ["Poppins", "system-ui", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -55,6 +57,18 @@ export default {
           DEFAULT: "hsl(var(--cta))",
           foreground: "hsl(var(--cta-foreground))",
         },
+        leaf: {
+          DEFAULT: "hsl(var(--leaf))",
+          deep: "hsl(var(--leaf-deep))",
+          soft: "hsl(var(--leaf-soft))",
+          text: "hsl(var(--leaf-text))",
+        },
+        warning: {
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(var(--warning-foreground))",
+          border: "hsl(var(--warning-border))",
+        },
+        "brown-deep": "hsl(var(--brown-deep))",
         sage: "hsl(var(--sage))",
         cream: "hsl(var(--cream))",
         "warm-brown": "hsl(var(--warm-brown))",
@@ -68,6 +82,10 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+      },
+      boxShadow: {
+        soft: "var(--shadow-soft)",
+        lift: "var(--shadow-lift)",
       },
       borderRadius: {
         lg: "var(--radius)",

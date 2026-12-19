@@ -44,10 +44,10 @@ const CheckoutPage = () => {
                   <div className="flex gap-4 bg-card rounded-xl p-4 border border-border shadow-sm">
                     <img src={item.image} alt={item.title} className="w-24 h-24 object-cover rounded-lg flex-shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <Link to={`/shop/${item.slug}`} className="font-display font-semibold text-foreground hover:text-accent transition-colors">
+                      <Link to={`/shop/${item.slug}`} className="font-display font-semibold text-foreground hover:text-leaf-text transition-colors">
                         {item.title}
                       </Link>
-                      <p className="text-accent font-display font-bold mt-1">{item.price}</p>
+                      <p className="text-leaf-text font-display font-bold mt-1">{item.price}</p>
                       <div className="flex items-center gap-3 mt-3">
                         <button onClick={() => updateQuantity(item.slug, item.quantity - 1)} className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center hover:bg-border transition-colors">
                           <Minus className="w-4 h-4" />
@@ -84,7 +84,7 @@ const CheckoutPage = () => {
                   </div>
                   <div className="border-t border-border pt-3 flex justify-between">
                     <span className="font-display font-bold text-foreground">סה״כ</span>
-                    <span className="font-display font-bold text-accent text-xl">₪{totalPrice}</span>
+                    <span className="font-display font-bold text-leaf-text text-xl">₪{totalPrice}</span>
                   </div>
                 </div>
                 <Button variant="cta" size="lg" className="w-full" asChild>

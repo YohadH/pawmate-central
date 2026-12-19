@@ -138,7 +138,7 @@ const PaymentPage = () => {
                 </div>
                 <div className="border-t border-border pt-3 flex justify-between">
                   <span className="font-display font-bold text-foreground">סה"כ</span>
-                  <span className="font-display font-bold text-accent text-xl">₪{totalPrice}</span>
+                  <span className="font-display font-bold text-leaf-text text-xl">₪{totalPrice}</span>
                 </div>
                 <Link to="/checkout" className="block text-center text-sm text-muted-foreground hover:text-foreground mt-3 transition-colors">
                   חזרה לעגלה

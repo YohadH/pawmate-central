@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import {
   ArrowRight,
   BadgeCheck,
+  Check,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -45,6 +46,7 @@ import {
   type LeadDogSummary,
 } from "@/lib/leads";
 import { logger } from "@/lib/logger";
+import { describeProviderDogFit } from "@/lib/providerDogFit";
 
 const ProviderPage = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -186,6 +188,7 @@ const ProviderPage = () => {
   const displayContactName = showPublicContactName ? (provider.contactName || [provider.firstName, provider.lastName].filter(Boolean).join(" ")) : "";
   const hasAnalytics = providerHasFeature(provider, "profile_analytics");
   const isUnclaimed = provider.claimStatus === "unclaimed";
+  const dogFit = describeProviderDogFit(provider);
   const selectedImage = allImages[galleryIdx] || provider.coverImage || provider.businessLogo || "/placeholder.svg";
 
   // PAW-SEO-1 (ported from paw-seo-prerender): per-provider SEO head + JSON-LD.
@@ -223,10 +226,10 @@ const ProviderPage = () => {
         image={seoImage}
         jsonLd={providerJsonLd}
       />
-      <section className="overflow-x-hidden border-b border-border bg-card">
+      <section className="overflow-x-hidden">
         <div className="container-main section-padding">
           <ScrollReveal>
-            <Link to="/services" className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
+            <Link to="/services" className="mb-5 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">
               <ArrowRight className="h-4 w-4" />
               חזרה לכל נותני השירות
             </Link>
@@ -236,22 +239,22 @@ const ProviderPage = () => {
             <div className="min-w-0">
               <ScrollReveal>
                 <div className="mb-5 flex flex-wrap items-start gap-4">
-                  <div className="h-20 w-20 overflow-hidden rounded-2xl border border-border bg-muted/30">
+                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-border bg-secondary">
                     <img src={provider.businessLogo || provider.coverImage || "/placeholder.svg"} alt={provider.name} className="h-full w-full object-cover" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="mb-1 flex flex-wrap items-center gap-2">
                       <h1 className="break-words font-display text-3xl font-bold text-foreground sm:text-4xl">{provider.name}</h1>
-                      {provider.isVerified && <BadgeCheck className="h-6 w-6 text-primary" />}
+                      {provider.isVerified && <BadgeCheck className="h-6 w-6 text-leaf" aria-label="נותן שירות מאומת" />}
                       {provider.isFeatured && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-cta px-2.5 py-1 text-xs font-bold text-cta-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-leaf-deep px-2.5 py-1 text-xs font-bold text-white">
                           <Sparkles className="h-3 w-3" />
                           מומלץ
                         </span>
                       )}
                       {isUnclaimed && (
                         <span
-                          className="inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700"
+                          className="inline-flex items-center gap-1 rounded-full border border-warning-border bg-warning px-2.5 py-1 text-xs font-semibold text-warning-foreground"
                           title="הרישום נוצר מנתונים ציבוריים וטרם אומת על ידי בעל העסק"
                         >
                           <HelpCircle className="h-3.5 w-3.5" />
@@ -259,26 +262,51 @@ const ProviderPage = () => {
                         </span>
                       )}
                     </div>
-                    {provider.slogan && <p className="mb-2 text-base text-accent">{provider.slogan}</p>}
+                    {provider.slogan && <p className="mb-2 text-base font-medium text-leaf-text">{provider.slogan}</p>}
                   {displayContactName && <p className="text-sm text-muted-foreground">{displayContactName}</p>}
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                      {category && <span className="rounded-full bg-accent/15 px-3 py-1 text-accent-foreground">{category.name}</span>}
+                      {category && <span className="rounded-full bg-accent px-3 py-1 font-medium text-accent-foreground">{category.name}</span>}
                       <span className="inline-flex items-center gap-1.5">
-                        <MapPin className="h-4 w-4 text-accent" />
+                        <MapPin className="h-4 w-4" aria-hidden="true" />
                         {provider.city}{provider.region ? ` · ${provider.region}` : ""}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mb-6 overflow-hidden rounded-3xl border border-border bg-background">
-                  <img src={selectedImage} alt={provider.name} className="h-[280px] w-full object-cover sm:h-[380px]" />
+                <div className="mb-6 overflow-hidden rounded-3xl border border-border bg-secondary shadow-soft">
+                  <img src={selectedImage} alt={provider.name} className="h-[240px] w-full object-cover sm:h-[380px]" />
                 </div>
 
-                <div className="space-y-6">
+                <div className="space-y-8">
+                  {(dogFit.worksWith.length > 0 || dogFit.doesNotAccept.length > 0) && (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {dogFit.worksWith.length > 0 && (
+                        <div className="rounded-3xl bg-leaf-soft p-5">
+                          <h2 className="mb-3 font-display text-lg font-semibold text-leaf-text">עובד/ת עם</h2>
+                          <ul className="space-y-2 text-[15px] text-foreground">
+                            {dogFit.worksWith.map((item) => (
+                              <li key={item} className="flex items-start gap-2"><Check className="mt-1 h-4 w-4 shrink-0 text-leaf" aria-hidden="true" />{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {dogFit.doesNotAccept.length > 0 && (
+                        <div className="rounded-3xl border border-warning-border bg-warning p-5">
+                          <h2 className="mb-3 font-display text-lg font-semibold text-warning-foreground">לא מקבל/ת</h2>
+                          <ul className="space-y-2 text-[15px] text-warning-foreground">
+                            {dogFit.doesNotAccept.map((item) => (
+                              <li key={item} className="flex items-start gap-2"><X className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div>
                     <h2 className="mb-2 font-display text-xl font-semibold text-foreground">על בית העסק</h2>
-                    <p className="leading-relaxed text-muted-foreground">{provider.fullDescription}</p>
+                    <p className="text-base leading-8 text-muted-foreground">{provider.fullDescription}</p>
                   </div>
 
                   {(provider.firstMeetingPrice || provider.priceRangeLabel || (provider.pricingOptions || []).length > 0) && (
@@ -286,13 +314,13 @@ const ProviderPage = () => {
                       <h2 className="mb-3 font-display text-xl font-semibold text-foreground">תמחור</h2>
                       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         {provider.firstMeetingPrice && (
-                          <div className="rounded-xl border border-border bg-card p-4">
+                          <div className="rounded-2xl border border-border bg-card p-4">
                             <p className="text-xs text-muted-foreground">פגישת היכרות</p>
                             <p className="mt-1 font-display text-lg font-semibold text-foreground">{provider.firstMeetingPrice}</p>
                           </div>
                         )}
                         {provider.priceRangeLabel && (
-                          <div className="rounded-xl border border-border bg-card p-4">
+                          <div className="rounded-2xl border border-border bg-card p-4">
                             <p className="text-xs text-muted-foreground">טווח מחירים</p>
                             <p className="mt-1 font-display text-lg font-semibold text-foreground">{provider.priceRangeLabel}</p>
                           </div>
@@ -301,13 +329,13 @@ const ProviderPage = () => {
                       {(provider.pricingOptions || []).length > 0 && (
                         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
                           {(provider.pricingOptions || []).map((option, index) => (
-                            <div key={`${option.label}-${index}`} className="rounded-xl border border-border bg-background p-4">
+                            <div key={`${option.label}-${index}`} className="rounded-2xl border border-border bg-card p-4">
                               <div className="flex items-start justify-between gap-3">
                                 <div>
                                   <p className="font-medium text-foreground">{option.label}</p>
                                   {option.details && <p className="mt-1 text-sm text-muted-foreground">{option.details}</p>}
                                 </div>
-                                <span className="font-display font-semibold text-accent">{option.price}</span>
+                                <span className="font-display font-semibold text-leaf-text">{option.price}</span>
                               </div>
                             </div>
                           ))}
@@ -321,7 +349,7 @@ const ProviderPage = () => {
                       <h2 className="mb-3 font-display text-xl font-semibold text-foreground">כל התגיות</h2>
                       <div className="flex flex-wrap gap-2">
                         {providerTags.map((tag) => (
-                          <span key={tag.id} className="rounded-full bg-secondary/30 px-3 py-1 text-sm text-foreground">
+                          <span key={tag.id} className="rounded-full bg-secondary px-3 py-1 text-sm text-foreground">
                             {tag.name}
                           </span>
                         ))}
@@ -334,7 +362,7 @@ const ProviderPage = () => {
                       <h2 className="mb-3 font-display text-xl font-semibold text-foreground">שירותים נוספים</h2>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {(provider.serviceTypes || []).map((service, index) => (
-                          <div key={`${service}-${index}`} className="rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+                          <div key={`${service}-${index}`} className="rounded-2xl border border-border bg-card p-4 text-[15px] text-foreground">
                             {service}
                           </div>
                         ))}
@@ -360,7 +388,7 @@ const ProviderPage = () => {
                             key={`${image}-${index}`}
                             type="button"
                             onClick={() => setGalleryIdx(index)}
-                            className={`overflow-hidden rounded-2xl border-2 ${index === galleryIdx ? "border-accent" : "border-border/50"}`}
+                            className={`overflow-hidden rounded-2xl border-2 ${index === galleryIdx ? "border-leaf-deep" : "border-border"}`}
                           >
                             <img src={image} alt="" className="h-24 w-full object-cover" />
                           </button>
@@ -395,7 +423,7 @@ const ProviderPage = () => {
 
             <div className="min-w-0">
               <ScrollReveal delay={0.05}>
-                <div className="space-y-4 rounded-2xl border border-border bg-background p-5 lg:sticky lg:top-24">
+                <div className="space-y-4 rounded-3xl border border-border bg-card p-5 shadow-soft sm:p-6 lg:sticky lg:top-24">
                   {provider.profileImage && showPublicProfileImage && (
                     <div className="overflow-hidden rounded-2xl border border-border bg-card">
                       <img src={provider.profileImage} alt={displayContactName || provider.name} className="h-44 w-full object-cover" />
@@ -403,14 +431,14 @@ const ProviderPage = () => {
                   )}
 
                   <div>
-                    <h3 className="font-display text-lg font-semibold text-foreground">יצירת קשר</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">לחצו כדי לקבל פרטים על השירות, מחיר ותיאום ישירות מול הספק.</p>
+                    <h3 className="font-display text-xl font-semibold text-foreground">יצירת קשר</h3>
+                    <p className="mt-1 text-[15px] leading-6 text-muted-foreground">לחצו כדי לקבל פרטים על השירות, מחיר ותיאום ישירות מול הספק.</p>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => setShowPhoneConfirm(true)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground transition-colors hover:bg-brown-deep"
                   >
                     <Phone className="h-5 w-5" />
                     {phoneRevealed ? provider.phone : "הצג מספר טלפון"}
@@ -425,7 +453,7 @@ const ProviderPage = () => {
                     <button
                       type="button"
                       onClick={() => setShowPhoneConfirm(true)}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 font-medium text-white transition-colors hover:bg-green-700"
+                      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-leaf-deep px-4 py-3 font-semibold text-white transition-colors hover:bg-[hsl(114_38%_21%)]"
                     >
                       <MessageCircle className="h-5 w-5" />
                       הצג WhatsApp
@@ -444,14 +472,14 @@ const ProviderPage = () => {
                         rows={3}
                         maxLength={600}
                         placeholder="לדוגמה: יש לי כלב לברדור בן שנה, מתי אפשר לתאם פגישה?"
-                        className="w-full resize-none rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                        className="w-full resize-none rounded-xl border border-input bg-card px-3 py-2.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                       />
                       <a
                         href={whatsappHref}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={handleWhatsappClick}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 font-medium text-white transition-colors hover:bg-green-700"
+                        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-leaf-deep px-4 py-3 font-semibold text-white transition-colors hover:bg-[hsl(114_38%_21%)]"
                       >
                         <MessageCircle className="h-5 w-5" />
                         שליחת הודעת WhatsApp
@@ -461,15 +489,15 @@ const ProviderPage = () => {
                   )}
 
                   {isUnclaimed && (
-                    <div className="space-y-2 rounded-xl border border-amber-300/60 bg-amber-50/70 p-4">
-                      <p className="text-sm font-semibold text-amber-800">זה העסק שלך?</p>
-                      <p className="text-xs leading-5 text-amber-700">
+                    <div className="space-y-2 rounded-2xl border border-warning-border bg-warning p-4">
+                      <p className="text-sm font-semibold text-warning-foreground">זה העסק שלך?</p>
+                      <p className="text-sm leading-6 text-warning-foreground">
                         הרישום נוצר מנתונים ציבוריים וטרם אומת. תבעו בעלות כדי לנהל את הפרופיל ולעדכן פרטים.
                       </p>
                       <button
                         type="button"
                         onClick={() => setShowClaimDialog(true)}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-400 bg-white px-4 py-2.5 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100"
+                        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-warning-foreground/40 bg-card px-4 py-2.5 text-sm font-semibold text-warning-foreground transition-colors hover:bg-warning"
                       >
                         <HelpCircle className="h-4 w-4" />
                         זה העסק שלי — לתבוע בעלות
@@ -481,18 +509,18 @@ const ProviderPage = () => {
                     <div className="space-y-3 border-t border-border pt-4">
                       <h4 className="text-sm font-medium text-muted-foreground">נתוני פרופיל</h4>
                       <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                        <div className="rounded-lg bg-card p-3">
-                          <Eye className="mx-auto mb-1 h-4 w-4 text-accent" />
+                        <div className="rounded-xl bg-secondary/60 p-3">
+                          <Eye className="mx-auto mb-1 h-4 w-4 text-leaf-text" />
                           <p className="font-semibold text-foreground">{stats.views}</p>
                           <p className="text-muted-foreground">צפיות</p>
                         </div>
-                        <div className="rounded-lg bg-card p-3">
-                          <Phone className="mx-auto mb-1 h-4 w-4 text-accent" />
+                        <div className="rounded-xl bg-secondary/60 p-3">
+                          <Phone className="mx-auto mb-1 h-4 w-4 text-leaf-text" />
                           <p className="font-semibold text-foreground">{stats.phoneClicks}</p>
                           <p className="text-muted-foreground">שיחות</p>
                         </div>
-                        <div className="rounded-lg bg-card p-3">
-                          <MousePointer className="mx-auto mb-1 h-4 w-4 text-accent" />
+                        <div className="rounded-xl bg-secondary/60 p-3">
+                          <MousePointer className="mx-auto mb-1 h-4 w-4 text-leaf-text" />
                           <p className="font-semibold text-foreground">{stats.whatsappClicks}</p>
                           <p className="text-muted-foreground">WhatsApp</p>
                         </div>
@@ -538,27 +566,27 @@ const ProviderPage = () => {
       )}
 
       {showPhoneConfirm && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-background p-5 shadow-2xl">
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-foreground/45 p-4 backdrop-blur-sm sm:items-center">
+          <div role="dialog" aria-modal="true" aria-labelledby="contact-reveal-title" className="w-full max-w-sm rounded-3xl border border-border bg-card p-5 shadow-lift">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h3 className="font-display text-lg font-semibold text-foreground">קבלת פרטי התקשרות</h3>
+                <h3 id="contact-reveal-title" className="font-display text-lg font-semibold text-foreground">קבלת פרטי התקשרות</h3>
                 <p className="mt-1 text-sm text-muted-foreground">אני רוצה לקבל פרטים על השירות</p>
               </div>
-              <button type="button" onClick={() => setShowPhoneConfirm(false)} className="rounded-full p-1 text-muted-foreground hover:bg-muted">
+              <button type="button" onClick={() => setShowPhoneConfirm(false)} className="inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary" aria-label="סגירה">
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="flex gap-2">
-              <Button variant="cta" className="flex-1" onClick={handlePhoneReveal}>הצג מספר</Button>
-              <Button variant="outline" className="flex-1" onClick={() => setShowPhoneConfirm(false)}>ביטול</Button>
+              <Button variant="cta" size="lg" className="flex-1" onClick={handlePhoneReveal}>הצג מספר</Button>
+              <Button variant="outline" size="lg" className="flex-1" onClick={() => setShowPhoneConfirm(false)}>ביטול</Button>
             </div>
           </div>
         </div>
       )}
 
-      <div className="fixed bottom-0 left-0 right-0 z-40 flex gap-2 border-t border-border bg-card p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden">
-        <button type="button" onClick={() => setShowPhoneConfirm(true)} className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary py-3 font-medium text-primary-foreground">
+      <div className="fixed bottom-0 left-0 right-0 z-40 flex gap-2 border-t border-border bg-card/95 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-lift backdrop-blur lg:hidden">
+        <button type="button" onClick={() => setShowPhoneConfirm(true)} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground">
           <Phone className="h-5 w-5" />
           {phoneRevealed ? provider.phone : "הצג מספר"}
         </button>
@@ -568,7 +596,7 @@ const ProviderPage = () => {
           <button
             type="button"
             onClick={() => setShowPhoneConfirm(true)}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-green-600 py-3 font-medium text-white"
+            className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-leaf-deep py-3 font-semibold text-white"
           >
             <MessageCircle className="h-5 w-5" />
             WhatsApp
@@ -580,7 +608,7 @@ const ProviderPage = () => {
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleWhatsappClick}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-green-600 py-3 font-medium text-white"
+            className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-leaf-deep py-3 font-semibold text-white"
           >
             <MessageCircle className="h-5 w-5" />
             WhatsApp

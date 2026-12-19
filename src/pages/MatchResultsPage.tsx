@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   BadgeCheck,
+  Check,
   ChevronDown,
   ChevronUp,
   MapPin,
@@ -47,15 +48,15 @@ const scoreBandLabel: Record<ScoreBand, string> = {
 };
 
 const scoreBandPill: Record<ScoreBand, string> = {
-  high: "bg-emerald-100 text-emerald-900 border-emerald-200",
-  mid: "bg-amber-100 text-amber-900 border-amber-200",
-  low: "bg-stone-200 text-stone-700 border-stone-300",
+  high: "bg-accent text-accent-foreground border-leaf/40",
+  mid: "bg-warning text-warning-foreground border-warning-border",
+  low: "bg-secondary text-muted-foreground border-border",
 };
 
 const scoreBandBar: Record<ScoreBand, string> = {
-  high: "bg-emerald-500",
-  mid: "bg-amber-500",
-  low: "bg-stone-400",
+  high: "bg-leaf",
+  mid: "bg-warning-foreground/60",
+  low: "bg-input",
 };
 
 // ───────────────────────────────────────────────
@@ -142,7 +143,7 @@ const MatchResultsPage = () => {
   if (loading) {
     return (
       <Layout>
-        <section className="section-padding bg-gradient-to-b from-secondary/30 via-background to-background">
+        <section className="section-padding">
           <div className="container-main max-w-3xl">
             <LoadingState />
           </div>
@@ -165,28 +166,28 @@ const MatchResultsPage = () => {
 
   return (
     <Layout>
-      <section className="section-padding bg-gradient-to-b from-secondary/40 via-background to-background">
+      <section className="px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-10 lg:px-8">
         <div className="container-main max-w-4xl" dir="rtl">
           {/* ── Header ── */}
           <ScrollReveal>
-            <header className="mb-10 sm:mb-14">
+            <header className="mb-8 sm:mb-12">
               <Link
                 to="/dog-profile"
-                className="inline-flex items-center gap-2 text-sm font-medium text-warm-brown/80 hover:text-warm-brown transition-colors mb-6 group"
+                className="group mb-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
               >
-                <ArrowLeft className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                <ArrowLeft className="h-4 w-4 rotate-180 transition-transform group-hover:translate-x-0.5" />
                 חזרה לפרופיל
               </Link>
 
               <div className="flex items-start gap-4 sm:gap-5">
-                <div className="hidden sm:flex w-16 h-16 rounded-2xl bg-accent/25 items-center justify-center shrink-0 shadow-sm ring-1 ring-accent/30">
-                  <PawPrint className="w-8 h-8 text-warm-brown" />
+                <div className="hidden h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-leaf-soft sm:flex">
+                  <PawPrint className="h-8 w-8 text-leaf-text" aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs uppercase tracking-[0.18em] text-warm-brown/60 font-medium mb-2">
+                  <p className="eyebrow mb-2">
                     {categoryName ? `התאמות ב${categoryName}` : "התאמות"}
                   </p>
-                  <h1 className="font-display font-bold text-3xl sm:text-4xl text-warm-brown leading-tight">
+                  <h1 className="font-display text-[1.75rem] font-bold leading-tight text-foreground sm:text-4xl">
                     {results.length > 0 ? (
                       <>
                         מצאנו {results.length}{" "}
@@ -195,7 +196,7 @@ const MatchResultsPage = () => {
                           <>
                             {" "}
                             ל
-                            <span className="text-accent-foreground bg-accent/30 px-2 rounded-md">
+                            <span className="rounded-lg bg-accent px-2 text-accent-foreground">
                               {dogName}
                             </span>
                           </>
@@ -207,7 +208,7 @@ const MatchResultsPage = () => {
                         {dogName ? (
                           <>
                             ל
-                            <span className="text-accent-foreground bg-accent/30 px-2 rounded-md">
+                            <span className="rounded-lg bg-accent px-2 text-accent-foreground">
                               {dogName}
                             </span>
                           </>
@@ -215,7 +216,7 @@ const MatchResultsPage = () => {
                       </>
                     )}
                   </h1>
-                  <p className="text-base text-muted-foreground mt-3 max-w-2xl leading-relaxed">
+                  <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
                     דירגנו לפי מה שסיפרתם לנו — גודל, אנרגיה, התנהגות, עיר.
                     מתחת לכל ספק תראו <em>למה דווקא הוא</em>.
                   </p>
@@ -279,7 +280,7 @@ const MatchResultsPage = () => {
 
               {/* ── Footer CTA ── */}
               <ScrollReveal>
-                <div className="mt-14 rounded-2xl border border-border bg-card p-6 sm:p-8 text-center">
+                <div className="mt-12 rounded-3xl border border-dashed border-input bg-card/60 p-6 text-center sm:p-8">
                   <p className="text-sm text-muted-foreground mb-4">
                     משהו לא מדויק? אפשר לעדכן את פרופיל הכלב ולחפש שוב.
                   </p>
@@ -363,20 +364,18 @@ const ProviderResultCard = ({
 
   return (
     <article
-      className={`relative rounded-3xl border bg-card overflow-hidden transition-all ${
+      className={`relative overflow-hidden rounded-3xl border bg-card transition-shadow ${
         isTop
-          ? "border-warm-brown/30 shadow-md ring-1 ring-accent/40"
-          : "border-border shadow-sm hover:shadow-md hover:border-accent/50"
+          ? "border-leaf/50 shadow-lift ring-1 ring-leaf/30"
+          : "border-border shadow-soft hover:shadow-lift"
       }`}
       dir="rtl"
     >
       {/* Top-pick ribbon */}
       {isTop && (
-        <div className="absolute -left-px -top-px">
-          <div className="inline-flex items-center gap-1.5 rounded-bl-none rounded-tr-none rounded-br-2xl rounded-tl-3xl bg-warm-brown px-4 py-1.5 text-xs font-display font-semibold text-primary-foreground shadow">
-            <Sparkles className="w-3.5 h-3.5" />
-            ההתאמה הכי טובה
-          </div>
+        <div className="flex items-center gap-1.5 bg-leaf-deep px-5 py-2 font-display text-sm font-semibold text-white sm:px-7">
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          ההתאמה הכי טובה
         </div>
       )}
 
@@ -385,12 +384,12 @@ const ProviderResultCard = ({
         <div className="flex items-start justify-between gap-4 mb-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="font-display font-bold text-xl sm:text-2xl text-foreground leading-tight">
+              <h2 className="font-display text-xl font-bold leading-tight text-foreground sm:text-2xl">
                 {provider.name}
               </h2>
               {provider.isVerified && (
                 <BadgeCheck
-                  className="w-5 h-5 text-warm-brown"
+                  className="h-5 w-5 text-leaf"
                   aria-label="ספק מאומת"
                 />
               )}
@@ -398,12 +397,12 @@ const ProviderResultCard = ({
             <div className="mt-1.5 flex items-center gap-3 flex-wrap text-sm text-muted-foreground">
               {provider.city && (
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-warm-brown/60" />
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                   {provider.city}
                 </span>
               )}
               {provider.region && provider.city !== provider.region && (
-                <span className="text-stone-400">·</span>
+                <span aria-hidden="true">·</span>
               )}
               {provider.region && provider.city !== provider.region && (
                 <span>{provider.region}</span>
@@ -414,16 +413,17 @@ const ProviderResultCard = ({
           {/* Score pill */}
           <div className="text-left shrink-0">
             <div
-              className={`inline-flex items-baseline gap-1.5 rounded-full border px-3.5 py-1.5 ${scoreBandPill[band]}`}
+              dir="ltr"
+              className={`inline-flex items-baseline gap-1 rounded-2xl border px-3 py-1.5 ${scoreBandPill[band]}`}
             >
-              <span className="font-display font-bold text-base">
+              <span className="font-brand text-xl font-bold leading-none">
                 {result.score}
               </span>
-              <span className="text-[10px] uppercase tracking-wider font-semibold opacity-75">
+              <span className="text-[11px] font-semibold">
                 /100
               </span>
             </div>
-            <p className="mt-1.5 text-[11px] text-muted-foreground font-medium">
+            <p className="mt-1.5 text-xs font-medium text-muted-foreground">
               {isDisqualified ? "לא מתאים" : scoreBandLabel[band]}
             </p>
           </div>
@@ -431,7 +431,7 @@ const ProviderResultCard = ({
 
         {/* ── Score bar ── */}
         {!isDisqualified && (
-          <div className="mb-5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <div className="mb-5 h-2 w-full overflow-hidden rounded-full bg-secondary" aria-hidden="true">
             <div
               className={`h-full rounded-full transition-all duration-700 ${scoreBandBar[band]}`}
               style={{ width: `${result.score}%` }}
@@ -441,21 +441,21 @@ const ProviderResultCard = ({
 
         {/* ── Short description ── */}
         {provider.shortDescription && (
-          <p className="text-sm leading-7 text-muted-foreground mb-5" dir="auto">
+          <p className="mb-5 text-[15px] leading-7 text-muted-foreground" dir="auto">
             {provider.shortDescription}
           </p>
         )}
 
         {/* ── Warnings ── */}
         {result.warnings.length > 0 && (
-          <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <div className="mb-5 rounded-2xl border border-warning-border bg-warning p-4">
             <div className="flex items-start gap-2.5">
-              <AlertTriangle className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-foreground" aria-hidden="true" />
               <div className="flex-1 space-y-1.5">
                 {result.warnings.map((w, i) => (
                   <p
                     key={i}
-                    className="text-sm leading-relaxed text-amber-900"
+                    className="text-sm leading-relaxed text-warning-foreground"
                   >
                     {w}
                   </p>
@@ -472,27 +472,27 @@ const ProviderResultCard = ({
             <button
               type="button"
               onClick={() => setReasonsOpen((v) => !v)}
-              className="flex items-center justify-between w-full text-right px-4 py-3 rounded-xl bg-accent/15 hover:bg-accent/25 transition-colors border border-accent/25"
+              className="flex min-h-12 w-full items-center justify-between rounded-2xl bg-leaf-soft px-4 py-3 text-right transition-colors hover:bg-accent"
               aria-expanded={reasonsOpen}
             >
-              <span className="flex items-center gap-2 font-display font-semibold text-warm-brown text-sm">
-                <Sparkles className="w-4 h-4" />
+              <span className="flex items-center gap-2 font-display text-[15px] font-semibold text-leaf-text">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
                 למה זה מתאים? ({result.reasons.length})
               </span>
               {reasonsOpen ? (
-                <ChevronUp className="w-4 h-4 text-warm-brown" />
+                <ChevronUp className="h-4 w-4 text-leaf-text" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-warm-brown" />
+                <ChevronDown className="h-4 w-4 text-leaf-text" />
               )}
             </button>
             {reasonsOpen && (
-              <ul className="mt-3 space-y-2 pr-2">
+              <ul className="mt-3 space-y-2 ps-1">
                 {result.reasons.map((reason, i) => (
                   <li
                     key={i}
                     className="flex items-start gap-2.5 text-sm text-foreground leading-relaxed"
                   >
-                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-warm-brown shrink-0" />
+                    <Check className="mt-1 h-4 w-4 shrink-0 text-leaf" aria-hidden="true" />
                     <span>{reason}</span>
                   </li>
                 ))}
@@ -503,20 +503,21 @@ const ProviderResultCard = ({
 
         {/* ── Recommended next action ── */}
         {result.recommended_next_action && !isDisqualified && (
-          <p className="mb-4 text-xs italic text-warm-brown/80">
+          <p className="mb-4 text-sm text-muted-foreground">
             {result.recommended_next_action}
           </p>
         )}
 
         {/* ── Actions ── */}
-        <div className="flex flex-wrap gap-2.5 pt-2 border-t border-border/60 mt-2">
+        <div className="mt-2 flex flex-wrap gap-2.5 border-t border-border pt-4">
           {/* PAW-WA-HANDOFF: numbers hidden until the customer reveals them — the real
               wa.me href / tel: number never reaches the DOM before reveal. */}
           {hasContact && !contactRevealed ? (
             <Button
               type="button"
-              variant="cta"
-              className="flex-1 min-w-[160px]"
+              variant="contact"
+              size="lg"
+              className="min-w-[160px] flex-1"
               onClick={handleReveal}
               aria-label={`הצג מספר של ${provider.name}`}
             >
@@ -526,7 +527,7 @@ const ProviderResultCard = ({
           ) : null}
 
           {hasContact && contactRevealed && whatsappHref ? (
-            <Button asChild variant="cta" className="flex-1 min-w-[160px]">
+            <Button asChild variant="contact" size="lg" className="min-w-[160px] flex-1">
               <a
                 href={whatsappHref}
                 target="_blank"
@@ -541,7 +542,7 @@ const ProviderResultCard = ({
           ) : null}
 
           {hasContact && contactRevealed && phoneHref ? (
-            <Button asChild variant="outline" className="flex-1 min-w-[140px]">
+            <Button asChild variant="outline" size="lg" className="min-w-[140px] flex-1">
               <a
                 href={phoneHref}
                 onClick={handlePhoneClick}
@@ -553,7 +554,7 @@ const ProviderResultCard = ({
             </Button>
           ) : null}
 
-          <Button asChild variant="ghost" className="flex-1 min-w-[140px]">
+          <Button asChild variant="ghost" size="lg" className="min-w-[140px] flex-1 text-primary underline-offset-4 hover:underline">
             <Link to={`/services/${provider.slug}`}>לפרופיל המלא</Link>
           </Button>
         </div>
@@ -568,17 +569,17 @@ const ProviderResultCard = ({
 
 const LoadingState = () => (
   <div className="py-16 text-center">
-    <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-accent/25 mb-5 animate-pulse">
-      <PawPrint className="w-8 h-8 text-warm-brown" />
+    <div className="mb-5 inline-flex h-16 w-16 animate-pulse items-center justify-center rounded-2xl bg-leaf-soft">
+      <PawPrint className="h-8 w-8 text-leaf-text" aria-hidden="true" />
     </div>
-    <p className="font-display text-warm-brown font-medium">
+    <p className="font-display font-medium text-foreground" role="status">
       מחפשים התאמות בשבילכם...
     </p>
     <div className="mt-8 space-y-4 max-w-2xl mx-auto">
       {[0, 1, 2].map((i) => (
         <div
           key={i}
-          className="h-32 rounded-2xl bg-muted/60 animate-pulse"
+          className="h-32 animate-pulse rounded-3xl bg-secondary/70"
           style={{ animationDelay: `${i * 100}ms` }}
         />
       ))}
@@ -588,10 +589,10 @@ const LoadingState = () => (
 
 const ErrorState = ({ message }: { message: string }) => (
   <div className="py-16 text-center" dir="rtl">
-    <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-100 mb-5">
-      <AlertTriangle className="w-8 h-8 text-amber-700" />
+    <div className="mb-5 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-warning">
+      <AlertTriangle className="h-8 w-8 text-warning-foreground" aria-hidden="true" />
     </div>
-    <h2 className="font-display font-bold text-2xl text-warm-brown mb-3">
+    <h2 className="mb-3 font-display text-2xl font-bold text-foreground">
       לא הצלחנו להציג את התוצאות
     </h2>
     <p className="text-muted-foreground mb-8 max-w-md mx-auto leading-relaxed">
@@ -610,11 +611,11 @@ const ErrorState = ({ message }: { message: string }) => (
 
 const EmptyState = ({ categoryName }: { categoryName: string }) => (
   <ScrollReveal>
-    <div className="rounded-3xl border border-border bg-card p-8 sm:p-12 text-center" dir="rtl">
-      <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-accent/20 mb-6">
-        <PawPrint className="w-10 h-10 text-warm-brown" />
+    <div className="rounded-3xl border border-border bg-card p-8 text-center shadow-soft sm:p-12" dir="rtl">
+      <div className="mb-6 inline-flex h-20 w-20 items-center justify-center rounded-2xl bg-leaf-soft">
+        <PawPrint className="h-10 w-10 text-leaf-text" aria-hidden="true" />
       </div>
-      <h2 className="font-display font-bold text-2xl text-warm-brown mb-3">
+      <h2 className="mb-3 font-display text-2xl font-bold text-foreground">
         עדיין אין לנו ספקים{categoryName ? ` ב${categoryName}` : ""} שמתאימים
       </h2>
       <p className="text-muted-foreground mb-2 max-w-md mx-auto leading-relaxed">

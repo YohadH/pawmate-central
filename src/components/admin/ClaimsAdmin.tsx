@@ -130,7 +130,7 @@ const ClaimsAdmin = () => {
       {/* ── Source 1: self-onboarded providers awaiting publish ─────────────── */}
       <section className="space-y-3">
         <div className="flex items-center gap-2">
-          <UserRoundPlus className="h-4 w-4 text-accent" />
+          <UserRoundPlus className="h-4 w-4 text-leaf-text" />
           <h4 className="font-display text-base font-semibold text-foreground">
             הרשמות חדשות ({pendingProviders.length})
           </h4>
@@ -204,7 +204,7 @@ const ClaimsAdmin = () => {
       {/* ── Source 2: seeded-listing ownership claims ──────────────────────── */}
       <section className="space-y-3">
         <div className="flex items-center gap-2">
-          <BadgeCheck className="h-4 w-4 text-accent" />
+          <BadgeCheck className="h-4 w-4 text-leaf-text" />
           <h4 className="font-display text-base font-semibold text-foreground">
             בקשות בעלות על עסקים קיימים ({pendingClaims.length})
           </h4>

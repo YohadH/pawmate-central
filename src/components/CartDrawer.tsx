@@ -81,7 +81,7 @@ const CartDrawer = () => {
                 <img src={item.image} alt={item.title} className="h-20 w-20 flex-shrink-0 rounded-lg object-cover" />
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate text-sm font-display font-semibold text-foreground">{item.title}</h3>
-                  <p className="mt-1 text-sm font-display font-bold text-accent">{item.price}</p>
+                  <p className="mt-1 text-sm font-display font-bold text-leaf-text">{item.price}</p>
                   <div className="mt-2 flex items-center gap-2">
                     <button
                       onClick={() => updateQuantity(item.slug, item.quantity - 1)}
@@ -115,7 +115,7 @@ const CartDrawer = () => {
           <div className="space-y-3 border-t border-border p-4">
             <div className="flex items-center justify-between">
               <span className="font-display font-medium text-foreground">סה&quot;כ</span>
-              <span className="text-xl font-display font-bold text-accent">₪{totalPrice}</span>
+              <span className="text-xl font-display font-bold text-leaf-text">₪{totalPrice}</span>
             </div>
             <Button variant="cta" size="lg" className="w-full" asChild>
               <Link to="/checkout" onClick={() => setIsCartOpen(false)}>

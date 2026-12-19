@@ -39,7 +39,7 @@ const OrderSuccessPage = () => {
       <section className="section-padding">
         <div className="container-main max-w-lg text-center">
           <ScrollReveal>
-            <CheckCircle className="w-20 h-20 text-accent mx-auto mb-6" />
+            <CheckCircle className="w-20 h-20 text-leaf-text mx-auto mb-6" />
             <h1 className="font-display font-bold text-3xl sm:text-4xl text-foreground mb-3">ההזמנה בוצעה!</h1>
             <p className="text-muted-foreground leading-relaxed mb-2">תודה רבה על הרכישה. ההזמנה שלכם נשמרה בהצלחה.</p>
             <p className="text-muted-foreground leading-relaxed mb-8">
