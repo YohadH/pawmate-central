@@ -1,5 +1,7 @@
--- PawMate — POSTCHECK for the 2026-12-18 catch-up bundle (PAW-DEPLOY-1)
--- HOW TO RUN: paste into the Supabase dashboard SQL editor and press Run, AFTER the bundle.
+-- PawMate — POSTCHECK STEP 1 (PAW-DEPLOY-1), right after 2026-12-18-catchup.sql
+-- HOW TO RUN: paste into the Supabase dashboard SQL editor and press Run, AFTER the
+-- catch-up bundle and BEFORE deploying the new app. Also confirms both the old and the
+-- new app can still read providers as anon. The anon lockdown (step 4) is not checked here.
 -- READ-ONLY: one SELECT, changes nothing.
 -- The first row "== ALL OK ==" must show ok = true. Any row with ok = false is listed
 -- right under it, with a detail when there is one.
@@ -157,7 +159,7 @@ logic as (
     and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and p.proname = 'handle_new_user' and p.prosrc like '%>> ''role''%')
   union all
-  select 'grant rule', '20260819', 'anon has no table-level SELECT on public.marketplace_providers',
+  select 'grant rule', '20260819', 'anon has no table-level SELECT on public.marketplace_providers (step 4 lockdown; false is normal before step 4)',
     not exists (select 1 from information_schema.role_table_grants
                 where table_schema = 'public' and table_name = 'marketplace_providers'
                   and grantee in ('anon', 'PUBLIC') and privilege_type = 'SELECT')
@@ -189,16 +191,42 @@ data_ok as (
         and is_published),
     null
   union all
-  select 'grant: anon cannot read claim_token / claimed_by', '20260819',
-    not has_column_privilege('anon', 'public.marketplace_providers', 'claim_token', 'SELECT')
-    and not has_column_privilege('anon', 'public.marketplace_providers', 'claimed_by', 'SELECT'),
-    null
+  select 'grant: anon can read every provider column the NEW app selects (PUBLIC_PROVIDER_COLUMNS)', 'app/new',
+    not exists (
+      select 1 from unnest(array[
+        'id', 'slug', 'name', 'business_logo', 'profile_image', 'contact_name', 'first_name',
+        'last_name', 'slogan', 'category_id', 'city', 'region', 'short_description', 'full_description',
+        'phone', 'whatsapp', 'first_meeting_price', 'price_range_label', 'pricing_options',
+        'cover_image', 'gallery_images', 'tags', 'client_tags', 'service_types', 'features',
+        'embedded_videos', 'feature_access', 'plan_key', 'pilot_free_until', 'hide_availability',
+        'is_verified', 'is_featured', 'is_recommended_in_city', 'is_published', 'instagram_embed',
+        'youtube_embed', 'recommended_order', 'created_at', 'accepts_dog_sizes', 'accepts_energy_levels',
+        'accepts_reactivity_levels', 'accepts_aggression', 'accepts_puppies', 'accepts_unneutered',
+        'accepts_anxious_dogs', 'avoids_dog_types', 'claim_status', 'source', 'source_ref',
+        'claimed_at']) col
+      where not exists (select 1 from information_schema.columns c
+                        where c.table_schema = 'public' and c.table_name = 'marketplace_providers' and c.column_name = col)
+         or not has_column_privilege('anon', 'public.marketplace_providers', col, 'SELECT')),
+    (select 'missing or not readable by anon: ' || string_agg(col, ', ')
+       from unnest(array[
+        'id', 'slug', 'name', 'business_logo', 'profile_image', 'contact_name', 'first_name',
+        'last_name', 'slogan', 'category_id', 'city', 'region', 'short_description', 'full_description',
+        'phone', 'whatsapp', 'first_meeting_price', 'price_range_label', 'pricing_options',
+        'cover_image', 'gallery_images', 'tags', 'client_tags', 'service_types', 'features',
+        'embedded_videos', 'feature_access', 'plan_key', 'pilot_free_until', 'hide_availability',
+        'is_verified', 'is_featured', 'is_recommended_in_city', 'is_published', 'instagram_embed',
+        'youtube_embed', 'recommended_order', 'created_at', 'accepts_dog_sizes', 'accepts_energy_levels',
+        'accepts_reactivity_levels', 'accepts_aggression', 'accepts_puppies', 'accepts_unneutered',
+        'accepts_anxious_dogs', 'avoids_dog_types', 'claim_status', 'source', 'source_ref',
+        'claimed_at']) col
+       where not exists (select 1 from information_schema.columns c
+                         where c.table_schema = 'public' and c.table_name = 'marketplace_providers' and c.column_name = col)
+          or not has_column_privilege('anon', 'public.marketplace_providers', col, 'SELECT'))
   union all
-  select 'grant: anon can still read public provider columns (name, accepts_dog_sizes, claim_status)', '20260819',
-    has_column_privilege('anon', 'public.marketplace_providers', 'name', 'SELECT')
-    and has_column_privilege('anon', 'public.marketplace_providers', 'accepts_dog_sizes', 'SELECT')
-    and has_column_privilege('anon', 'public.marketplace_providers', 'claim_status', 'SELECT'),
-    null
+  select 'grant: anon can still run the OLD app''s select("*") on providers', 'app/old',
+    has_table_privilege('anon', 'public.marketplace_providers', 'SELECT'),
+    case when not has_table_privilege('anon', 'public.marketplace_providers', 'SELECT')
+      then '20260819 had ALREADY been applied before this deploy, so the old app was already unable to list providers. Not caused by step 2; go on to deploy the new app.' end
   union all
   select 'grant: anon has no direct access to marketplace_leads', '20261218_leads',
     not has_table_privilege('anon', 'public.marketplace_leads', 'SELECT')
@@ -224,6 +252,7 @@ all_rows as (
   select item, present as ok, src as migration, null::text as detail from objects
   union all
   select item, present, src, null from logic
+  where src <> '20260819'  -- the anon lockdown is step 4, checked in postcheck-final
   union all
   select item, ok, src, detail from data_ok
 )

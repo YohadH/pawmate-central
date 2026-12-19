@@ -157,7 +157,7 @@ logic as (
     and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and p.proname = 'handle_new_user' and p.prosrc like '%>> ''role''%')
   union all
-  select 'grant rule', '20260819', 'anon has no table-level SELECT on public.marketplace_providers',
+  select 'grant rule', '20260819', 'anon has no table-level SELECT on public.marketplace_providers (step 4 lockdown; false is normal before step 4)',
     not exists (select 1 from information_schema.role_table_grants
                 where table_schema = 'public' and table_name = 'marketplace_providers'
                   and grantee in ('anon', 'PUBLIC') and privilege_type = 'SELECT')
